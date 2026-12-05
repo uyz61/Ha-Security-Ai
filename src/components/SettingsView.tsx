@@ -14,6 +14,8 @@ interface SettingsViewProps {
   lang: Language;
   darkMode: boolean;
   settings: HubSettings;
+  isHaAddon?: boolean;
+  haConnected?: boolean;
   onChangeLang: (lang: Language) => void;
   onToggleDarkMode: () => void;
   onSaveSettings: (next: HubSettings) => void;
@@ -25,6 +27,8 @@ export function SettingsView({
   lang,
   darkMode,
   settings,
+  isHaAddon = false,
+  haConnected = false,
   onChangeLang,
   onToggleDarkMode,
   onSaveSettings,
@@ -137,24 +141,49 @@ export function SettingsView({
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2">
-            <BellRing className="h-4 w-4 text-sky-600" />
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              {lang === 'tr' ? 'Canlı Home Assistant Bağlantısı & Bildirim Köprüsü' : 'Live Home Assistant Connection & Notification Bridge'}
-            </h2>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <BellRing className="h-4 w-4 text-sky-600" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                {lang === 'tr' ? 'Canlı Home Assistant Bağlantısı & Bildirim Köprüsü' : 'Live Home Assistant Connection & Notification Bridge'}
+              </h2>
+            </div>
+            {haConnected ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>{lang === 'tr' ? 'Canlı Veri Akışı Bağlı' : 'Live Data Stream Connected'}</span>
+              </span>
+            ) : isHaAddon ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-500/30">
+                <span>{lang === 'tr' ? 'Eklenti Dahili Köprüsü' : 'Add-on Internal Bridge'}</span>
+              </span>
+            ) : null}
           </div>
+
+          {isHaAddon && (
+            <div className="rounded-lg bg-sky-50/80 p-3 text-xs text-sky-900 border border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/60">
+              <p className="font-semibold">
+                {lang === 'tr' ? '✓ Home Assistant Eklenti Dahili Köprüsü Devrede' : '✓ Home Assistant Add-on Internal Bridge Active'}
+              </p>
+              <p className="mt-0.5 text-sky-700 dark:text-sky-300">
+                {lang === 'tr'
+                  ? 'Eklenti, Home Assistant Core ve Supervisor API ile doğrudan dahili ağ üzerinden bağlanır. URL veya Token girmeniz gerekmez (isteğe bağlı harici instance bağlantısı için doldurabilirsiniz).'
+                  : 'The add-on communicates automatically with Home Assistant Core & Supervisor via internal bridge. Specifying URL/Token is optional.'}
+              </p>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="ha-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Home Assistant URL
+                Home Assistant URL {isHaAddon ? (lang === 'tr' ? '(İsteğe Bağlı)' : '(Optional)') : ''}
               </label>
               <input
                 id="ha-url"
                 type="url"
                 value={draft.haUrl}
                 onChange={(e) => setDraft({ ...draft, haUrl: e.target.value })}
-                placeholder="http://homeassistant.local:8123"
+                placeholder={isHaAddon ? 'http://supervisor/core' : 'http://homeassistant.local:8123'}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
@@ -168,7 +197,7 @@ export function SettingsView({
                 type="text"
                 value={draft.haNotifyService}
                 onChange={(e) => setDraft({ ...draft, haNotifyService: e.target.value })}
-                placeholder="notify.mobile_app_telefon"
+                placeholder="notify.mobile_app"
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
@@ -176,14 +205,15 @@ export function SettingsView({
 
           <div>
             <label htmlFor="ha-token" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-              {lang === 'tr' ? 'Home Assistant Uzun Ömürlü Erişim Jetonu (Long-Lived Token)' : 'Home Assistant Long-Lived Access Token'}
+              {lang === 'tr' ? 'Home Assistant Uzun Ömürlü Erişim Jetonu (Long-Lived Token)' : 'Home Assistant Long-Lived Access Token'}{' '}
+              {isHaAddon ? (lang === 'tr' ? '(İsteğe Bağlı)' : '(Optional)') : ''}
             </label>
             <input
               id="ha-token"
               type="password"
               value={draft.haToken}
               onChange={(e) => setDraft({ ...draft, haToken: e.target.value })}
-              placeholder="eyJhbGciOi..."
+              placeholder={isHaAddon ? 'Dahili Supervisor Token otomatik kullanılır' : 'eyJhbGciOi...'}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
@@ -199,7 +229,7 @@ export function SettingsView({
 
             <button
               type="button"
-              disabled={busy || !draft.haUrl || !draft.haToken}
+              disabled={busy || (!isHaAddon && (!draft.haUrl || !draft.haToken))}
               onClick={handleTestPush}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
@@ -209,7 +239,7 @@ export function SettingsView({
 
             <button
               type="button"
-              disabled={busy || !draft.haUrl || !draft.haToken}
+              disabled={busy || (!isHaAddon && (!draft.haUrl || !draft.haToken))}
               onClick={handlePullLogs}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >

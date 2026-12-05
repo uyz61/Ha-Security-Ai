@@ -20,6 +20,7 @@ import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
 import { GROUP_LABELS, UI_COPY } from './lib/i18n';
 import type { GitStatusPayload } from './lib/gitHelpers';
+import { mapHaTelemetryToSnapshot, type LiveHaDataPayload } from './lib/haTelemetryMapper';
 import { fetchApiJson } from './lib/safeFetch';
 import { INITIAL_FAULTS, INITIAL_NOTIFICATIONS, INITIAL_SNAPSHOT } from './lib/seedData';
 import {
@@ -139,6 +140,7 @@ export default function App() {
   const [loadingGitStatus, setLoadingGitStatus] = useState(false);
   const [pushingGit, setPushingGit] = useState(false);
   const [pushFeedback, setPushFeedback] = useState<{ ok: boolean; text: string; webUrl?: string } | null>(null);
+  const [haConnected, setHaConnected] = useState<boolean>(false);
 
   useEffect(() => {
     fetchApiJson<{ isHaAddon?: boolean }>('api/runtime-info')
@@ -227,30 +229,35 @@ export default function App() {
   }
 
   const fetchLiveHaTelemetry = useCallback(async () => {
-    if (!settings.haUrl || !settings.haToken) return;
     try {
-      const { ok, data } = await fetchApiJson<{
-        config?: { version?: string; os_version?: string };
-        states?: Array<{ entity_id: string; state: string; attributes?: Record<string, unknown> }>;
-        error?: string;
-      }>('api/ha/live-telemetry', {
+      const { ok, data } = await fetchApiJson<LiveHaDataPayload>('api/ha/live-telemetry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ haUrl: settings.haUrl, haToken: settings.haToken }),
       });
-      if (!ok || !data.config) return;
-      const cfg = data.config;
-      const states = Array.isArray(data.states) ? data.states : [];
-
-      setSnapshot((prev) => ({
-        ...prev,
-        haVersion: String(cfg.version || prev.haVersion),
-        osVersion: String(cfg.os_version || prev.osVersion),
-      }));
+      if (ok && data && data.connected) {
+        setHaConnected(true);
+        setSnapshot((prev) => {
+          const { snapshot: nextSnapshot, newFaults } = mapHaTelemetryToSnapshot(prev, data, lang);
+          if (newFaults.length > 0) {
+            setFaults((curFaults) => {
+              const existingIds = new Set(curFaults.map((f) => f.id));
+              const fresh = newFaults.filter((f) => !existingIds.has(f.id));
+              if (fresh.length > 0) {
+                return [...fresh, ...curFaults];
+              }
+              return curFaults;
+            });
+          }
+          return nextSnapshot;
+        });
+      } else {
+        setHaConnected(false);
+      }
     } catch {
-      // Non-blocking real telemetry fetch
+      setHaConnected(false);
     }
-  }, [settings.haUrl, settings.haToken]);
+  }, [settings.haUrl, settings.haToken, lang]);
 
   useEffect(() => {
     fetchLiveHaTelemetry();
@@ -570,6 +577,16 @@ export default function App() {
                     {uptimeDays}d {uptimeRemHours}h
                   </span>
                 </span>
+                {haConnected ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/90 px-2 py-0.5 font-sans text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-600/30 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>{lang === 'tr' ? 'Canlı HA Bağlı' : 'Live HA Connected'}</span>
+                  </span>
+                ) : isHaAddon ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-100/80 px-2 py-0.5 font-sans text-[11px] font-semibold text-sky-800 ring-1 ring-sky-600/20 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-500/30">
+                    <span>{lang === 'tr' ? 'Eklenti Dahili Köprüsü' : 'Add-on Bridge'}</span>
+                  </span>
+                ) : null}
                 <span className="hidden items-center gap-1 sm:inline-flex" aria-hidden="true">
                   {areas.map((a) => (
                     <span key={a.module} className={`h-2 w-2 rounded-full ${toneToDot(a.tone)}`} />
@@ -825,6 +842,8 @@ export default function App() {
             lang={lang}
             darkMode={darkMode}
             settings={settings}
+            isHaAddon={isHaAddon}
+            haConnected={haConnected}
             onChangeLang={setLang}
             onToggleDarkMode={() => setDarkMode((d) => !d)}
             onSaveSettings={setSettings}
