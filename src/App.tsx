@@ -7,9 +7,11 @@ import {
   Settings,
   ShieldAlert,
   Sun,
+  UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FaultsAndAlertsView } from './components/FaultsAndAlertsView';
+import { GitHubPushDrawer } from './components/GitHubPushDrawer';
 import { PanelHeaderScene } from './components/HubIllustrations';
 import { ModulesView } from './components/ModulesView';
 import { NotificationDrawer } from './components/NotificationDrawer';
@@ -17,6 +19,7 @@ import { RepoFilesView } from './components/RepoFilesView';
 import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
 import { GROUP_LABELS, UI_COPY } from './lib/i18n';
+import type { GitStatusPayload } from './lib/gitHelpers';
 import { fetchApiJson } from './lib/safeFetch';
 import { INITIAL_FAULTS, INITIAL_NOTIFICATIONS, INITIAL_SNAPSHOT } from './lib/seedData';
 import {
@@ -122,6 +125,106 @@ export default function App() {
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
   );
+
+  const [isHaAddon, setIsHaAddon] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.pathname.includes('/api/hassio_ingress/') ||
+      window.location.pathname.includes('/ingress/') ||
+      window.location.port === '8099'
+    );
+  });
+  const [githubDrawerOpen, setGithubDrawerOpen] = useState(false);
+  const [gitStatus, setGitStatus] = useState<GitStatusPayload | null>(null);
+  const [loadingGitStatus, setLoadingGitStatus] = useState(false);
+  const [pushingGit, setPushingGit] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<{ ok: boolean; text: string; webUrl?: string } | null>(null);
+
+  useEffect(() => {
+    fetchApiJson<{ isHaAddon?: boolean }>('api/runtime-info')
+      .then(({ ok, data }) => {
+        if (ok && typeof data?.isHaAddon === 'boolean') {
+          setIsHaAddon(data.isHaAddon);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const refreshGitStatus = useCallback(async () => {
+    setLoadingGitStatus(true);
+    try {
+      const { ok, data } = await fetchApiJson<GitStatusPayload>('api/git/status');
+      if (ok && data) {
+        setGitStatus(data);
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoadingGitStatus(false);
+    }
+  }, []);
+
+  async function handlePushGit(options: {
+    repoUrl: string;
+    branch: string;
+    commitMessage: string;
+    token: string;
+    forcePush: boolean;
+  }) {
+    setPushingGit(true);
+    setPushFeedback(null);
+    try {
+      const { ok, status, data } = await fetchApiJson<{
+        ok?: boolean;
+        pushed?: boolean;
+        webUrl?: string;
+        error?: string;
+      }>('api/git/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          repoUrl: options.repoUrl,
+          branch: options.branch,
+          commitMessage: options.commitMessage,
+          githubToken: options.token,
+          forcePush: options.forcePush,
+        }),
+      });
+
+      if (!ok || !data.ok) {
+        setPushFeedback({
+          ok: false,
+          text:
+            data.error ||
+            (status === 401 || status === 403
+              ? lang === 'tr'
+                ? 'Yetkilendirme hatası: Geçerli bir Personal Access Token (repo yetkisiyle) giriniz.'
+                : 'Authentication error: Please enter a valid Personal Access Token with repo scope.'
+              : lang === 'tr'
+                ? 'GitHub yükleme işlemi başarısız oldu.'
+                : 'Failed to push to GitHub.'),
+        });
+        return;
+      }
+
+      setPushFeedback({
+        ok: true,
+        text:
+          lang === 'tr'
+            ? 'Değişiklikler başarıyla GitHub deposuna gönderildi!'
+            : 'Changes pushed to GitHub successfully!',
+        webUrl: data.webUrl,
+      });
+      refreshGitStatus();
+    } catch (err) {
+      setPushFeedback({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Bağlantı hatası oluştu.',
+      });
+    } finally {
+      setPushingGit(false);
+    }
+  }
 
   const fetchLiveHaTelemetry = useCallback(async () => {
     if (!settings.haUrl || !settings.haToken) return;
@@ -488,6 +591,21 @@ export default function App() {
             </div>
 
             <div className="relative z-10 flex w-full items-center justify-end gap-1.5 sm:w-auto">
+              {!isHaAddon && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGithubDrawerOpen(true);
+                    refreshGitStatus();
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500"
+                  title={lang === 'tr' ? "GitHub'a Yükle / Senkronize Et (Sadece AI Studio)" : "Upload / Sync to GitHub"}
+                >
+                  <UploadCloud className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">GitHub Yükle</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 aria-label={lang === 'tr' ? 'Durumu yenile' : 'Refresh status'}
@@ -774,6 +892,20 @@ export default function App() {
         }}
         onRequestBrowserPush={handleRequestBrowserPush}
       />
+
+      {!isHaAddon && (
+        <GitHubPushDrawer
+          open={githubDrawerOpen}
+          lang={lang}
+          gitStatus={gitStatus}
+          loadingStatus={loadingGitStatus}
+          pushing={pushingGit}
+          pushFeedback={pushFeedback}
+          onClose={() => setGithubDrawerOpen(false)}
+          onRefreshStatus={refreshGitStatus}
+          onPush={handlePushGit}
+        />
+      )}
     </div>
   );
 }

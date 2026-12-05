@@ -386,6 +386,46 @@ app.post('/api/ha/live-telemetry', async (req: Request, res: Response) => {
   }
 });
 
+app.get('/api/runtime-info', (req: Request, res: Response) => {
+  const isHaAddon = Boolean(
+    process.env.SUPERVISOR_TOKEN ||
+    String(process.env.PORT) === '8099' ||
+    req.headers['x-ingress-path'] ||
+    process.env.HA_INTERNAL_URL
+  );
+  res.json({
+    isHaAddon,
+    hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
+  });
+});
+
+app.post('/api/git/token', (req: Request, res: Response) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+  if (!token) {
+    res.status(400).json({ error: 'Geçersiz token formatı.' });
+    return;
+  }
+  process.env.GITHUB_TOKEN = token;
+  try {
+    const envPath = path.join(__dirname, '.env');
+    let envContent = '';
+    if (fs.existsSync(envPath)) {
+      envContent = fs.readFileSync(envPath, 'utf8');
+      if (envContent.includes('GITHUB_TOKEN=')) {
+        envContent = envContent.replace(/GITHUB_TOKEN=.*(\r?\n|$)/, `GITHUB_TOKEN="${token}"$1`);
+      } else {
+        envContent += `\nGITHUB_TOKEN="${token}"\n`;
+      }
+    } else {
+      envContent = `GITHUB_TOKEN="${token}"\n`;
+    }
+    fs.writeFileSync(envPath, envContent, 'utf8');
+    res.json({ ok: true, saved: true, hasServerToken: true });
+  } catch {
+    res.json({ ok: true, saved: false, hasServerToken: true });
+  }
+});
+
 app.get('/api/git/status', async (_req: Request, res: Response) => {
   if (!fs.existsSync(path.join(__dirname, '.git'))) {
     res.json({

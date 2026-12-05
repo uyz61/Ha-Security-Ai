@@ -397,6 +397,66 @@ app.post("/api/ha/fetch-logs", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant g\xFCnl\xFCkleri \xE7ekilemedi." });
   }
 });
+app.post("/api/ha/live-telemetry", async (req, res) => {
+  try {
+    const { haUrl, haToken } = req.body ?? {};
+    const effectiveHaUrl = typeof haUrl === "string" && haUrl.trim() ? haUrl.trim() : process.env.HA_URL?.trim() || process.env.HA_INTERNAL_URL?.trim() || "";
+    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
+    if (!effectiveHaUrl || !effectiveHaToken) {
+      res.status(400).json({ error: "haUrl ve haToken alanlar\u0131 gereklidir." });
+      return;
+    }
+    const base = validateSafeHaUrl(effectiveHaUrl);
+    const headers = { Authorization: `Bearer ${effectiveHaToken}` };
+    const [configResp, statesResp] = await Promise.all([
+      fetch(new URL("/api/config", base).toString(), { headers }),
+      fetch(new URL("/api/states", base).toString(), { headers })
+    ]);
+    const config = configResp.ok ? await configResp.json() : {};
+    const states = statesResp.ok ? await statesResp.json() : [];
+    res.json({ ok: true, config, states });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant canl\u0131 verileri \xE7ekilemedi." });
+  }
+});
+app.get("/api/runtime-info", (req, res) => {
+  const isHaAddon = Boolean(
+    process.env.SUPERVISOR_TOKEN || String(process.env.PORT) === "8099" || req.headers["x-ingress-path"] || process.env.HA_INTERNAL_URL
+  );
+  res.json({
+    isHaAddon,
+    hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim())
+  });
+});
+app.post("/api/git/token", (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+  if (!token) {
+    res.status(400).json({ error: "Ge\xE7ersiz token format\u0131." });
+    return;
+  }
+  process.env.GITHUB_TOKEN = token;
+  try {
+    const envPath = path.join(__dirname, ".env");
+    let envContent = "";
+    if (fs.existsSync(envPath)) {
+      envContent = fs.readFileSync(envPath, "utf8");
+      if (envContent.includes("GITHUB_TOKEN=")) {
+        envContent = envContent.replace(/GITHUB_TOKEN=.*(\r?\n|$)/, `GITHUB_TOKEN="${token}"$1`);
+      } else {
+        envContent += `
+GITHUB_TOKEN="${token}"
+`;
+      }
+    } else {
+      envContent = `GITHUB_TOKEN="${token}"
+`;
+    }
+    fs.writeFileSync(envPath, envContent, "utf8");
+    res.json({ ok: true, saved: true, hasServerToken: true });
+  } catch {
+    res.json({ ok: true, saved: false, hasServerToken: true });
+  }
+});
 app.get("/api/git/status", async (_req, res) => {
   if (!fs.existsSync(path.join(__dirname, ".git"))) {
     res.json({
