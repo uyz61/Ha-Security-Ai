@@ -1,0 +1,9 @@
+build_from:
+  amd64: ghcr.io/home-assistant/amd64-base:3.20
+  aarch64: ghcr.io/home-assistant/aarch64-base:3.20
+  armv7: ghcr.io/home-assistant/armv7-base:3.20
+  armhf: ghcr.io/home-assistant/armhf-base:3.20
+labels:
+  org.opencontainers.image.title: "HA System Hub AI"
+  org.opencontainers.image.description: "Home Assistant System Hub Monitoring Console & Gemini AI Fault Advisor"
+  org.opencontainers.image.source: "https://github.com/uyz61/Ha-Security-Ai"

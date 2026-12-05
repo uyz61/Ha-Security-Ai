@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Välj vilka moduler som ska aktiveras. Varje modul ställs in under alternativen. För att bara använda Lovelace-korten stänger du av alla moduler: korten tillhandahålls av System Hub, så behåll den tillagd.",
+        "data": {
+          "containers": "Containers",
+          "database": "Databas",
+          "security": "Säkerhet",
+          "logs": "Loggar",
+          "watchdog": "Väktare",
+          "marketplace": "Uppdateringar",
+          "backups": "Säkerhetskopior",
+          "silent": "Tysta enheter",
+          "batteries": "Batterier",
+          "git_sync": "Versionshantering",
+          "orphans": "Städning",
+          "automations": "Automationer",
+          "purge": "Rensning"
+        },
+        "data_description": {
+          "containers": "Övervakar Home Assistant Core, Supervisor och tilläggen: status, version, CPU och minne. Endast övervakning: inget startas om.",
+          "database": "Inspelarens databas: storlek, lagringstid, entiteterna som skriver mest; rensa deras historik, uteslut dem, rensa och komprimera. Inga egna entiteter.",
+          "security": "Nekade inloggningar (sparas 7 dagar, aviseras från internet), konton och 2FA, långlivade token att återkalla, exponering, tillägg och inloggningsuppgifter skrivna i klartext i YAML-filerna. Inga egna entiteter.",
+          "logs": "Home Assistants logg grupperad per integration: fel och varningar, hur många gånger de kom, spårningen; ladda om en integration, ignorera ett meddelande. Inga egna entiteter.",
+          "watchdog": "Laddar om de integrationer vars entiteter alla är otillgängliga.",
+          "marketplace": "Söker på servern efter uppdateringar för alla repositorier som laddats ned med Marketplace. Marketplace själv kontrollerar bara anpassade repositorier var 48:e timme.",
+          "backups": "Följer Home Assistants säkerhetskopior: den senaste lyckade, nästa, varje plats och de senaste 30 dagarna. Inga egna entiteter.",
+          "silent": "Följer enheterna från ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome och deCONZ: de som inte längre hörs av och de svaga signalerna. Inga egna entiteter.",
+          "batteries": "Aviserar två gånger om dagen om enheter vars batteri har förblivit lågt.",
+          "git_sync": "Home Assistant-mapp versionshanterad med Git och pushad till en remote (GitHub, Gitea…).",
+          "orphans": "Listar de entiteter som deras integration inte längre tillhandahåller, så att du kan ta bort dem samtidigt.",
+          "automations": "Visar de misslyckade automationerna och de otillgängliga entiteterna som integrationen Automation Monitor rapporterar (installeras separat). Inga egna entiteter.",
+          "purge": "Raderar varje natt filer som inte ändrats på ett antal dagar i de valda mapparna (som standard mcp_backups: MCP-serverns konfigurationssäkerhetskopior). Av tills den slås på."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Git-förråd",
+        "description": "Home Assistant-mapp versionshanterad med Git och pushad till en remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Sökväg till förrådet",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nyckel",
+          "author_name": "Författarens namn",
+          "author_email": "Författarens e-post"
+        },
+        "data_description": {
+          "repo_path": "Mapp som innehåller .git-katalogen, vanligtvis /config.",
+          "remote": "Git-remote att pusha till, vanligtvis origin.",
+          "branch": "Målgren på remoten. Lämna tomt för att pusha den aktuella grenen.",
+          "ssh_key": "Privat nyckel som används för push. Skapa den med åtgärden generate_ssh_key och lägg sedan till den publika nyckeln som deploy key med skrivbehörighet.",
+          "author_name": "Valfritt, ersätter förrådets git user.name / user.email.",
+          "author_email": "Valfritt, ersätter förrådets git user.name / user.email."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor är inte tillgänglig: Home Assistant OS eller en Supervised-installation krävs.",
+      "marketplace_not_loaded": "Marketplace är inte inläst.",
+      "not_a_repository": "Den här mappen är inte ett Git-arbetsträd.",
+      "unknown_remote": "Den här remoten finns inte i förrådet.",
+      "invalid_branch": "Git godtar inte det här grennamnet.",
+      "author_required": "Git vet inte vem som signerar commitarna här: ange författarens e-post (och namn).",
+      "backup_not_loaded": "Backup-integrationen är inte inläst."
+    },
+    "abort": {
+      "already_configured": "System Hub är redan konfigurerad.",
+      "single_instance_allowed": "System Hub är redan konfigurerad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alternativ för System Hub",
+        "menu_options": {
+          "modules": "Moduler",
+          "containers": "Containers",
+          "database": "Databas",
+          "security": "Säkerhet",
+          "logs": "Loggar",
+          "watchdog": "Väktare",
+          "watchdog_add_power_cycle": "Väktare: Lägg till omstart via uttag",
+          "watchdog_remove_power_cycle": "Väktare: Ta bort omstarter via uttag",
+          "marketplace": "Uppdateringar",
+          "backups": "Säkerhetskopior",
+          "silent": "Tysta enheter",
+          "batteries": "Batterier",
+          "git_sync_repository": "Versionshantering: Inställningar för förrådet",
+          "git_sync": "Versionshantering",
+          "batteries_types": "Batterier: batterityper",
+          "batteries_import": "Batterier: importera från Battery Monitor",
+          "orphans": "Städning",
+          "system": "System: tröskelvärden",
+          "automations": "Automationer",
+          "git_sync_add_repository": "Versionshantering: Lägg till ett repository",
+          "git_sync_other": "Versionshantering: Annat repository",
+          "git_sync_remove_repository": "Versionshantering: Ta bort repositories",
+          "purge": "Rensning"
+        }
+      },
+      "modules": {
+        "title": "Moduler",
+        "description": "Aktivera eller inaktivera moduler. En inaktiverad modul slutar med sina kontroller och dess entiteter tas bort; dess inställningar sparas.",
+        "data": {
+          "containers": "Containers",
+          "database": "Databas",
+          "security": "Säkerhet",
+          "logs": "Loggar",
+          "watchdog": "Väktare",
+          "marketplace": "Uppdateringar",
+          "backups": "Säkerhetskopior",
+          "silent": "Tysta enheter",
+          "batteries": "Batterier",
+          "git_sync": "Versionshantering",
+          "automations": "Automationer",
+          "purge": "Rensning"
+        },
+        "data_description": {
+          "containers": "Övervakar Home Assistant Core, Supervisor och tilläggen: status, version, CPU och minne. Endast övervakning: inget startas om.",
+          "database": "Inspelarens databas: storlek, lagringstid, entiteterna som skriver mest; rensa deras historik, uteslut dem, rensa och komprimera. Inga egna entiteter.",
+          "security": "Nekade inloggningar (sparas 7 dagar, aviseras från internet), konton och 2FA, långlivade token att återkalla, exponering, tillägg och inloggningsuppgifter skrivna i klartext i YAML-filerna. Inga egna entiteter.",
+          "logs": "Home Assistants logg grupperad per integration: fel och varningar, hur många gånger de kom, spårningen; ladda om en integration, ignorera ett meddelande. Inga egna entiteter.",
+          "watchdog": "Laddar om de integrationer vars entiteter alla är otillgängliga.",
+          "marketplace": "Söker på servern efter uppdateringar för alla repositorier som laddats ned med Marketplace. Marketplace själv kontrollerar bara anpassade repositorier var 48:e timme.",
+          "backups": "Följer Home Assistants säkerhetskopior: den senaste lyckade, nästa, varje plats och de senaste 30 dagarna. Inga egna entiteter.",
+          "silent": "Följer enheterna från ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome och deCONZ: de som inte längre hörs av och de svaga signalerna. Inga egna entiteter.",
+          "batteries": "Aviserar två gånger om dagen om enheter vars batteri har förblivit lågt.",
+          "git_sync": "Home Assistant-mapp versionshanterad med Git och pushad till en remote (GitHub, Gitea…).",
+          "automations": "Visar de misslyckade automationerna och de otillgängliga entiteterna som integrationen Automation Monitor rapporterar (installeras separat). Inga egna entiteter.",
+          "purge": "Raderar varje natt filer som inte ändrats på ett antal dagar i de valda mapparna (som standard mcp_backups: MCP-serverns konfigurationssäkerhetskopior). Av tills den slås på."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Uppdateringsintervall",
+          "notify": "Meddela",
+          "notify_services": "Aviseringsåtgärder",
+          "stoppable_processes": "Processer som får vara stoppade"
+        },
+        "data_description": {
+          "scan_interval": "Sekunder mellan två avläsningar av Supervisor.",
+          "notify": "Meddela när en container som borde köra (ett tillägg som startas vid uppstart) stoppar, och när den är tillbaka.",
+          "notify_services": "Skicka även varje avisering med dessa åtgärder (notify.mobile_app_…). En beständig avisering skapas alltid.",
+          "stoppable_processes": "System Monitor-processer som får vara stoppade: räknas inte som ett problem på fliken Status och visas i grått."
+        }
+      },
+      "database": {
+        "title": "Databas",
+        "data": {
+          "max_size": "Storlek som ger en varning"
+        },
+        "data_description": {
+          "max_size": "Över denna storlek visar fliken Status en varning (endast SQLite)."
+        }
+      },
+      "security": {
+        "title": "Säkerhet",
+        "data": {
+          "notify": "Avisera nekade inloggningar från internet",
+          "notify_services": "Aviseringsåtgärder",
+          "token_unused_days": "Token oanvänd efter",
+          "ignored_ips": "Ignorerade adresser",
+          "allowed_addons": "Tillägg tillåtna utan skydd",
+          "track_bans": "Följ IP-spärrar",
+          "outbound": "Spåra utgående anslutningar"
+        },
+        "data_description": {
+          "notify": "En beständig avisering, högst en gång i timmen per adress; lokala adresser aviseras aldrig.",
+          "notify_services": "Skickas även till dessa aviseringsåtgärder.",
+          "token_unused_days": "En långlivad token som inte använts på så många dagar markeras.",
+          "ignored_ips": "Deras nekade inloggningar markeras som ignorerade och aviseras aldrig.",
+          "allowed_addons": "Tillägg som får köras utan skyddat läge (till exempel en SSH-terminal): listas fortfarande, men är inte längre ett problem.",
+          "track_bans": "Adresser spärrade av Home Assistant (ip_bans.yaml): listas under Inloggningar och räknas som ett problem i 24 h. Av: spärrar varken registreras eller visas.",
+          "outbound": "Värdarna som Home Assistant Core kontaktar, per integration; en ny flaggas. Av: ingenting fångas upp, ingen kostnad."
+        }
+      },
+      "logs": {
+        "title": "Loggar",
+        "data": {
+          "error_threshold": "Fel som är ett problem",
+          "ignored_messages": "Ignorerade meddelanden"
+        },
+        "data_description": {
+          "error_threshold": "Fel från en integration under 24 timmar från vilka fliken Status visar ett problem.",
+          "ignored_messages": "Ignorerade från fliken Loggar (logger|början av meddelandet): ta bort ett för att se det igen."
+        }
+      },
+      "watchdog": {
+        "title": "Väktare",
+        "data": {
+          "scan_interval": "Kontrollintervall",
+          "grace_period": "Respittid",
+          "grace_overrides": "Respittid per integration",
+          "max_reloads": "Omladdningar i rad",
+          "ignored_integrations": "Ignorerade integrationer",
+          "notify_services": "Aviseringsåtgärder",
+          "ignored_entries": "Ignorerade poster",
+          "pause_entity": "Pausentitet"
+        },
+        "data_description": {
+          "scan_interval": "Minuter mellan två kontroller.",
+          "grace_period": "Minuter som alla entiteter i en integration måste ha varit otillgängliga innan den laddas om. Ingenting laddas om under denna tid efter att Home Assistant har startat.",
+          "grace_overrides": "En rad per integration: domän: minuter (zha: 30). Den ersätter respittiden för den integrationen och väntetiderna mellan dess omladdningar; efter en start gäller den globala respittiden fortfarande för alla.",
+          "max_reloads": "Omladdningar av en integration som förblir otillgänglig innan den överges tills den återhämtar sig. Tiden mellan två omladdningar fördubblas varje gång: respittid, 2 × respittid…",
+          "ignored_integrations": "Integrationer som aldrig laddas om. Skriv en domän för att lägga till en som inte är konfigurerad än.",
+          "notify_services": "Skicka även varje avisering med dessa åtgärder (notify.mobile_app_…). En beständig avisering skapas alltid.",
+          "ignored_entries": "Enskilda integrationsposter som aldrig laddas om; integrationens övriga poster bevakas fortfarande (t.ex. en av flera kameror).",
+          "pause_entity": "Så länge denna entitet är på (en input_boolean för underhåll, ett schema för natten…) laddas inget om; kontrollerna listar fortfarande de otillgängliga integrationerna."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Starta om en enhet via dess uttag",
+        "description": "När alla en enhets entiteter förblir otillgängliga stängs det smarta uttaget som driver den av och slås sedan på igen. Samma gränser som för omladdningar: omladdningar i rad, väntetid som fördubblas, pausentitet, inget under respitperioden efter en start.",
+        "data": {
+          "device_id": "Enhet",
+          "switch": "Smart uttag",
+          "delay": "Otillgänglig i",
+          "off_time": "Avstängt i"
+        },
+        "data_description": {
+          "device_id": "Enheten som ska startas om: alla dess aktiverade entiteter måste vara otillgängliga.",
+          "switch": "Brytaren som driver den. Stängs bara av när den är på: ett uttag som är av eller otillgängligt lämnas orört.",
+          "delay": "Minuter som alla enhetens entiteter måste ha varit otillgängliga innan dess uttag stängs av. Väntetiden mellan två omstarter fördubblas varje gång.",
+          "off_time": "Sekunder som uttaget förblir avstängt innan det slås på igen."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Ta bort omstarter via uttag",
+        "data": {
+          "power_cycles": "Omstarter via uttag"
+        },
+        "data_description": {
+          "power_cycles": "Omstarterna via uttag som ska tas bort."
+        }
+      },
+      "marketplace": {
+        "title": "Uppdateringar",
+        "data": {
+          "scan_interval": "Kontrollintervall",
+          "backup_before_install": "Säkerhetskopiera före installation av uppdateringar"
+        },
+        "data_description": {
+          "scan_interval": "Timmar mellan två automatiska kontroller. 0 stänger av den automatiska kontrollen: använd knappen eller åtgärden.",
+          "backup_before_install": "Före Uppdatera alla (eller åtgärden utan backup) skapas Home Assistants automatiska säkerhetskopia med inställningarna i Inställningar > System > Säkerhetskopior; misslyckas den installeras inget."
+        }
+      },
+      "backups": {
+        "title": "Säkerhetskopior",
+        "data": {
+          "max_age": "Varna efter"
+        },
+        "data_description": {
+          "max_age": "Dagar utan lyckad automatisk säkerhetskopia innan fliken Status varnar."
+        }
+      },
+      "silent": {
+        "title": "Tysta enheter",
+        "data": {
+          "integrations": "Följda integrationer",
+          "battery_hours": "Tyst efter, på batteri",
+          "mains_hours": "Tyst efter, på elnät",
+          "ignored_devices": "Ignorerade enheter"
+        },
+        "data_description": {
+          "integrations": "Enheterna med en entitet från dessa integrationer (mqtt för Zigbee2MQTT).",
+          "battery_hours": "En enhet med en batterientitet som inte rapporterar något så länge.",
+          "mains_hours": "Varje annan enhet som inte rapporterar något så länge.",
+          "ignored_devices": "Utelämnade från fliken och fliken Status."
+        }
+      },
+      "batteries": {
+        "title": "Batterier",
+        "data": {
+          "threshold": "Tröskel för lågt batteri",
+          "duration": "Lågt i minst",
+          "morning_time": "Morgonavisering",
+          "evening_time": "Kvällsavisering",
+          "notify_services": "Aviseringsåtgärder",
+          "ignored_entities": "Ignorerade batterier",
+          "ignored_integrations": "Ignorerade integrationer",
+          "hide_ok": "Dölj batterier som är okej"
+        },
+        "data_description": {
+          "threshold": "Ett batteri är lågt under denna nivå.",
+          "duration": "Antal timmar ett batteri måste ha legat under tröskeln innan det aviseras (0: vid nästa avisering).",
+          "morning_time": "Den första av de två dagliga aviseringarna.",
+          "evening_time": "Den andra av de två dagliga aviseringarna.",
+          "notify_services": "Skicka aviseringarna med dessa åtgärder (notify.mobile_app_…). En beständig avisering skapas alltid.",
+          "ignored_entities": "Batterier som aldrig övervakas.",
+          "ignored_integrations": "Integrationer vars batterier aldrig övervakas (som standard telefoner och surfplattor från mobilappen). Skriv en domän för att lägga till en som inte är konfigurerad ännu.",
+          "hide_ok": "Endast batterier under tröskeln eller otillgängliga förblir synliga"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Inställningar för förrådet",
+        "data": {
+          "repo_path": "Sökväg till förrådet",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nyckel",
+          "author_name": "Författarens namn",
+          "author_email": "Författarens e-post"
+        },
+        "data_description": {
+          "repo_path": "Mapp som innehåller .git-katalogen, vanligtvis /config.",
+          "remote": "Git-remote att pusha till, vanligtvis origin.",
+          "branch": "Målgren på remoten. Lämna tomt för att pusha den aktuella grenen.",
+          "ssh_key": "Privat nyckel som används för push. Skapa den med åtgärden generate_ssh_key och lägg sedan till den publika nyckeln som deploy key med skrivbehörighet.",
+          "author_name": "Valfritt, ersätter förrådets git user.name / user.email.",
+          "author_email": "Valfritt, ersätter förrådets git user.name / user.email."
+        }
+      },
+      "git_sync": {
+        "title": "Versionshantering",
+        "description": "Commitmeddelande, scheman, aviseringar och export av instrumentpaneler.",
+        "data": {
+          "ai_task_entity": "AI-uppgiftsentitet",
+          "commit_language": "Språk för commitmeddelanden",
+          "commit_interval": "Intervall för automatisk commit",
+          "status_interval": "Intervall för statusuppdatering",
+          "fetch_interval": "Kontrollintervall för remote",
+          "pull_before_push": "Pull före push",
+          "allow_sensitive": "Tillåt spårade känsliga filer",
+          "notify_service": "Aviseringsåtgärd",
+          "notify_image": "Bild-URL för avisering",
+          "export_enabled": "Daglig export av instrumentpaneler",
+          "export_time": "Exporttid",
+          "export_dir": "Exportmapp",
+          "export_format": "Exportformat",
+          "export_before_commit": "Exportera instrumentpaneler före varje commit",
+          "commit_before_update": "Commit före uppdateringar"
+        },
+        "data_description": {
+          "ai_task_entity": "Genererar ett Conventional Commits-meddelande utifrån diffen. Utan den används ett generiskt meddelande.",
+          "commit_interval": "Commit och push var N:e minut när det finns ändringar. 0 inaktiverar.",
+          "fetch_interval": "Gör fetch från remote var N:e minut för att se commits som pushats från annat håll (efter, divergerat). 0 stänger av det; en fetch körs ändå före varje push.",
+          "pull_before_push": "När remote har nya commits görs rebase på dem (git pull --rebase --autostash) före push. Vid en konflikt avbryts rebasen, inget pushas och en reparation förklarar vad som ska göras.",
+          "allow_sensitive": "Committa ändringar i känsliga filer som Git redan spårar (secrets.yaml, .storage, nycklar, databas, loggar). Nya känsliga filer avvisas alltid.",
+          "notify_service": "Till exempel notify.mobile_app_telefon. Lämna tomt för att inaktivera.",
+          "notify_image": "Absolut HTTPS-URL (krävs av iOS).",
+          "export_format": "JSON kopierar .storage-filerna som de är; YAML behåller bara instrumentpanelens konfiguration, som är lättare att läsa i diffar.",
+          "export_dir": "I konfigurationsmappen (en relativ sökväg börjar där) eller i en mapp från allowlist_external_dirs.",
+          "commit_before_update": "När en uppdatering installeras (Home Assistant, ett tillägg, en integration), committa och pusha konfigurationen först, så att det finns en commit att gå tillbaka till. En commit för uppdateringar som installeras tillsammans."
+        }
+      },
+      "batteries_types": {
+        "title": "Batterityper",
+        "description": "Typer som anges här går före dem från Battery Notes. Avmarkera en typ för att ta bort den, eller ange en till nedan.",
+        "data": {
+          "set": "Angivna typer",
+          "battery": "Batteri",
+          "type": "Typ",
+          "quantity": "Antal batterier",
+          "whole_model": "För alla enheter av dess modell"
+        },
+        "data_description": {
+          "set": "Avmarkera en typ för att ta bort den.",
+          "type": "Välj eller skriv den (CR2450, 2× AA…).",
+          "whole_model": "Samma typ för alla enheter av det här batteriets modell."
+        }
+      },
+      "batteries_import": {
+        "title": "Importera från Battery Monitor",
+        "description": "Hittat i Battery Monitor: {settings} inställningar, {types} batterityper angivna i dess kort och {stock} typer av reservbatterier. Skicka för att hämta dem till System Hub: dess inställningar ersätter Batterier-modulens och de batterityper som redan angetts här behålls."
+      },
+      "orphans": {
+        "title": "Städning",
+        "data": {
+          "scan_interval": "Skanningsintervall",
+          "grace_period": "Väntetid efter start",
+          "stale_hours": "Inaktuell efter",
+          "include_unknown": "Inkludera okända entiteter",
+          "ignored_integrations": "Ignorerade integrationer",
+          "ignored_entities": "Ignorerade entiteter"
+        },
+        "data_description": {
+          "scan_interval": "Minuter mellan två skanningar. Entitetsregistret skannas också några sekunder efter varje ändring.",
+          "grace_period": "Minuter efter att Home Assistant har startat innan den första skanningen, medan integrationerna skapar sina entiteter.",
+          "stale_hours": "Timmar som en entitet som fortfarande tillhandahålls av sin integration måste ha varit otillgänglig (eller okänd) för att listas. 0 listar bara de entiteter som inte längre tillhandahålls.",
+          "include_unknown": "Lista även de entiteter som har varit okända lika länge. Knappar, scener och händelser, som är okända till sin natur, listas aldrig.",
+          "ignored_integrations": "Integrationer vars entiteter aldrig listas. Skriv en domän för att lägga till en som inte finns i listan.",
+          "ignored_entities": "Entiteter (entitets-ID) och enheter (enhets-ID) som aldrig listas. Kortet lägger till dem här med sin Ignorera-knapp."
+        }
+      },
+      "system": {
+        "title": "System: tröskelvärden",
+        "description": "Fliken System färgar ett värde orange från det första tröskelvärdet och rött från det andra.",
+        "data": {
+          "cpu_warning": "CPU: orange från",
+          "cpu_critical": "CPU: rött från",
+          "ram_warning": "RAM: orange från",
+          "ram_critical": "RAM: rött från",
+          "disk_warning": "Disk: orange från",
+          "disk_critical": "Disk: rött från",
+          "temperature_warning": "Temperatur: orange från",
+          "temperature_critical": "Temperatur: rött från",
+          "swap_warning": "Swap: orange från",
+          "swap_critical": "Swap: rött från"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automationer",
+        "data": {
+          "exclude_devices": "Ignorerade enheter",
+          "exclude_entities": "Ignorerade entiteter"
+        },
+        "data_description": {
+          "exclude_devices": "Deras otillgängliga länkade entiteter och de misslyckade automatiseringar som hör till dem utelämnas från listor, räknare och status.",
+          "exclude_entities": "Entitets-id:n eller mönster med * och ?: matchande automatiseringar och entiteter utelämnas från listor, räknare och status"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Lägg till ett repository",
+        "data": {
+          "repo_path": "Sökväg till förrådet",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nyckel",
+          "author_name": "Författarens namn",
+          "author_email": "Författarens e-post"
+        },
+        "data_description": {
+          "repo_path": "Mapp som innehåller .git-katalogen, vanligtvis /config.",
+          "remote": "Git-remote att pusha till, vanligtvis origin.",
+          "branch": "Målgren på remoten. Lämna tomt för att pusha den aktuella grenen.",
+          "ssh_key": "Privat nyckel som används för push. Skapa den med åtgärden generate_ssh_key och lägg sedan till den publika nyckeln som deploy key med skrivbehörighet.",
+          "author_name": "Valfritt, ersätter förrådets git user.name / user.email.",
+          "author_email": "Valfritt, ersätter förrådets git user.name / user.email."
+        }
+      },
+      "git_sync_other": {
+        "title": "Annat repository",
+        "data": {
+          "repo_id": "Repository"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Inställningar för förrådet",
+        "description": "Repository {repository}",
+        "data": {
+          "repo_path": "Sökväg till förrådet",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nyckel",
+          "author_name": "Författarens namn",
+          "author_email": "Författarens e-post"
+        },
+        "data_description": {
+          "repo_path": "Mapp som innehåller .git-katalogen, vanligtvis /config.",
+          "remote": "Git-remote att pusha till, vanligtvis origin.",
+          "branch": "Målgren på remoten. Lämna tomt för att pusha den aktuella grenen.",
+          "ssh_key": "Privat nyckel som används för push. Skapa den med åtgärden generate_ssh_key och lägg sedan till den publika nyckeln som deploy key med skrivbehörighet.",
+          "author_name": "Valfritt, ersätter förrådets git user.name / user.email.",
+          "author_email": "Valfritt, ersätter förrådets git user.name / user.email."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versionshantering",
+        "description": "Repository {repository}",
+        "data": {
+          "ai_task_entity": "AI-uppgiftsentitet",
+          "commit_language": "Språk för commitmeddelanden",
+          "commit_interval": "Intervall för automatisk commit",
+          "status_interval": "Intervall för statusuppdatering",
+          "fetch_interval": "Kontrollintervall för remote",
+          "pull_before_push": "Pull före push",
+          "allow_sensitive": "Tillåt spårade känsliga filer",
+          "notify_service": "Aviseringsåtgärd",
+          "notify_image": "Bild-URL för avisering",
+          "export_enabled": "Daglig export av instrumentpaneler",
+          "export_time": "Exporttid",
+          "export_dir": "Exportmapp",
+          "export_format": "Exportformat",
+          "export_before_commit": "Exportera instrumentpaneler före varje commit",
+          "commit_before_update": "Commit före uppdateringar"
+        },
+        "data_description": {
+          "ai_task_entity": "Genererar ett Conventional Commits-meddelande utifrån diffen. Utan den används ett generiskt meddelande.",
+          "commit_interval": "Commit och push var N:e minut när det finns ändringar. 0 inaktiverar.",
+          "fetch_interval": "Gör fetch från remote var N:e minut för att se commits som pushats från annat håll (efter, divergerat). 0 stänger av det; en fetch körs ändå före varje push.",
+          "pull_before_push": "När remote har nya commits görs rebase på dem (git pull --rebase --autostash) före push. Vid en konflikt avbryts rebasen, inget pushas och en reparation förklarar vad som ska göras.",
+          "allow_sensitive": "Committa ändringar i känsliga filer som Git redan spårar (secrets.yaml, .storage, nycklar, databas, loggar). Nya känsliga filer avvisas alltid.",
+          "notify_service": "Till exempel notify.mobile_app_telefon. Lämna tomt för att inaktivera.",
+          "notify_image": "Absolut HTTPS-URL (krävs av iOS).",
+          "export_format": "JSON kopierar .storage-filerna som de är; YAML behåller bara instrumentpanelens konfiguration, som är lättare att läsa i diffar.",
+          "export_dir": "I konfigurationsmappen (en relativ sökväg börjar där) eller i en mapp från allowlist_external_dirs.",
+          "commit_before_update": "När en uppdatering installeras (Home Assistant, ett tillägg, en integration), committa och pusha konfigurationen först, så att det finns en commit att gå tillbaka till. En commit för uppdateringar som installeras tillsammans."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Ta bort repositories",
+        "description": "Deras entiteter, enhet, reparationer och sparade tillstånd tas bort; själva repositories lämnas orörda.",
+        "data": {
+          "git_sync_repositories": "Repositories att ta bort"
+        }
+      },
+      "purge": {
+        "title": "Rensning",
+        "description": "Endast mappar i konfigurationsmappen. Undermappar som blir tomma tas bort, aldrig den valda mappen.",
+        "data": {
+          "directories": "Mappar",
+          "max_age": "Radera filer äldre än"
+        },
+        "data_description": {
+          "directories": "Varje mapp som rensas, relativt till konfigurationsmappen, t.ex. mcp_backups. Töm listan för att inte rensa något.",
+          "max_age": "Dagar utan ändring efter vilka en fil raderas, varje natt och med Rensa nu."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Varje rad måste vara domän: minuter, från 1 till 1440 (zha: 30).",
+      "device_already_cycled": "Den här enheten har redan en omstart via uttag: ta bort den först.",
+      "switch_on_device": "Uttaget kan inte vara en entitet i själva enheten: det skulle vara otillgängligt tillsammans med den.",
+      "device_without_entities": "Den här enheten har ingen entitet att övervaka förutom uttaget.",
+      "marketplace_not_loaded": "Marketplace är inte inläst.",
+      "supervisor_not_available": "Supervisor är inte tillgänglig: Home Assistant OS eller en Supervised-installation krävs.",
+      "not_a_repository": "Den här mappen är inte ett Git-arbetsträd.",
+      "unknown_remote": "Den här remoten finns inte i förrådet.",
+      "invalid_branch": "Git godtar inte det här grennamnet.",
+      "author_required": "Git vet inte vem som signerar commitarna här: ange författarens e-post (och namn).",
+      "unknown_notify_service": "Den här aviseringsåtgärden finns inte.",
+      "export_dir_not_allowed": "Mappen måste ligga i konfigurationsmappen eller i en mapp från allowlist_external_dirs, utanför dolda mappar som .storage.",
+      "battery_required": "Välj batteriet.",
+      "type_required": "Välj eller skriv typen.",
+      "no_model": "Det här batteriets enhet har ingen modell: ange typen för själva batteriet.",
+      "critical_below_warning": "Det röda tröskelvärdet måste ligga över det orange.",
+      "repository_exists": "Detta repository är redan konfigurerat.",
+      "backup_not_loaded": "Backup-integrationen är inte inläst.",
+      "purge_refused": "Dessa mappar kan inte rensas: {refused}. Endast mappar i konfigurationsmappen godtas, utom dolda (.storage…) och Home Assistants egna (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Inget att importera från Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Väktare"
+    },
+    "marketplace": {
+      "name": "System Hub Uppdateringar"
+    },
+    "batteries": {
+      "name": "System Hub Batterier"
+    },
+    "git_sync": {
+      "name": "System Hub Versionshantering"
+    },
+    "orphans": {
+      "name": "System Hub Städning"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versionshantering ({repository})"
+    },
+    "database": {
+      "name": "System Hub Databas"
+    },
+    "purge": {
+      "name": "System Hub Rensning"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Kontrollera nu"
+      },
+      "marketplace_check_updates": {
+        "name": "Sök efter uppdateringar"
+      },
+      "batteries_notify_now": {
+        "name": "Avisera nu"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit och push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Exportera instrumentpaneler"
+      },
+      "orphans_scan": {
+        "name": "Skanna nu"
+      },
+      "purge_now": {
+        "name": "Rensa nu"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Körande containrar",
+        "state_attributes": {
+          "total": {
+            "name": "Totalt"
+          },
+          "error": {
+            "name": "Fel"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Stoppade containrar",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Senaste uppdatering"
+      },
+      "watchdog_unavailable": {
+        "name": "Otillgängliga integrationer",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrationer"
+          },
+          "ignored": {
+            "name": "Ignorerade"
+          },
+          "max_reloads": {
+            "name": "Max antal omladdningar"
+          },
+          "paused": {
+            "name": "Pausad"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Senaste omladdning",
+        "state_attributes": {
+          "domain": {
+            "name": "Domän"
+          },
+          "title": {
+            "name": "Titel"
+          },
+          "entry_id": {
+            "name": "Post-ID"
+          },
+          "success": {
+            "name": "Lyckades"
+          },
+          "reloads": {
+            "name": "Omladdningar"
+          },
+          "history": {
+            "name": "Historik"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Senaste kontroll"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Omladdningar på 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Misslyckade"
+          },
+          "integrations": {
+            "name": "Integrationer"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Status",
+        "state": {
+          "idle": "Inaktiv",
+          "running": "Kontrollerar",
+          "error": "Fel"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Kontrollerade"
+          },
+          "total": {
+            "name": "Repositorier"
+          },
+          "updates": {
+            "name": "Tillgängliga uppdateringar"
+          },
+          "failed": {
+            "name": "Misslyckade"
+          },
+          "error": {
+            "name": "Fel"
+          },
+          "checking": {
+            "name": "Kontrolleras"
+          },
+          "installing": {
+            "name": "Installeras"
+          },
+          "install_total": {
+            "name": "Uppdateringar att installera"
+          },
+          "backing_up": {
+            "name": "Säkerhetskopiering pågår"
+          },
+          "install_failed": {
+            "name": "Kunde inte installeras"
+          },
+          "github_connected": {
+            "name": "GitHub ansluten"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Senaste kontroll",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Kontrollintervall"
+          },
+          "next_check": {
+            "name": "Nästa kontroll"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Låga batterier",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Otillgängliga"
+          },
+          "due": {
+            "name": "Att avisera"
+          },
+          "threshold": {
+            "name": "Tröskel"
+          },
+          "duration": {
+            "name": "Varaktighet"
+          },
+          "batteries": {
+            "name": "Batterier"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Senaste avisering",
+        "state_attributes": {
+          "notified": {
+            "name": "Aviserade batterier"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Nästa byte",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entitet"
+          },
+          "name": {
+            "name": "Batteri"
+          },
+          "level": {
+            "name": "Nivå"
+          },
+          "days_left": {
+            "name": "Dagar kvar"
+          },
+          "forecast_at": {
+            "name": "Prognos uppmätt"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Reservbatterier",
+        "state_attributes": {
+          "stock": {
+            "name": "I lager"
+          },
+          "needed": {
+            "name": "Behövs"
+          },
+          "short": {
+            "name": "Saknas"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Status",
+        "state": {
+          "clean": "Uppdaterad",
+          "dirty": "Ändringar väntar",
+          "ahead": "Push väntar",
+          "error": "Fel",
+          "behind": "Efter remote",
+          "diverged": "Divergerat"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Gren"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "Remote-URL"
+          },
+          "ahead": {
+            "name": "Commits före"
+          },
+          "behind": {
+            "name": "Commits efter"
+          },
+          "changed_count": {
+            "name": "Ändrade filer"
+          },
+          "changed_files": {
+            "name": "Lista över ändrade filer"
+          },
+          "last_error": {
+            "name": "Senaste fel"
+          },
+          "ai_task": {
+            "name": "AI-uppgift"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Ändrade filer"
+      },
+      "git_sync_last_commit": {
+        "name": "Senaste commit",
+        "state_attributes": {
+          "message": {
+            "name": "Meddelande"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Kort commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Senaste push",
+        "state_attributes": {
+          "message": {
+            "name": "Meddelande"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Senaste export av instrumentpaneler",
+        "state_attributes": {
+          "files": {
+            "name": "Exporterade filer"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Gren",
+        "state_attributes": {
+          "remote_url": {
+            "name": "Remote-URL"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Föräldralösa entiteter",
+        "state_attributes": {
+          "entities": {
+            "name": "Entiteter"
+          },
+          "counts": {
+            "name": "Antal"
+          },
+          "removed": {
+            "name": "Borttagna"
+          },
+          "stale_hours": {
+            "name": "Inaktuell efter"
+          },
+          "include_unknown": {
+            "name": "Inkludera okända"
+          },
+          "ignored_integrations": {
+            "name": "Ignorerade integrationer"
+          },
+          "ignored_entities": {
+            "name": "Ignorerade entiteter"
+          },
+          "devices": {
+            "name": "Enheter"
+          },
+          "truncated": {
+            "name": "Utanför listan"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Senaste skanning"
+      },
+      "database_size": {
+        "name": "Databasstorlek",
+        "state_attributes": {
+          "engine": {
+            "name": "Motor"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Senaste rensning"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Uppdatera containrar",
+      "description": "Läser nu Home Assistant Core, Supervisor och tilläggen från Supervisor."
+    },
+    "watchdog_check": {
+      "name": "Kontrollera integrationer",
+      "description": "Söker efter integrationer vars entiteter alla är otillgängliga och laddar om dem vars respittid har löpt ut."
+    },
+    "watchdog_reset": {
+      "name": "Återställ en integration",
+      "description": "Glömmer omladdningarna av en integration (uppgiven eller inte) och laddar om den nu.",
+      "fields": {
+        "entry_id": {
+          "name": "Integrationspost",
+          "description": "Integrationsposten som ska återställas och laddas om."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Sök efter uppdateringar",
+      "description": "Söker efter uppdateringar för alla repositorier som laddats ned med Marketplace. Körs i bakgrunden om inte wait är angivet.",
+      "fields": {
+        "wait": {
+          "name": "Vänta",
+          "description": "Vänta tills alla repositorier har kontrollerats innan åtgärden avslutas; åtgärden misslyckas då om kontrollen misslyckades eller om ett repositorium inte kunde kontrolleras."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Sök efter uppdateringar för ett repositorium",
+      "description": "Söker efter uppdateringar för repositorierna bakom dessa Marketplace-uppdateringsentiteter och väntar på resultatet.",
+      "fields": {
+        "entity_id": {
+          "name": "Uppdateringsentiteter",
+          "description": "Marketplace-uppdateringsentiteter för de repositorier som ska kontrolleras."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Installera uppdateringar",
+      "description": "Installerar uppdateringarna för Marketplace-repositorierna, en i taget, i bakgrunden om inte wait är angivet. Endast administratörer.",
+      "fields": {
+        "entity_id": {
+          "name": "Uppdateringsentiteter",
+          "description": "Marketplace-uppdateringsentiteter som ska uppdateras; lämna tomt för alla repositorier med en uppdatering."
+        },
+        "wait": {
+          "name": "Vänta",
+          "description": "Vänta tills alla uppdateringar har installerats innan åtgärden avslutas; åtgärden misslyckas då om en uppdatering inte kunde installeras."
+        },
+        "backup": {
+          "name": "Säkerhetskopiera först",
+          "description": "Skapa Home Assistants automatiska säkerhetskopia före installationen; inget installeras om den misslyckas. Lämna tomt för att följa integrationens alternativ."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Avisera om låga batterier",
+      "description": "Skickar aviseringen nu, med alla batterier under tröskeln eller otillgängliga oavsett varaktighet, eller ett meddelande om att inget behöver åtgärdas."
+    },
+    "batteries_export": {
+      "name": "Exportera batterier till CSV",
+      "description": "Skriver varje övervakat batteri (nivå, rum, lågt, otillgängligt, att åtgärda, sedan när, urladdning per dag, dagar kvar, bytesdatum) till en CSV-fil.",
+      "fields": {
+        "path": {
+          "name": "Fil",
+          "description": "Sökväg till CSV-filen; system_hub_batteries.csv i konfigurationsmappen om tom."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Ange reservbatterier",
+      "description": "Anger hur många reservbatterier av en typ du har; varje upptäckt byte av typen dras av.",
+      "fields": {
+        "battery_type": {
+          "name": "Batterityp",
+          "description": "Som Battery Notes kallar den, utan antal: AA, CR2032…"
+        },
+        "count": {
+          "name": "Antal",
+          "description": "Reservbatterier av typen. Lämna tomt för att sluta räkna den."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit och push",
+      "description": "Lägger till alla ändringar i indexet, gör commit med ett AI-genererat (eller angivet) meddelande och pushar till remoten.",
+      "fields": {
+        "message": {
+          "name": "Meddelande",
+          "description": "Commitmeddelande. Genereras av AI-uppgiften om tomt."
+        },
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Exportera instrumentpaneler",
+      "description": "Kopierar Lovelace-instrumentpanelerna från .storage till exportmappen.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Generera SSH-nyckel",
+      "description": "Skapar SSH-nyckelparet om det saknas och returnerar den publika nyckeln som ska läggas till som deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Generera commitmeddelande",
+      "description": "Skriver med AI-uppgiften ett commitmeddelande för de aktuella ändringarna, utan att göra commit. Returnerar null när inget har ändrats.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Hämta ändringar",
+      "description": "Returnerar de ändringar en commit skulle innehålla, fil för fil, så som kortets diff-vy visar dem.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Hämtar fjärrförrådet och tar in dess nya commits: snabbspolning, eller de lokala commits ombaserade ovanpå (bara med ett rent arbetsträd). En konflikt avbryter rebase.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sökväg (eller id) till repository. Utelämnad: commit och push, pull och export körs på alla repositories, övriga åtgärder på det första."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Sök efter föräldralösa entiteter",
+      "description": "Söker i entitetsregistret efter de entiteter som deras integration inte längre tillhandahåller."
+    },
+    "orphans_remove": {
+      "name": "Ta bort föräldralösa entiteter",
+      "description": "Tar bort entiteter som listats av den senaste skanningen från entitetsregistret.",
+      "fields": {
+        "entities": {
+          "name": "Entiteter",
+          "description": "Entitets-ID:n som ska tas bort. Var och en måste finnas i listan över föräldralösa entiteter."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignorera entiteter",
+      "description": "Lägger till entiteter eller enheter bland de ignorerade: de listas inte längre.",
+      "fields": {
+        "entities": {
+          "name": "Entiteter",
+          "description": "Entitets-ID:n som ska ignoreras."
+        },
+        "devices": {
+          "name": "Enheter",
+          "description": "Enhets-ID att ignorera (föräldralösa enheter)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Ta bort föräldralösa enheter",
+      "description": "Tar bort enheter vars integrationsposter alla har tagits bort, med deras entiteter. Bara enheterna i listan från senaste skanningen.",
+      "fields": {
+        "devices": {
+          "name": "Enheter",
+          "description": "Enhets-id:n från attributet devices på sensorn för föräldralösa. Lämna tomt för alla föräldralösa enheter från den senaste skanningen."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Rensa filer",
+      "description": "Raderar filer äldre än den inställda åldern i Rensningsmodulens mappar. Returnerar vad som raderades.",
+      "fields": {
+        "dry_run": {
+          "name": "Testkörning",
+          "description": "Visa bara vad som skulle raderas, utan att radera något."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Container stoppad",
+    "containers_down": "{name} borde köra men är {state}.",
+    "containers_back_title": "Container tillbaka",
+    "containers_back": "{name} kör igen.",
+    "watchdog_reloaded_title": "Integration omladdad",
+    "watchdog_reloaded": "{title} ({domain}) laddades om: alla dess entiteter hade varit otillgängliga sedan {since}. Omladdning {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Omladdning av integration misslyckades",
+    "watchdog_reload_failed": "{title} ({domain}) kunde inte laddas om: alla dess entiteter hade varit otillgängliga sedan {since}. Omladdning {attempt}/{max}, se loggarna.",
+    "watchdog_gave_up_title": "Integration fortfarande otillgänglig",
+    "watchdog_gave_up": "{title} ({domain}) är fortfarande otillgänglig efter {attempt} omladdningar. Den laddas inte om igen förrän någon av dess entiteter är tillgänglig.",
+    "watchdog_power_cycled_title": "Enhet omstartad",
+    "watchdog_power_cycled": "{title} startades om med {switch}: alla dess entiteter var otillgängliga sedan {since}. Omstart {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Omstart av enhet misslyckades",
+    "watchdog_power_cycle_failed": "{title} kunde inte startas om med {switch}: alla dess entiteter var otillgängliga sedan {since}. Omstart {attempt}/{max}, se loggarna.",
+    "watchdog_power_cycle_gave_up_title": "Enhet fortfarande otillgänglig",
+    "watchdog_power_cycle_gave_up": "{title} är fortfarande otillgänglig efter {attempt} omstarter. {switch} stängs inte av igen förrän en av dess entiteter är tillgänglig.",
+    "security_refused_title": "Inloggning från internet nekad",
+    "security_refused": "Home Assistant nekade en inloggning från {ip} (begäran: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub är inte inläst."
+    },
+    "module_disabled": {
+      "message": "Modulen {module} är inaktiverad i alternativen för System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Ingen integrationspost {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} kunde inte laddas om, se loggarna. Dess omladdningar har återställts: System Hub börjar om."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace är inte inläst."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Den här versionen av Marketplace stöds inte ({path} saknas); öppna ett ärende på {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace är inaktiverat ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace är inaktiverat."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} är inte en Marketplace-uppdateringsentitet."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} är inte ett repositorium som laddats ned med Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Kunde inte kontrollera {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Kontrollen avbröts (System Hub lästes in på nytt eller togs bort)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Den fullständiga kontrollen misslyckades: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Uppdateringar installeras redan."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Uppdateringar installeras: sök efter uppdateringar när de är klara."
+    },
+    "marketplace_install_failed": {
+      "message": "Kunde inte installera {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Installationerna avbröts (System Hub lästes in på nytt eller togs bort)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Inte tillräckligt med GitHub-förfrågningar kvar för att kontrollera alla repositories ({remaining} kvar, {needed} behövs): kontrollen körs igen när gränsen återställs kl. {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Kunde inte läsa containrarna från Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 lågt batteri"
+    },
+    "batteries_title_many": {
+      "message": "{count} låga batterier"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: lågt{type}"
+    },
+    "batteries_none_title": {
+      "message": "Inga batterier att kontrollera"
+    },
+    "batteries_none": {
+      "message": "Alla batterier ligger över {threshold} % och är tillgängliga."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: otillgängligt{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 batteri att kontrollera"
+    },
+    "batteries_check_many": {
+      "message": "{count} batterier att kontrollera"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} ligger utanför de tillåtna mapparna (konfigurationsmappen eller allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} är inte en CSV-fil (.csv): exporten skriver bara CSV-filer."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} ligger i en dold mapp (som .storage): exporten skriver inte där."
+    },
+    "batteries_spares_short": {
+      "message": "Reservbatterier att köpa: {spares}"
+    },
+    "no_ai_task": {
+      "message": "Ingen AI-uppgiftsentitet är angiven i alternativen för Versionshantering."
+    },
+    "ai_task_failed": {
+      "message": "AI-uppgiften returnerade inget commitmeddelande."
+    },
+    "diverged": {
+      "message": "Den lokala grenen och {remote} har divergerat ({ahead} lokala commits, {behind} fjärr-commits): inget har committats eller pushats. Se Inställningar → Reparationer."
+    },
+    "behind_remote": {
+      "message": "{remote} har {behind} nya commits och Pull före push är avstängt: inget har committats eller pushats. Se Inställningar → Reparationer."
+    },
+    "rebase_conflict": {
+      "message": "Committen är i konflikt med de nya commits i {upstream}: rebasen avbröts och inget pushades. Se Inställningar → Reparationer."
+    },
+    "sensitive_files": {
+      "message": "Avvisat: ändringarna innehåller känsliga filer ({files}) som varken committas eller skickas till AI-uppgiften. Lägg till dem i .gitignore, eller tillåt de spårade i Versionshantering-alternativen."
+    },
+    "export_dir_not_allowed": {
+      "message": "Exportmappen {path} ligger utanför konfigurationsmappen och allowlist_external_dirs: välj en annan i Versionshantering-alternativen."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant startar fortfarande: skanna igen när det är igång."
+    },
+    "orphans_no_entities": {
+      "message": "Ingen entitet att ta bort."
+    },
+    "orphans_too_many": {
+      "message": "Högst {max} entiteter åt gången."
+    },
+    "orphans_not_orphan": {
+      "message": "Finns inte i listan över föräldralösa entiteter: {entities}. Skanna igen och försök på nytt."
+    },
+    "orphans_not_registered": {
+      "message": "Finns inte i entitetsregistret: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Ingen enhet angiven."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Inte föräldralösa enheter (skanna först): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Finns inte i enhetsregistret: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Okänt repository {repository}. Konfigurerade repositories: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} är fortfarande otillgänglig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) är fortfarande otillgänglig efter {attempt} omladdningar av System Hub, som inte laddar om den igen förrän en av dess entiteter är tillgänglig.\n\nKontrollera enheten eller tjänsten den ansluter till, och loggarna. Det här problemet försvinner när integrationen har återhämtat sig.\n\nSkicka för att försöka igen nu: System Hub glömmer dess omladdningar och laddar om integrationen."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub är inte inläst.",
+          "reload_started": "Laddar om **{title}**: dess omladdningar har återställts och System Hub börjar om. Det här problemet försvinner så snart omladdningen startar; ett fel finns i loggarna."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versionshantering kan inte pusha {repo}",
+      "description": "Grenen har {ahead} lokala commits som inte finns på {upstream}, och {upstream} har {behind} commits som inte finns här. Versionshantering slår inte själv ihop divergerade historiker, så inget pushas.\n\nLös det genom att öppna en terminal i {repo} och köra:\n\n```\ngit pull --rebase\n```\n\nLös eventuella konflikter (redigera filerna, `git add`, sedan `git rebase --continue`) och tryck sedan på **Commit och push** igen. Den här reparationen försvinner vid nästa lyckade push."
+    },
+    "behind_remote": {
+      "title": "Versionshantering kan inte pusha {repo}",
+      "description": "{upstream} har {behind} commits som inte finns här och **Pull före push** är avstängt i Versionshantering-alternativen, så inget pushas. Slå på det, eller kör `git pull --rebase` i en terminal i {repo}. Den här reparationen försvinner vid nästa lyckade push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore i {repo} utesluter inte hemligheterna",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Lägg till de saknade raderna i .gitignore",
+            "description": "Utan dessa rader skulle Versionshantering committa och pusha lösenorden, token och autentiseringslagret i Home Assistant:\n\n{lines}\n\nSkicka för att lägga till dem i {repo}/.gitignore. En fil som redan spåras fortsätter att spåras: ta bort den från repositoryt med `git rm -r --cached secrets.yaml .storage` (filerna ligger kvar på disken)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Versionshantering-repositoryt är inte inläst."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "System Hub-kort att ändra i {path}",
+      "description": "System Hub 2.0 har ett kort och ett minikort; `module:` väljer vad de visar. {count} kort i {path} använder fortfarande en typ som inte finns längre, och System Hub skriver inte om en YAML-fil. Ändra dem så här (alternativen är desamma):\n\n{types}\n\nDen här reparationen försvinner vid nästa start när inga finns kvar."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (rå kopia)",
+        "yaml": "YAML (endast konfiguration)",
+        "both": "JSON och YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Engelska",
+        "fr": "Franska",
+        "de": "Tyska",
+        "es": "Spanska",
+        "sr": "Serbiska (kyrilliska)",
+        "sr-latn": "Serbiska (latinska)",
+        "it": "Italienska",
+        "nl": "Nederländska",
+        "pt": "Portugisiska (Portugal)",
+        "pl": "Polska",
+        "ro": "Rumänska",
+        "da": "Danska",
+        "sv": "Svenska",
+        "bg": "Bulgariska",
+        "ru": "Ryska",
+        "uk": "Ukrainska",
+        "hu": "Ungerska",
+        "sk": "Slovakiska",
+        "cs": "Tjeckiska",
+        "sl": "Slovenska",
+        "lv": "Lettiska",
+        "el": "Grekiska"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "System",
+        "settings": "Inställningar",
+        "loading": "Laddar…",
+        "not_loaded": "System Hub är inte inläst.",
+        "load_failed": "Kunde inte ladda: {error}",
+        "refresh": "Uppdatera",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatur",
+        "load": "Belastning (1, 5, 15 min)",
+        "uptime": "Igång sedan",
+        "disks": "Diskar",
+        "download": "Nedladdning",
+        "upload": "Uppladdning",
+        "no_system": "Ingen System Monitor-sensor: lägg till integrationen System Monitor för att se systemet här.",
+        "running": "Körs",
+        "stopped": "Stoppad",
+        "down": "Borde köra",
+        "update": "Uppdatering {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Tillägg",
+        "no_containers": "Ingen container avläst än.",
+        "all_available": "Alla integrationer är tillgängliga.",
+        "unavailable_since": "Otillgänglig sedan {date}",
+        "gave_up": "Uppgiven",
+        "try_again": "Försök igen",
+        "history": "Senaste omladdningar",
+        "no_history": "Ingen omladdning än.",
+        "paused": "Pausad",
+        "updates": "Uppdateringar tillgängliga",
+        "no_updates": "Allt är uppdaterat.",
+        "progress": "{done} av {total} kontrollerade",
+        "install_all": "Uppdatera allt",
+        "ha_reload": "Läs om konfigurationen",
+        "ha_restart": "Starta om Home Assistant",
+        "ha_reload_title": "Läsa om konfigurationen?",
+        "ha_reload_text": "All YAML-konfiguration som Home Assistant kan läsa om (automationer, skript, scener, mallar, grupper…) läses in igen, utan omstart.",
+        "ha_restart_title": "Starta om Home Assistant?",
+        "ha_restart_text": "Home Assistant stoppas och startar igen: det är otillgängligt en stund och dess automationer körs inte under tiden.",
+        "ha_checking": "Kontrollerar konfigurationen…",
+        "ha_valid": "Konfigurationen är giltig.",
+        "ha_invalid": "Konfigurationen är ogiltig: rätta den innan omstart.",
+        "ha_restarting": "Home Assistant startar om…",
+        "ha_reboot": "Starta om värden",
+        "ha_reboot_title": "Starta om värden?",
+        "ha_reboot_text": "Datorn som kör Home Assistant startar om, med Home Assistant och alla tillägg: allt är otillgängligt i några minuter.",
+        "ha_rebooting": "Värden startar om…",
+        "sc_file_editor": "Filredigerare",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Inställningar",
+        "sc_integrations": "Integrationer",
+        "sc_logs": "Loggar",
+        "sc_developer_tools": "Utvecklarverktyg",
+        "confirm_install": "Installera alla uppdateringar nu?",
+        "cancel": "Avbryt",
+        "last_check": "Senaste kontroll",
+        "next_check": "Nästa kontroll",
+        "never": "Aldrig",
+        "low": "Svaga batterier",
+        "unavailable": "Otillgängliga",
+        "all_good": "Alla batterier ligger över {threshold} %.",
+        "changed": "Ändrade filer",
+        "clean": "Inget att committa.",
+        "message": "Commit-meddelande (valfritt)",
+        "generate": "Skriv med AI",
+        "ahead": "{n} att pusha",
+        "behind": "{n} att hämta",
+        "modules": "Moduler",
+        "modules_hint": "En inaktiverad modul slutar med sina kontroller och dess entiteter tas bort; dess inställningar sparas.",
+        "save": "Spara",
+        "saved": "Sparat",
+        "configure": "Modulinställningar",
+        "git_needs_repo": "Konfigurera först förrådet: dess formulär öppnas nedan.",
+        "done": "Klart",
+        "failed": "Misslyckades: {error}",
+        "by_level": "Efter nivå",
+        "by_room": "Per rum",
+        "by_type": "Per batterityp",
+        "by_forecast": "Efter bytesdatum",
+        "no_area": "Inget rum",
+        "unknown_type": "Okänd typ",
+        "rechargeable": "Inbyggt uppladdningsbart",
+        "fc_now": "Byt nu",
+        "fc_month": "Inom 30 dagar",
+        "fc_quarter": "Inom 3 månader",
+        "fc_later": "Senare",
+        "fc_none": "Ingen prognos än",
+        "forecast": "≈ {d} kvar",
+        "days": "{n} d",
+        "replace_on": "runt {date}",
+        "drain": "−{n} % per dag",
+        "diff": "Visa ändringar",
+        "diff_title": "Ändringar på ‘{branch}’",
+        "diff_loading": "Läser in ändringar…",
+        "diff_empty": "Inga ändringar att visa",
+        "diff_binary": "Binär fil",
+        "diff_truncated": "Diff avkortad här: {n} rader till",
+        "diff_more_files": "{n} filer till visas inte",
+        "diff_added": "Tillagd",
+        "diff_modified": "Ändrad",
+        "diff_deleted": "Borttagen",
+        "diff_renamed": "Omdöpt",
+        "diff_mode": "Läge ändrat",
+        "diff_close": "Stäng",
+        "diff_files_one": "{n} fil",
+        "diff_files_many": "{n} filer",
+        "diff_lines_added": "Tillagda rader",
+        "diff_lines_deleted": "Borttagna rader",
+        "chart_system": "CPU, RAM och temperatur",
+        "chart_network": "Nätverk",
+        "chart_disks": "Diskanvändning",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "nu",
+        "chart_empty": "Ingen historik ännu",
+        "disk": "Disk",
+        "to_check": "{n} att kontrollera",
+        "count_one": "1 batteri",
+        "count_many": "{n} batterier",
+        "cells_one": "1 batteri",
+        "cells_many": "{n} batterier",
+        "to_replace": "Att byta",
+        "batt_fine": "Bra",
+        "nothing_to_replace": "Inget att byta",
+        "next_replacement": "Nästa byte",
+        "hours": "{n} h",
+        "low_for": "lågt i {d}",
+        "unavailable_for": "otillgängligt i {d}",
+        "unknown_type_hint": "Ange det i Konfigurera → Batterier: batterityper",
+        "checking": "Kontrollerar repositories…",
+        "remaining": "≈ {t} kvar",
+        "failed_count": "{n} misslyckades",
+        "could_not_check": "Kunde inte kontrolleras",
+        "could_not_install": "Kunde inte installeras",
+        "not_checked": "{n} repositories inte kontrollerade: inget GitHub-konto är anslutet till Marketplace",
+        "rate_limit": "GitHub: {n} förfrågningar kvar",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Drifttid",
+        "ip_address": "IP-adress",
+        "database": "Databas",
+        "disk_wear": "Diskslitage",
+        "last_backup": "Senaste säkerhetskopia",
+        "next_backup": "Nästa säkerhetskopia",
+        "backing_up": "Säkerhetskopierar…",
+        "backup_failed": "Senaste säkerhetskopian misslyckades",
+        "processes": "Processer",
+        "power_cycles": "Omstarter via uttag",
+        "pc_line": "otillgänglig {delay} min · av {off} s",
+        "pc_count": "omstarter: {n}/{max}",
+        "pc_available": "Tillgänglig",
+        "pc_unavailable": "Otillgänglig",
+        "plug_off": "Uttag av: lämnas orört",
+        "plug_unavailable": "Uttag otillgängligt",
+        "unknown_device": "Enhet borttagen",
+        "open_device": "Enhet",
+        "pc_none": "Ingen omstart via uttag ännu: lägg till en i Konfigurera → Väktare: lägg till en omstart via uttag.",
+        "pc_configure": "Lägg till eller ta bort i Konfigurera",
+        "orph_reason_entry_removed": "Integration borttagen",
+        "orph_reason_integration_missing": "Integration inte inläst",
+        "orph_reason_not_provided": "Tillhandahålls inte",
+        "orph_reason_unavailable": "Otillgänglig",
+        "orph_reason_unknown": "Okänd",
+        "orph_search": "Sök",
+        "orph_all_integrations": "Alla integrationer",
+        "orph_list_title": "Föräldralösa entiteter",
+        "orph_no_match": "Inga entiteter matchar filtren",
+        "orph_empty": "Alla entiteter tillhandahålls av sin integration",
+        "orph_for": "i {d}",
+        "orph_disabled": "inaktiverad",
+        "orph_select_all": "Markera de {n} som visas",
+        "orph_show_all": "Visa alla ({n})",
+        "orph_selected_one": "{n} markerad",
+        "orph_selected_many": "{n} markerade",
+        "orph_remove": "Ta bort",
+        "orph_ignore": "Ignorera",
+        "orph_clear": "Rensa markeringen",
+        "orph_confirm_remove_one": "Ta bort {n} entitet från entitetsregistret?",
+        "orph_confirm_remove_many": "Ta bort {n} entiteter från entitetsregistret?",
+        "orph_confirm_remove_text": "Deras historik finns kvar i databasen. En entitet som fortfarande tillhandahålls av sin integration kommer tillbaka om integrationen skapar den igen.",
+        "orph_confirm_ignore_one": "Ignorera {n} entitet?",
+        "orph_confirm_ignore_many": "Ignorera {n} entiteter?",
+        "orph_confirm_ignore_text": "De listas inte längre. Ta bort dem från de ignorerade entiteterna i integrationens alternativ.",
+        "orph_used_by": "Används av {n}",
+        "orph_ref_automation": "Automation",
+        "orph_ref_script": "Skript",
+        "orph_ref_scene": "Scen",
+        "orph_ref_group": "Grupp",
+        "orph_ref_dashboard": "Instrumentpanel",
+        "orph_confirm_used_one": "{n} vald entitet används fortfarande: det som använder den kan sluta fungera.",
+        "orph_confirm_used_many": "{n} valda entiteter används fortfarande: det som använder dem kan sluta fungera.",
+        "orph_remove_anyway": "Ta bort ändå",
+        "orph_and_more": "och {n} till",
+        "orph_removed_one": "{n} entitet borttagen",
+        "orph_removed_many": "{n} entiteter borttagna",
+        "orph_devices_title": "Föräldralösa enheter",
+        "orph_devices_hint": "Deras integration togs bort: inget tillhandahåller dem längre",
+        "orph_remove_devices": "Ta bort enheter",
+        "orph_confirm_devices": "Ta bort de föräldralösa enheterna?",
+        "orph_confirm_devices_text": "De lämnar enhetsregistret med sina entiteter. Deras historik stannar i databasen.",
+        "orph_devices_removed": "Föräldralösa enheter borttagna: {n}",
+        "orph_confirm_ignore_devices": "Ignorera de valda enheterna?",
+        "orph_devices_ignored": "Föräldralösa enheter ignorerade: {n}",
+        "orph_kept": "Behållna, inte längre föräldralösa: {n}",
+        "orph_dev_entities": "Entiteter: {n}",
+        "orph_ignored_one": "{n} entitet ignorerad",
+        "orph_ignored_many": "{n} entiteter ignorerade",
+        "orph_waiting": "Väntar på den första skanningen",
+        "orph_never_scanned": "Inte skannad än",
+        "orph_stat_removed": "Borttagna",
+        "orph_stat_removed_hint": "Sedan Home Assistant startade",
+        "orph_stat_ignored": "Ignorerade",
+        "orph_all": "Alla",
+        "orph_confirm_devices_used": "Enheter som fortfarande används av automatiseringar eller skript: {n}. De kan sluta fungera.",
+        "network_total": "Mottaget / skickat",
+        "update_to": "Uppdatera till {versions}",
+        "up_to_date": "Uppdaterad",
+        "export_csv": "Exportera CSV",
+        "spares": "Lager",
+        "to_buy": "{n} att köpa",
+        "set_stock": "Ange lager",
+        "stock_type": "Batterityp",
+        "stock_count": "Antal",
+        "search_batteries": "Sök: namn, rum, typ",
+        "no_match": "Inget batteri matchar",
+        "auto_failed": "Misslyckade automatiseringar",
+        "auto_linked": "Otillgängliga länkade entiteter",
+        "auto_sensor_unavailable": "Sensor otillgänglig",
+        "auto_unavailable": "Automation Monitor-sensorerna är otillgängliga.",
+        "auto_not_found": "Automation Monitor hittades inte. Är integrationen Automation Monitor installerad?",
+        "auto_all_ok": "Allt i ordning",
+        "auto_step": "Steg",
+        "auto_streak": "{n} fel i rad",
+        "auto_used_by": "Används av",
+        "auto_trace": "Spårning",
+        "auto_edit": "Redigera",
+        "auto_clear": "Rensa",
+        "auto_clear_all": "Rensa alla",
+        "auto_rebuild": "Uppdatera",
+        "auto_rebuild_title": "Bygg om listan över entiteter som används av automatiseringar, skript och scener",
+        "auto_confirm_clear": "Rensa felet för {name}? Det rapporteras igen vid nästa fel.",
+        "auto_confirm_clear_all": "Rensa alla misslyckade automatiseringar? De rapporteras igen vid nästa fel.",
+        "auto_show_more": "Visa {n} till",
+        "auto_show_less": "Visa färre",
+        "auto_last_failure": "Senaste felet",
+        "unsaved": "Osparade ändringar",
+        "discard": "Ignorera",
+        "containers": "Containrar",
+        "mk_title": "{n} uppdateringar tillgängliga",
+        "mk_title_one": "1 uppdatering tillgänglig",
+        "mk_checked": "Kontrollerad {when}",
+        "mk_next": "nästa kontroll {when}",
+        "mk_failed": "{n} kunde inte kontrolleras",
+        "mk_notes": "Versionsinformation",
+        "mk_install": "Uppdatera",
+        "mk_major": "major",
+        "mk_minor": "minor",
+        "mk_patch": "patch",
+        "gh_connected": "GitHub anslutet",
+        "gh_not_connected": "Inget GitHub-konto anslutet",
+        "gh_retry": "gränsen nådd, nytt försök {when}",
+        "tab_containers": "Containrar och processer",
+        "settings_system": "System-trösklar",
+        "settings_system_hint": "När CPU, RAM, disk, temperatur och swap blir orange och röda",
+        "settings_unavailable": "De här inställningarna kan inte visas här: öppna Konfigurera",
+        "gh_requests": "{n} förfrågningar kvar",
+        "tab_status": "Status",
+        "st_score": "hälsa / 100",
+        "st_point": "1 punkt att titta på",
+        "st_points": "{n} punkter att titta på",
+        "st_all_good": "Allt bra",
+        "st_priority": "Åtgärda först",
+        "st_priority_hint": "kritiska först",
+        "st_view": "Visa",
+        "st_n_bad": "{n} kritiska",
+        "st_n_warn": "{n} att bevaka",
+        "st_n_info": "{n} info",
+        "st_n_good": "{n} OK",
+        "st_up": "igång i {time}",
+        "st_normal": "Allt normalt",
+        "st_high": "Högt: {what}",
+        "st_stopped": "{n} stoppade",
+        "st_all_running": "Allt körs",
+        "st_available": "{n} tillgängliga",
+        "st_gave_up": "{n} övergivna",
+        "st_unavailable": "{n} otillgängliga",
+        "st_failing": "{n} misslyckas",
+        "st_linked": "{n} länkade entiteter otillgängliga",
+        "st_to_replace": "{n} att byta",
+        "st_changed": "{n} ändrade filer",
+        "st_to_push": "{n} att pusha",
+        "st_error": "Senaste synkroniseringen misslyckades",
+        "st_pushed": "pushad {when}",
+        "st_entities": "{n} entiteter",
+        "st_devices": "{n} enheter",
+        "st_none": "Inga",
+        "st_scanned": "skannad {when}",
+        "st_device": "1 enhet",
+        "modules_tabs": "Moduler och flikar",
+        "modules_tabs_hint": "Ordna grupperna med ↑ ↓ och modulerna i en grupp genom att dra i ═; den första fliken öppnas som standard.",
+        "settings_display": "Visning",
+        "hide_header": "Dölj det övre fältet",
+        "hide_header_hint": "Fältet med titeln och menyknappen ovanför flikarna; på en telefon flyttas menyknappen bredvid flikarna.",
+        "hide_header_off": "Nej",
+        "hide_header_all": "För alla",
+        "hide_header_non_admin": "För icke-administratörer",
+        "hide_header_non_admin_note": "Panelen är tills vidare bara öppen för administratörer: valet gäller om den öppnas för andra användare.",
+        "shortcuts": "Genvägar",
+        "shortcuts_hint": "Runda ikoner bredvid omstartsknapparna på fliken System; var och en visas bara när dess sida är tillgänglig.",
+        "buttons": "Knappar",
+        "buttons_hint": "Läs in konfigurationen igen, Starta om och Starta om värden på fliken System; var och en som stängs av döljs.",
+        "enabled": "Aktiverade",
+        "disabled": "Inaktiverade",
+        "tab_default": "standard",
+        "drag": "Flytta",
+        "st_hint": "Instansens hälsa i en blick",
+        "stopped_allowed": "Stoppad (tillåtet)",
+        "tab_system": "Resurser",
+        "tab_watchdog": "Väktare",
+        "tab_marketplace": "Uppdateringar",
+        "tab_orphans": "Städning",
+        "tab_automations": "Automationer",
+        "tab_batteries": "Batterier",
+        "tab_git_sync": "Versionshantering",
+        "group_reliability": "Tillförlitlighet",
+        "group_maintenance": "Underhåll",
+        "group_devices": "Enheter",
+        "move_up": "Flytta upp",
+        "move_down": "Flytta ned",
+        "upd_backup": "Säkerhetskopiera före installation",
+        "upd_available": "Tillgängliga: {n}",
+        "upd_uptodate": "Uppdaterade: Home Assistant {system}, tillägg {addons}, enheter och tjänster {devices}",
+        "upd_restart_core": "Startar om Home Assistant",
+        "upd_restart_supervisor": "Startar om Supervisor",
+        "upd_restart_os": "Startar om värden",
+        "upd_confirm": "Installera {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Installera de {n} uppdateringarna efter varandra?",
+        "upd_all_restart": "Home Assistant startar om i slutet.",
+        "upd_all_os_later": "Home Assistant OS väntar till efteråt: installera det när Home Assistant är tillbaka.",
+        "tab_backups": "Säkerhetskopior",
+        "bk_ago": "Senaste säkerhetskopia {when}",
+        "bk_none": "Ingen säkerhetskopia ännu",
+        "bk_size": "Storlek på den senaste",
+        "bk_locations": "Platser",
+        "bk_locations_ok": "{ok} / {total} uppdaterade",
+        "bk_days": "Senaste 30 dagarna",
+        "bk_list": "Säkerhetskopior",
+        "bk_auto": "Automatisk",
+        "bk_manual": "Manuell",
+        "bk_now": "Säkerhetskopiera nu",
+        "bk_settings": "Inställningar för säkerhetskopior",
+        "bk_old": "Den senaste lyckade säkerhetskopian är äldre än {n} dagar.",
+        "bk_failed_location": "Misslyckades",
+        "bk_ok_location": "Uppdaterad",
+        "bk_kept": "{n} sparade",
+        "bk_read_failed": "Säkerhetskopiorna kunde inte läsas: {error}",
+        "upd_heading": "Home Assistant, tillägg och enheter",
+        "upd_device": "Enhet",
+        "mk_update_marketplace": "Uppdatera Marketplace",
+        "upd_available_detail": "Tillgängliga: {n} ({system} utanför Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "Uppdaterade: {n}",
+        "tab_silent": "Tysta enheter",
+        "sl_silent": "Tysta",
+        "sl_weak": "Svag signal",
+        "sl_tracked": "Följda enheter",
+        "sl_ignored": "Ignorerade",
+        "sl_n_silent": "{n} tysta",
+        "sl_n_weak": "{n} med svag signal",
+        "sl_all_heard": "Alla hörda",
+        "sl_followed": "{n} enheter följs",
+        "sl_all": "Alla",
+        "sl_none": "Alla följda enheter har hörts av nyligen, med bra signal.",
+        "sl_heard": "hörd {when}",
+        "sl_unavailable_since": "otillgänglig sedan {when}",
+        "sl_battery": "batteri {n} %",
+        "sl_battery_unknown": "batteri",
+        "sl_mains": "elnät",
+        "sl_ignore": "Ignorera",
+        "sl_hint": "Tyst: inget mottaget på över {battery} h på batteri, {mains} h på elnät. Svag signal: LQI under 50, RSSI under −80 dBm.",
+        "sl_ignored_done": "Ignorerad: {name}",
+        "sl_view_list": "Lista",
+        "sl_view_zigbee": "Zigbee-nätverk",
+        "sl_view_zwave": "Z-Wave-nätverk",
+        "sl_view_matter": "Matter-nätverk",
+        "sl_net_reload": "Läs igen",
+        "sl_net_loading": "Läser nätverket…",
+        "sl_net_scanning": "Zigbee2MQTT skannar sitt nätverk, det kan ta en eller två minuter…",
+        "sl_net_failed": "Nätverket kunde inte läsas: {error}",
+        "sl_net_timeout": "Zigbee2MQTT svarade inte på {topic}.",
+        "sl_net_heard": "{n} hörda",
+        "sl_net_only": "Endast tysta",
+        "sl_net_matter_hint": "Matter ger ingen grannetabell: varje enhet visas under sitt nätverk (Thread, Wi-Fi, Ethernet), routrar först, en brygga med sina enheter under sig.",
+        "sl_net_zwave_hint": "Z-Wave ger för varje enhet den senast fungerande vägen: dess länk pekar på den sista repeatern på vägen, de prickade länkarna följer vägarna mellan repeatrar; signalen är RSSI (dBm).",
+        "sl_role_hub": "Nätverk",
+        "sl_role_coordinator": "Koordinator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Brygga",
+        "sl_role_end": "Slutenhet",
+        "sl_net_legend": "Varje länk pekar mot föräldern: grön stark, gul medel, röd svag, tjockare när starkare; streckad: slutenhet; prickad: mesh mellan routrar",
+        "sl_net_map": "Nätverkskarta",
+        "sl_net_empty": "Ingen enhet hittades i det här nätverket.",
+        "sl_net_via": "via {name}",
+        "sl_net_wifi": "Matter över Wi-Fi",
+        "sl_net_ethernet": "Matter över Ethernet",
+        "sl_net_other": "Andra Matter-enheter",
+        "sl_net_tree": "Lista per router",
+        "sl_net_fit": "Visa allt",
+        "sl_net_labels": "Namn",
+        "sl_net_search": "Sök",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Roll",
+        "sl_net_status": "Status",
+        "sl_net_parent": "Förälder",
+        "sl_net_model": "Modell",
+        "sl_net_area": "Område",
+        "tab_logs": "Loggar",
+        "lg_n_errors": "{n} fel",
+        "lg_n_warnings": "{n} varningar",
+        "lg_frequent": "Frekvent",
+        "lg_no_errors": "Inga fel",
+        "lg_no_frequent": "Inga återkommande fel",
+        "lg_n_occasional": "{n} enstaka fel",
+        "lg_errors": "Fel",
+        "lg_warnings": "Varningar",
+        "lg_integrations": "Integrationer",
+        "lg_ignored": "Ignorerade",
+        "lg_level": "Nivå",
+        "lg_period": "Period",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Sedan start",
+        "lg_clear": "Töm loggen",
+        "lg_clear_confirm": "Töm Home Assistants logg? Meddelandena sedan start raderas.",
+        "lg_full": "Hela loggen",
+        "lg_reload": "Ladda om",
+        "lg_traceback": "Spårning",
+        "lg_none": "Inga varningar eller fel under perioden.",
+        "lg_no_entry": "Ingen post för integrationen att ladda om.",
+        "tab_database": "Databas",
+        "db_size": "Storlek",
+        "db_limit": "Varnar över {n} GiB",
+        "db_no_size": "Storlek okänd för denna motor",
+        "db_days": "{n} dagar",
+        "db_retention": "Lagringstid",
+        "db_no_auto_purge": "Lagringstid, utan automatisk rensning",
+        "db_states_day": "Tillstånd på 24 h",
+        "db_engine": "Motor",
+        "db_repack": "Rensa och komprimera",
+        "db_repack_confirm": "Ta bort historiken äldre än {n} dagar och komprimera databasen? Databasen är upptagen under tiden.",
+        "db_over": "Över {n} GiB",
+        "db_recount": "Räkna igen",
+        "db_excluded": "Utesluten",
+        "db_purge": "Rensa deras historik",
+        "db_purge_confirm": "Ta bort hela historiken för de {n} valda entiteterna? Det kan inte ångras.",
+        "db_exclude": "För att sluta spela in dem, lägg till i configuration.yaml:",
+        "db_copy": "Kopiera",
+        "db_copied": "Kopierat",
+        "db_adv_title": "Rekommenderad konfiguration",
+        "db_adv_sub": "−{pct} % av tillstånden per dag · {n} entiteter → {lines} rader",
+        "db_adv_pick": "Markera integrationerna som ska tas bort från recorder.",
+        "db_adv_none": "Inget att rekommendera: ingen integration skriver många tillstånd som ingen läser.",
+        "db_adv_whole": "Hela domänen",
+        "db_adv_entities": "{n} entiteter",
+        "db_adv_lines": "{g} jokertecken + {e} entiteter",
+        "db_adv_day": "{n} tillstånd per dag",
+        "db_adv_noisy": "Endast visning",
+        "db_adv_stats": "Mest statistik",
+        "db_adv_kept": "+{n} behållna",
+        "db_adv_kept_title": "Uteslut även de {n} entiteter som behålls för sin historik eller statistik",
+        "db_adv_replace": "Ersätt avsnittet exclude: under recorder: i configuration.yaml med:",
+        "db_adv_add": "configuration.yaml kunde inte läsas: lägg till dessa rader i avsnittet exclude: under recorder:, tillsammans med dem som redan finns:",
+        "db_pick_hint": "Välj enheter, eller fäll ut en för att välja några av dess entiteter, för att rensa deras historik eller utesluta dem från inspelaren.",
+        "db_none": "Inget tillstånd inspelat på 24 timmar.",
+        "db_top": "Enheter som skriver mest (24 h)",
+        "db_counted": "räknat {when}",
+        "db_n_states": "{n} tillstånd på 24 h",
+        "db_entities_one": "1 entitet",
+        "db_entities_many": "{n} entiteter",
+        "db_excluded_some": "{n} uteslutna",
+        "db_more_one": "1 entitet till",
+        "db_more": "{n} entiteter till",
+        "db_unfold": "Dess entiteter",
+        "db_no_device": "Ingen enhet",
+        "db_growth": "Tillväxt på {n} dagar",
+        "db_growth_title": "Förändring av storleken, från de dagliga medelvärden som inspelaren sparar för storlekssensorn (30 dagar ritade)",
+        "db_free": "Frigörs av en repack",
+        "db_free_title": "Ledigt utrymme i databasen, återlämnat av “Rensa och komprimera”",
+        "db_tables": "Tabeller",
+        "db_rows": "{n} rader",
+        "db_rows_one": "1 rad",
+        "tab_security": "Säkerhet",
+        "sc_refused": "Nekade inloggningar",
+        "sc_refused_day": "Nekade inloggningar · 24 h",
+        "sc_admins_no_mfa": "Admins utan 2FA",
+        "sc_n_of": "{n} av {total}",
+        "sc_tokens": "Långlivade token",
+        "sc_tokens_unused": "{n} oanvända",
+        "sc_no_external": "Ingen extern URL",
+        "sc_scanned": "skannad {when}",
+        "sc_scan": "Skanna nu",
+        "sc_internet": "Internet",
+        "sc_local": "Lokalt nätverk",
+        "sc_attempts": "×{n}",
+        "sc_last": "senast {when}",
+        "sc_banned": "Spärrad",
+        "sc_ignore": "Ignorera",
+        "sc_unignore": "Sluta ignorera",
+        "sc_ignored": "Ignorerad",
+        "sc_days7": "7 dagar",
+        "sc_none_refused": "Inga nekade inloggningar på 7 dagar.",
+        "sc_ban_on": "Automatisk spärr på: en IP spärras efter {n} misslyckanden (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatisk spärr av (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP spärrade i ip_bans.yaml.",
+        "sc_bans_untracked": "IP-spärrar följs inte.",
+        "sc_accounts": "Konton",
+        "sc_owner": "Ägare",
+        "sc_admin": "Administratör",
+        "sc_user": "Användare",
+        "sc_local_only": "endast lokal inloggning",
+        "sc_active_when": "aktiv {when}",
+        "sc_never_active": "aldrig aktiv",
+        "sc_sessions": "sessioner: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Utan 2FA",
+        "sc_local_pill": "Lokal",
+        "sc_disabled": "Inaktiverad",
+        "sc_created": "skapad {when}",
+        "sc_used": "använd {when}",
+        "sc_used_from": "använd {when} från {ip}",
+        "sc_never_used": "aldrig använd",
+        "sc_unused": "Oanvänd",
+        "sc_revoke": "Återkalla",
+        "sc_revoke_confirm": "Återkalla token ”{name}”? Det som använder den kan inte längre ansluta.",
+        "sc_tokens_note": "Endast långlivade token listas; sessioner från appar och webbläsare räknas per konto.",
+        "sc_exposure": "Exponering",
+        "sc_https_ok": "Extern URL med HTTPS",
+        "sc_https_no": "Extern URL utan HTTPS",
+        "sc_proxy": "Betrodda proxyer",
+        "sc_no_proxy": "Ingen betrodd proxy",
+        "sc_ip_ban": "IP-spärr",
+        "sc_on_n": "på · {n} försök",
+        "sc_off": "av",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "ansluten",
+        "sc_not_connected": "inte ansluten",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Granska",
+        "sc_addons": "Tillägg",
+        "sc_addons_ok": "{total} · {ok} utan anmärkning",
+        "sc_unprotected": "Inte skyddat",
+        "sc_full_access": "Full åtkomst",
+        "sc_host_network": "Värdnätverk",
+        "sc_protection_off": "skyddat läge av",
+        "sc_full_access_s": "full hårdvaruåtkomst",
+        "sc_host_network_s": "åtkomst till värdnätverket",
+        "sc_rating": "säkerhetsbetyg {n}/8",
+        "sc_config": "Konfiguration",
+        "sc_in_clear": "Inloggningsuppgift i klartext",
+        "sc_line": "rad {n}",
+        "sc_config_note": "Värdena visas aldrig: bara filen, raden och nyckeln. Flytta dem till secrets.yaml.",
+        "sc_config_none": "Inga inloggningsuppgifter i klartext i YAML-filerna.",
+        "sc_n_refused": "{n} nekade inloggningar",
+        "sc_n_points": "{n} punkter att granska",
+        "sc_all_good": "Inget att rapportera",
+        "sc_n_unprotected": "{n} tillägg inte skyddade",
+        "sc_n_no_mfa": "{n} admins utan 2FA",
+        "sc_n_in_clear": "{n} inloggningsuppgifter i klartext",
+        "sc_n_unused": "{n} oanvända token",
+        "card_admin_only": "System Hub: endast för administratörer",
+        "card_module": "Modul",
+        "card_module_off": "System Hub: aktivera modulen {module} för att visa det här kortet",
+        "card_groups": "Grupper",
+        "card_hide_ok": "Dölj det som är okej",
+        "card_show_title": "Visa rubrik",
+        "card_show_subtitle": "Visa underrubrik",
+        "card_illustration": "Illustration",
+        "card_illustration_theme": "Illustrationstema",
+        "card_theme_auto": "Automatiskt (följer temat)",
+        "card_theme_day": "Dag",
+        "card_theme_night": "Natt",
+        "card_zoom": "Detaljknapp",
+        "card_zoom_in": "Visa detaljer",
+        "card_zoom_out": "Tillbaka till kompakt vy",
+        "sc_allowed": "Tillåtet",
+        "sc_allow": "Tillåt",
+        "sc_disallow": "Återkalla",
+        "mk_backing_up": "Säkerhetskopierar Home Assistant…",
+        "mk_installing": "Installerar {n} / {total}: {name}",
+        "mk_queued": "Väntar",
+        "sc_outbound": "Utgående anslutningar",
+        "sc_ob_hosts": "Kontaktade värdar · 7 dagar",
+        "sc_ob_new_n": "{n} nya",
+        "sc_ob_new": "Ny",
+        "sc_ob_all": "Alla",
+        "sc_ob_custom_only": "Endast anpassade",
+        "sc_ob_all_known": "Markera alla som kända",
+        "sc_ob_known": "Känd",
+        "sc_ob_fold": "Dölj värdarna för {name}",
+        "sc_ob_unfold": "Visa värdarna för {name}",
+        "sc_ob_group_sub": "{hosts} värdar · {n} anslutningar · senast {when}",
+        "sc_ob_custom": "Anpassad",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "{n} anslutningar",
+        "sc_ob_first": "första kontakt {when}",
+        "sc_ob_learning": "Inlärning till {when}: värdar som ses fram till dess räknas som kända.",
+        "sc_ob_note": "Anslutningar som öppnas av Home Assistant Core, kopplade till integrationen som begär dem; sparas i 7 dagar (tillägg och Supervisor syns inte). Kostnad för spårningen hittills: {ms} ms för {n} anslutningar.",
+        "sc_ob_summary": "{integrations} integrationer · {hosts} värdar",
+        "sc_ob_off": "Spåras inte. Aktivera under Inställningar → Säkerhet; avstängt fångas ingenting upp och ingenting förbrukas.",
+        "sc_ob_none": "Ingen anslutning sedd ännu.",
+        "sc_n_outbound_new": "{n} nya utgående värdar",
+        "sc_ob_unattributed": "Ej tillskrivna",
+        "sc_ob_partial": "aiohttps resolver kunde inte fångas upp: de flesta HTTP-anslutningar missas.",
+        "sub_security": "Inloggningar",
+        "sub_security_accounts": "Konton",
+        "sub_security_system": "Tillägg och konfiguration",
+        "sub_security_outbound": "Utgående",
+        "purge": "Rensning",
+        "tab_purge": "Rensning",
+        "pg_folders": "Mappar",
+        "pg_to_delete": "Filer äldre än {n} dagar",
+        "pg_reclaim": "Utrymme att frigöra",
+        "pg_last": "Senaste rensning",
+        "pg_last_done": "{n} filer raderade, {size} frigjort",
+        "pg_never": "Inte körd ännu",
+        "pg_now": "Rensa nu",
+        "pg_confirm": "Radera {n} filer ({size}) som inte ändrats på {days} dagar? Det går inte att ångra.",
+        "pg_errors": "{n} filer kunde inte raderas vid senaste rensningen",
+        "pg_files": "{n} filer, {size}",
+        "pg_oldest": "äldsta {when}",
+        "pg_n_old": "{n} att radera · {size}",
+        "pg_nothing": "Inget att radera",
+        "pg_missing": "Mappen hittades inte: inget att rensa än",
+        "pg_missing_short": "Hittades inte",
+        "pg_left_out": "Utesluten",
+        "pg_refused_root": "Konfigurationsmappen (eller en mapp som innehåller den) rensas aldrig",
+        "pg_refused_protected": "Dold mapp eller en av Home Assistants egna: rensas aldrig",
+        "pg_refused_outside": "Utanför konfigurationsmappen",
+        "pg_n_left_out": "{n} mappar uteslutna",
+        "pg_rule": "Varje natt: filer äldre än {n} dagar",
+        "pg_none": "Ingen mapp vald: lägg till en med Konfigurera.",
+        "pk_title": "Välj mappar att rensa",
+        "pk_sub": "Endast mappar i /config",
+        "pk_back": "Tillbaka",
+        "pk_up": "Överordnad mapp",
+        "pk_search": "Sök",
+        "pk_name": "Namn",
+        "pk_content": "Innehåll",
+        "pk_modified": "Ändrad",
+        "pk_protected": "Skyddad",
+        "pk_empty": "Inga undermappar här",
+        "pk_old": "{n} äldre än {days} d",
+        "pk_use": "Använd {n} mappar",
+        "pk_open": "Öppna",
+        "pk_many": "{n}+ filer",
+        "pg_choose": "Välj mappar",
+        "pg_remove": "Ta bort",
+        "pk_this": "Välj den här mappen",
+        "panel_outdated": "System Hub uppdaterades till {version} medan sidan var öppen: ladda om den för att använda den nya panelen.",
+        "panel_reload": "Ladda om sidan",
+        "sl_view_bluetooth": "Bluetooth-nätverk",
+        "sl_net_bluetooth_hint": "Bluetooth har inget mesh: varje enhet hänger på den skanner som Home Assistant använder för den, de prickade linjerna går till de andra skannrarna som hör den; en proxy når Home Assistant via nätverket.",
+        "sl_role_adapter": "Bluetooth-adapter",
+        "sl_role_proxy": "Bluetooth-proxy",
+        "sl_role_device": "Enhet",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Varje länk pekar mot den skanner som Home Assistant använder: grön över −70 dBm, gul till −80, röd under, tjockare när starkare; prickad: de andra skannrarna som hör enheten",
+        "sl_net_scanners": "{n} skannrar",
+        "sl_net_unknown": "{n} okända sändare",
+        "sl_net_slots": "{used}/{total} platser",
+        "sl_net_active": "aktiv",
+        "sl_net_passive": "passiv",
+        "sl_net_connected": "ansluten",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Skanner",
+        "sl_net_grid": "Vem hör vem",
+        "sl_net_grid_last": "Senast hörd",
+        "sl_net_grid_hint": "RSSI i dBm: grön över −70, gul till −80, röd under; inramad: den skanner som Home Assistant använder.",
+        "sc_ack": "Kvittera",
+        "sc_unack": "Ångra kvittering",
+        "sc_acked": "Kvitterad"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Inbyggt laddningsbart batteri"
+      }
+    }
+  }
+}

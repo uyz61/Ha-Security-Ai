@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.hub-floor-parquet {
+  background: repeating-linear-gradient(90deg, #c99a6b 0 38px, #b98a5c 38px 40px);
+}
+
+.dark .hub-floor-parquet {
+  background: repeating-linear-gradient(90deg, #4a3a2c 0 38px, #3b2d21 38px 40px);
+}
+
+.hub-scene-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+}
+
+@keyframes hub-ping {
+  from {
+    opacity: 0.75;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes hub-up {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes hub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hub-anim-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hub-ping 2.6s ease-out infinite;
+}
+
+.hub-anim-up {
+  animation: hub-up 1.5s ease-in-out infinite;
+}
+
+.hub-anim-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hub-spin 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-anim-ping,
+  .hub-anim-up,
+  .hub-anim-spin {
+    animation: none !important;
+  }
+}

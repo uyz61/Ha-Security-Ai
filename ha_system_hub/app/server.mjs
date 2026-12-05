@@ -1,0 +1,623 @@
+// server.ts
+import "dotenv/config";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import express from "express";
+
+// src/lib/gitHelpers.ts
+var GITHUB_SLUG_RE = /^[A-Za-z0-9_.-]+$/;
+var GIT_BRANCH_RE = /^[A-Za-z0-9._/-]{1,64}$/;
+function validateGithubRepoUrl(rawUrl) {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    throw new Error("GitHub depo URL adresi gereklidir (\xF6r. https://github.com/kullanici/proje).");
+  }
+  if (/[\s\r\n\0]/.test(trimmed)) {
+    throw new Error("GitHub URL i\xE7inde bo\u015Fluk veya ge\xE7ersiz karakter bulunamaz.");
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("Ge\xE7ersiz GitHub URL format\u0131. \xD6rnek: https://github.com/kullanici/proje");
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "github.com") {
+    throw new Error("Yaln\u0131zca https://github.com/<kullanici>/<depo> adresleri desteklenir.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("URL i\xE7ine kullan\u0131c\u0131 ad\u0131 veya token g\xF6mmeyin; token alan\u0131n\u0131 ayr\u0131 kullan\u0131n.");
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error("GitHub depo URL adresinde sorgu parametresi veya # bulunmamal\u0131d\u0131r.");
+  }
+  const segments = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/");
+  if (segments.length !== 2) {
+    throw new Error("Depo adresi https://github.com/<kullanici>/<depo> bi\xE7iminde olmal\u0131d\u0131r.");
+  }
+  const owner = segments[0];
+  const rawRepo = segments[1].replace(/\.git$/i, "");
+  if (!GITHUB_SLUG_RE.test(owner) || !GITHUB_SLUG_RE.test(rawRepo) || owner === "." || owner === ".." || rawRepo === "." || rawRepo === "..") {
+    throw new Error("Ge\xE7ersiz GitHub kullan\u0131c\u0131 veya depo ad\u0131.");
+  }
+  return {
+    owner,
+    repo: rawRepo,
+    webUrl: `https://github.com/${owner}/${rawRepo}`,
+    cloneUrl: `https://github.com/${owner}/${rawRepo}.git`
+  };
+}
+function validateGitBranch(rawBranch) {
+  const trimmed = rawBranch.trim() || "main";
+  if (!GIT_BRANCH_RE.test(trimmed) || trimmed.startsWith("-") || trimmed.startsWith("/") || trimmed.endsWith("/") || trimmed.includes("..") || trimmed.includes("//")) {
+    throw new Error("Ge\xE7ersiz Git dal\u0131 (branch) ad\u0131.");
+  }
+  return trimmed;
+}
+function sanitizeGitOutput(text, secretToken) {
+  let out = String(text || "");
+  if (secretToken && secretToken.trim().length > 0) {
+    out = out.split(secretToken.trim()).join("***");
+  }
+  out = out.replace(/x-access-token:[^@\s]+@/gi, "x-access-token:***@");
+  out = out.replace(/https:\/\/[^:\s/@]+:[^@\s]+@github\.com/gi, "https://***@github.com");
+  out = out.replace(/\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{10,}\b/g, "***");
+  out = out.replace(/\bgithub_pat_[A-Za-z0-9_]{10,}\b/g, "***");
+  return out.trim();
+}
+function parseGitStatusPorcelain(stdout) {
+  const lines = stdout.split(/\r?\n/).map((line) => line.replace(/\r$/, "")).filter((line) => line.length >= 4);
+  return lines.map((line) => {
+    const code = line.slice(0, 2);
+    let filePath = line.slice(3).trim();
+    if (filePath.includes(" -> ")) {
+      filePath = filePath.split(" -> ").pop() || filePath;
+    }
+    if (filePath.startsWith('"') && filePath.endsWith('"')) {
+      filePath = filePath.slice(1, -1);
+    }
+    let label = "modified";
+    if (code === "??") label = "untracked";
+    else if (code.includes("A")) label = "added";
+    else if (code.includes("D")) label = "deleted";
+    else if (code.includes("R")) label = "renamed";
+    return {
+      status: code.trim() || "M",
+      path: filePath,
+      label
+    };
+  });
+}
+function stripRemoteCredentials(remoteUrl) {
+  const trimmed = remoteUrl.trim();
+  if (!trimmed) return { remoteUrl: "", webUrl: "" };
+  try {
+    const parsed = new URL(trimmed);
+    parsed.username = "";
+    parsed.password = "";
+    const clean = parsed.toString();
+    const web = clean.replace(/\.git$/i, "");
+    return { remoteUrl: clean, webUrl: web };
+  } catch {
+    return { remoteUrl: trimmed, webUrl: "" };
+  }
+}
+
+// server.ts
+var execFileAsync = promisify(execFile);
+var __filename = fileURLToPath(import.meta.url);
+var __dirname = path.dirname(__filename);
+var REPO_ROOT = path.resolve(__dirname, "ha-system-hub");
+var PORT = Number(process.env.PORT || 3e3);
+async function runGit(args, extraEnv) {
+  return execFileAsync("git", ["-c", `safe.directory=${__dirname}`, ...args], {
+    cwd: __dirname,
+    env: {
+      ...process.env,
+      GIT_TERMINAL_PROMPT: "0",
+      ...extraEnv
+    },
+    timeout: 3e4,
+    maxBuffer: 4 * 1024 * 1024
+  });
+}
+async function readLastCommit() {
+  try {
+    const { stdout } = await runGit(["log", "-1", "--format=%H%n%h%n%s%n%cr"]);
+    const lines = stdout.trim().split("\n");
+    if (lines.length < 4) return null;
+    return {
+      hash: lines[0],
+      shortHash: lines[1],
+      message: lines[2],
+      relativeTime: lines[3]
+    };
+  } catch {
+    return null;
+  }
+}
+function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY ortam de\u011Fi\u015Fkeni tan\u0131ml\u0131 de\u011Fil.");
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build"
+      }
+    }
+  });
+}
+function collectRepoFiles(dir, baseDir, out) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") || entry.name === "__pycache__" || entry.name === "node_modules") {
+      continue;
+    }
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectRepoFiles(full, baseDir, out);
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, "/");
+      if (/\.(png|jpg|jpeg|gif|webp|ico)$/i.test(rel)) {
+        continue;
+      }
+      if (rel.startsWith("custom_components/system_hub/") || rel.startsWith("src/system-hub-panel/") || rel === "README.md" || rel === "hacs.json") {
+        const stat = fs.statSync(full);
+        const group = rel.startsWith("custom_components/system_hub/") ? "custom_components" : rel.startsWith("src/system-hub-panel/") ? "panel" : "docs";
+        out.push({ path: rel, size: stat.size, group });
+      }
+    }
+  }
+}
+function validateSafeHaUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error("Ge\xE7ersiz Home Assistant URL format\u0131.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Home Assistant URL yaln\u0131zca http veya https olmal\u0131d\u0131r.");
+  }
+  if (parsed.hostname === "169.254.169.254" || parsed.hostname === "metadata.google.internal") {
+    throw new Error("Bu hedef adres g\xFCvenlik nedeniyle engellendi.");
+  }
+  return parsed;
+}
+var app = express();
+app.set("trust proxy", true);
+app.use(express.json({ limit: "1mb" }));
+app.get(["/health", "/healthz"], (_req, res) => {
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.0" });
+});
+app.post("/api/ai/diagnose", async (req, res) => {
+  try {
+    const { fault, language = "tr", systemContext } = req.body ?? {};
+    if (!fault || typeof fault.title !== "string" || typeof fault.rawError !== "string") {
+      res.status(400).json({ error: "Ge\xE7ersiz ar\u0131za verisi: title ve rawError zorunludur." });
+      return;
+    }
+    const ai = getGeminiClient();
+    const langLabel = language === "en" ? "English" : "Turkish (T\xFCrk\xE7e)";
+    const prompt = [
+      `You are a senior Home Assistant & System Hub reliability engineer.`,
+      `Respond strictly in ${langLabel}.`,
+      `Analyze the following fault reported by HA System Hub (juju35/ha-system-hub) and produce an actionable notification and step-by-step resolution guide.`,
+      ``,
+      `Module: ${String(fault.module || "logs")}`,
+      `Integration / Component: ${String(fault.integration || "homeassistant")}`,
+      `Severity: ${String(fault.severity || "warning")}`,
+      `Occurrences (24h): ${Number(fault.occurrences || 1)}`,
+      `Fault Title: ${fault.title}`,
+      `Raw Log / Error Output:
+${fault.rawError}`,
+      systemContext ? `
+System Context: ${JSON.stringify(systemContext)}` : ""
+    ].join("\n");
+    const response = await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: prompt,
+      config: {
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.LOW
+        },
+        systemInstruction: "Provide accurate, practical Home Assistant troubleshooting guidance tailored to Supervisor, Core, Zigbee2MQTT, ZHA, ESPHome, MariaDB/SQLite Recorder, and System Hub modules. Never invent non-existent services.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            shortTitle: {
+              type: Type.STRING,
+              description: "Concise notification headline (max 70 chars)."
+            },
+            severityLabel: {
+              type: Type.STRING,
+              description: "Short severity tag in target language (e.g. KR\u0130T\u0130K, UYARI, B\u0130LG\u0130 or CRITICAL, WARNING, INFO)."
+            },
+            summary: {
+              type: Type.STRING,
+              description: "1-2 sentence alert notification body explaining what broke."
+            },
+            rootCause: {
+              type: Type.STRING,
+              description: "Clear technical root cause analysis."
+            },
+            impact: {
+              type: Type.STRING,
+              description: "Concrete operational impact on automations, devices, or host stability."
+            },
+            steps: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+              description: "3 to 5 ordered, concrete resolution steps the admin should take."
+            },
+            fixCommandOrYaml: {
+              type: Type.STRING,
+              description: "Copyable Home Assistant YAML snippet, CLI command, or service call payload to resolve or mitigate the issue."
+            },
+            verificationCheck: {
+              type: Type.STRING,
+              description: "How to verify inside System Hub or Home Assistant that the fault is resolved."
+            }
+          },
+          required: ["shortTitle", "severityLabel", "summary", "rootCause", "impact", "steps", "fixCommandOrYaml", "verificationCheck"]
+        }
+      }
+    });
+    const rawText = (response.text ?? "").trim();
+    if (!rawText) {
+      throw new Error("Gemini bo\u015F yan\u0131t d\xF6nd\xFCrd\xFC.");
+    }
+    const parsed = JSON.parse(rawText);
+    res.json({
+      diagnosis: {
+        ...parsed,
+        analyzedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        model: "gemini-4-hydrogen"
+      }
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gemini analizi s\u0131ras\u0131nda beklenmeyen hata olu\u015Ftu.";
+    const status = message.includes("GEMINI_API_KEY") ? 500 : 422;
+    res.status(status).json({ error: message });
+  }
+});
+app.get("/api/repo/tree", (_req, res) => {
+  try {
+    const files = [];
+    collectRepoFiles(REPO_ROOT, REPO_ROOT, files);
+    files.sort((a, b) => {
+      if (a.path.endsWith("gemini_advisor.py")) return -1;
+      if (b.path.endsWith("gemini_advisor.py")) return 1;
+      return a.path.localeCompare(b.path);
+    });
+    res.json({
+      sourceUrl: "https://github.com/juju35/ha-system-hub",
+      docsUrl: "https://juju35.github.io/homeassistant-projects/projects/ha-system-hub/",
+      count: files.length,
+      files
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Dosya listesi okunamad\u0131." });
+  }
+});
+app.get("/api/repo/file", (req, res) => {
+  const relPath = typeof req.query.path === "string" ? req.query.path : "";
+  if (!relPath || relPath.includes("\0")) {
+    res.status(400).json({ error: "Ge\xE7ersiz dosya yolu." });
+    return;
+  }
+  const resolved = path.resolve(REPO_ROOT, relPath);
+  if (!resolved.startsWith(REPO_ROOT + path.sep)) {
+    res.status(400).json({ error: "Eri\u015Fim reddedildi." });
+    return;
+  }
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    res.status(404).json({ error: "Dosya bulunamad\u0131." });
+    return;
+  }
+  const content = fs.readFileSync(resolved, "utf-8");
+  res.json({ path: relPath, content });
+});
+app.post("/api/ha/notify", async (req, res) => {
+  try {
+    const { haUrl, haToken, notifyService, title, message, notificationId } = req.body ?? {};
+    const effectiveHaUrl = typeof haUrl === "string" && haUrl.trim() ? haUrl.trim() : process.env.HA_URL?.trim() || process.env.HA_INTERNAL_URL?.trim() || "";
+    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
+    const effectiveNotifyService = typeof notifyService === "string" && notifyService.trim() ? notifyService.trim() : process.env.HA_NOTIFY_SERVICE?.trim() || "";
+    if (!effectiveHaUrl || !effectiveHaToken || !title || !message) {
+      res.status(400).json({ error: "haUrl, haToken, title ve message alanlar\u0131 gereklidir." });
+      return;
+    }
+    const base = validateSafeHaUrl(effectiveHaUrl);
+    const headers = {
+      Authorization: `Bearer ${effectiveHaToken}`,
+      "Content-Type": "application/json"
+    };
+    const persistentEndpoint = new URL("/api/services/persistent_notification/create", base).toString();
+    const persistentResp = await fetch(persistentEndpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: String(title),
+        message: String(message),
+        notification_id: String(notificationId || `system_hub_ai_${Date.now()}`)
+      })
+    });
+    if (!persistentResp.ok) {
+      const txt = await persistentResp.text();
+      res.status(422).json({ error: `Home Assistant bildirim hatas\u0131 (${persistentResp.status}): ${txt.slice(0, 180)}` });
+      return;
+    }
+    if (effectiveNotifyService && effectiveNotifyService.startsWith("notify.")) {
+      const serviceName = effectiveNotifyService.slice("notify.".length).replace(/[^a-zA-Z0-9_]/g, "");
+      if (serviceName) {
+        const notifyEndpoint = new URL(`/api/services/notify/${serviceName}`, base).toString();
+        await fetch(notifyEndpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ title: String(title), message: String(message) })
+        });
+      }
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant ba\u011Flant\u0131s\u0131 ba\u015Far\u0131s\u0131z." });
+  }
+});
+app.post("/api/ha/fetch-logs", async (req, res) => {
+  try {
+    const { haUrl, haToken } = req.body ?? {};
+    const effectiveHaUrl = typeof haUrl === "string" && haUrl.trim() ? haUrl.trim() : process.env.HA_URL?.trim() || process.env.HA_INTERNAL_URL?.trim() || "";
+    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
+    if (!effectiveHaUrl || !effectiveHaToken) {
+      res.status(400).json({ error: "haUrl ve haToken alanlar\u0131 gereklidir." });
+      return;
+    }
+    const base = validateSafeHaUrl(effectiveHaUrl);
+    const endpoint = new URL("/api/error/all", base).toString();
+    const resp = await fetch(endpoint, {
+      headers: { Authorization: `Bearer ${effectiveHaToken}` }
+    });
+    if (!resp.ok) {
+      res.status(422).json({ error: `Home Assistant /api/error/all hatas\u0131: HTTP ${resp.status}` });
+      return;
+    }
+    const logs = await resp.json();
+    res.json({ logs });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant g\xFCnl\xFCkleri \xE7ekilemedi." });
+  }
+});
+app.get("/api/git/status", async (_req, res) => {
+  if (!fs.existsSync(path.join(__dirname, ".git"))) {
+    res.json({
+      isRepo: false,
+      branch: "main",
+      remoteUrl: "https://github.com/uyz61/Ha-Security-Ai.git",
+      webUrl: "https://github.com/uyz61/Ha-Security-Ai",
+      hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
+      ahead: 0,
+      lastCommit: null,
+      changedFiles: []
+    });
+    return;
+  }
+  try {
+    const [statusOut, branchOut] = await Promise.all([
+      runGit(["status", "--porcelain=v1"]),
+      runGit(["branch", "--show-current"]).catch(() => ({ stdout: "main", stderr: "" }))
+    ]);
+    let rawRemote = "";
+    try {
+      const rem = await runGit(["remote", "get-url", "origin"]);
+      rawRemote = rem.stdout.trim();
+    } catch {
+      rawRemote = "";
+    }
+    const { remoteUrl, webUrl } = stripRemoteCredentials(rawRemote);
+    let ahead = 0;
+    try {
+      const aheadOut = await runGit(["rev-list", "--count", "@{u}..HEAD"]);
+      ahead = Number.parseInt(aheadOut.stdout.trim(), 10) || 0;
+    } catch {
+      ahead = 0;
+    }
+    const lastCommit = await readLastCommit();
+    const changedFiles = parseGitStatusPorcelain(statusOut.stdout);
+    res.json({
+      isRepo: true,
+      branch: branchOut.stdout.trim() || "main",
+      remoteUrl,
+      webUrl,
+      hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
+      ahead,
+      lastCommit,
+      changedFiles
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? sanitizeGitOutput(err.message) : "Git durumu okunamad\u0131."
+    });
+  }
+});
+app.get("/api/git/archive", async (_req, res) => {
+  if (!fs.existsSync(path.join(__dirname, ".git"))) {
+    res.status(400).json({ error: "Bu \xE7al\u0131\u015Fma ortam\u0131nda Git deposu bulunamad\u0131." });
+    return;
+  }
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ha-hub-archive-"));
+  const tmpIndex = path.join(tmpDir, "index");
+  const outZip = path.join(tmpDir, "ha-system-hub-ai-github.zip");
+  try {
+    await runGit(["read-tree", "HEAD"], { GIT_INDEX_FILE: tmpIndex }).catch(() => void 0);
+    await runGit(["add", "-A"], { GIT_INDEX_FILE: tmpIndex });
+    const { stdout: treeOut } = await runGit(["write-tree"], { GIT_INDEX_FILE: tmpIndex });
+    const treeHash = treeOut.trim();
+    if (!/^[a-f0-9]{40}$/i.test(treeHash)) {
+      throw new Error("Ar\u015Fiv a\u011Fac\u0131 olu\u015Fturulamad\u0131.");
+    }
+    await runGit(["archive", "--format=zip", `--output=${outZip}`, treeHash]);
+    const buffer = fs.readFileSync(outZip);
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", 'attachment; filename="ha-system-hub-ai-github.zip"');
+    res.setHeader("Content-Length", String(buffer.length));
+    res.send(buffer);
+  } catch (err) {
+    const msg = err instanceof Error ? sanitizeGitOutput(err.message) : "GitHub ZIP ar\u015Fivi olu\u015Fturulamad\u0131.";
+    res.status(422).json({ error: msg });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+app.post("/api/git/remote", async (req, res) => {
+  try {
+    const { repoUrl } = req.body ?? {};
+    const validated = validateGithubRepoUrl(typeof repoUrl === "string" ? repoUrl : "");
+    try {
+      await runGit(["remote", "get-url", "origin"]);
+      await runGit(["remote", "set-url", "origin", validated.cloneUrl]);
+    } catch {
+      await runGit(["remote", "add", "origin", validated.cloneUrl]);
+    }
+    res.json({
+      ok: true,
+      remoteUrl: validated.cloneUrl,
+      webUrl: validated.webUrl
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? sanitizeGitOutput(err.message) : "Uzak depo ayarlanamad\u0131.";
+    res.status(400).json({ error: msg });
+  }
+});
+app.post("/api/git/push", async (req, res) => {
+  const rawToken = typeof req.body?.githubToken === "string" && req.body.githubToken.trim() ? req.body.githubToken.trim() : process.env.GITHUB_TOKEN?.trim() || "";
+  let askpassDir = null;
+  try {
+    const { repoUrl, branch, commitMessage, authorName, authorEmail, forcePush } = req.body ?? {};
+    const targetBranch = validateGitBranch(typeof branch === "string" ? branch : "main");
+    let targetUrlInput = typeof repoUrl === "string" ? repoUrl.trim() : "";
+    if (!targetUrlInput) {
+      try {
+        const currentRemote = await runGit(["remote", "get-url", "origin"]);
+        targetUrlInput = currentRemote.stdout.trim();
+      } catch {
+        targetUrlInput = "";
+      }
+    }
+    const validatedRepo = validateGithubRepoUrl(targetUrlInput);
+    if (!rawToken) {
+      res.status(400).json({
+        error: "GitHub Personal Access Token gereklidir (veya sunucuda GITHUB_TOKEN ortam de\u011Fi\u015Fkenini tan\u0131mlay\u0131n)."
+      });
+      return;
+    }
+    try {
+      await runGit(["remote", "get-url", "origin"]);
+      await runGit(["remote", "set-url", "origin", validatedRepo.cloneUrl]);
+    } catch {
+      await runGit(["remote", "add", "origin", validatedRepo.cloneUrl]);
+    }
+    const cleanName = typeof authorName === "string" ? authorName.trim().slice(0, 80) : "";
+    const cleanEmail = typeof authorEmail === "string" ? authorEmail.trim().slice(0, 120) : "";
+    if (cleanName) {
+      await runGit(["config", "user.name", cleanName]);
+    }
+    if (cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      await runGit(["config", "user.email", cleanEmail]);
+    }
+    await runGit(["add", "-A"]);
+    const pendingStatus = await runGit(["status", "--porcelain=v1"]);
+    const hasChangesToCommit = pendingStatus.stdout.trim().length > 0;
+    let committed = false;
+    if (hasChangesToCommit) {
+      const cleanMessage = typeof commitMessage === "string" && commitMessage.trim() ? commitMessage.trim().slice(0, 200) : `chore: update HA System Hub (${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16).replace("T", " ")})`;
+      await runGit(["commit", "-m", cleanMessage]);
+      committed = true;
+    }
+    askpassDir = fs.mkdtempSync(path.join(os.tmpdir(), "ha-hub-askpass-"));
+    const askpassPath = path.join(askpassDir, "askpass.sh");
+    fs.writeFileSync(
+      askpassPath,
+      `#!/bin/sh
+case "$1" in
+  *Username*|*username*) printf '%s\\n' 'x-access-token' ;;
+  *) printf '%s\\n' "$GIT_ASKPASS_TOKEN" ;;
+esac
+`,
+      { mode: 448 }
+    );
+    const pushArgs = ["push", "-u", ...forcePush ? ["--force"] : [], "origin", `HEAD:${targetBranch}`];
+    await runGit(pushArgs, {
+      GIT_ASKPASS: askpassPath,
+      GIT_ASKPASS_TOKEN: rawToken
+    });
+    const [lastCommit, postStatus] = await Promise.all([
+      readLastCommit(),
+      runGit(["status", "--porcelain=v1"])
+    ]);
+    res.json({
+      ok: true,
+      committed,
+      pushed: true,
+      branch: targetBranch,
+      remoteUrl: validatedRepo.cloneUrl,
+      webUrl: validatedRepo.webUrl,
+      lastCommit,
+      changedFiles: parseGitStatusPorcelain(postStatus.stdout)
+    });
+  } catch (err) {
+    const rawMsg = err instanceof Error && "stderr" in err && typeof err.stderr === "string" ? `${err.message}
+${err.stderr}` : err instanceof Error ? err.message : "GitHub y\xFCkleme i\u015Flemi ba\u015Far\u0131s\u0131z oldu.";
+    let safeMsg = sanitizeGitOutput(rawMsg, rawToken);
+    if (/Authentication failed|Invalid username or token|403/i.test(safeMsg)) {
+      safeMsg += " (Token ge\xE7ersiz veya repo / Contents: Read and write yetkisi eksik olabilir.)";
+    } else if (/Repository not found/i.test(safeMsg)) {
+      safeMsg += " (GitHub deposu bulunamad\u0131 veya token bu depoya eri\u015Femiyor.)";
+    } else if (/fetch first|non-fast-forward|rejected/i.test(safeMsg)) {
+      safeMsg += ' (Uzak depoda ba\u015Flang\u0131\xE7 dosyalar\u0131/commitler var; "Force Push" se\xE7ene\u011Fini i\u015Faretleyip tekrar deneyebilirsiniz.)';
+    }
+    const isValidation = safeMsg.includes("GitHub") && (safeMsg.includes("URL") || safeMsg.includes("gereklidir") || safeMsg.includes("Ge\xE7ersiz"));
+    res.status(isValidation ? 400 : 422).json({ error: safeMsg || "GitHub push ba\u015Far\u0131s\u0131z oldu." });
+  } finally {
+    if (askpassDir) {
+      fs.rmSync(askpassDir, { recursive: true, force: true });
+    }
+  }
+});
+async function startServer() {
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "API endpoint bulunamad\u0131." });
+  });
+  app.use("/api", (err, _req, res, _next) => {
+    const status = err && typeof err === "object" && "status" in err && typeof err.status === "number" ? err.status : 500;
+    const message = err instanceof Error ? err.message : "Sunucu taraf\u0131nda beklenmeyen hata olu\u015Ftu.";
+    res.status(status).json({ error: message });
+  });
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa"
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, "dist");
+    app.use(express.static(distDir));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`HA System Hub AI server listening on http://localhost:${PORT}`);
+  });
+}
+startServer();

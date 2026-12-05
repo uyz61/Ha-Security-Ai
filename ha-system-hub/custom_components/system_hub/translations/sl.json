@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Izberite module, ki jih želite vklopiti. Vsak modul se nastavi v možnostih. Če želite uporabljati samo kartice Lovelace, izklopite vse module: kartice zagotavlja System Hub, zato ga ohranite dodanega.",
+        "data": {
+          "containers": "Containers",
+          "database": "Podatkovna baza",
+          "security": "Varnost",
+          "logs": "Dnevniki",
+          "watchdog": "Stražar",
+          "marketplace": "Posodobitve",
+          "backups": "Varnostne kopije",
+          "silent": "Tihe naprave",
+          "batteries": "Baterije",
+          "git_sync": "Upravljanje različic",
+          "orphans": "Čiščenje",
+          "automations": "Avtomatizacije",
+          "purge": "Čiščenje"
+        },
+        "data_description": {
+          "containers": "Spremlja Home Assistant Core, Supervisor in dodatke: stanje, različico, CPU in pomnilnik. Samo spremljanje: nič se ne zažene znova.",
+          "database": "Baza snemalnika: velikost, hramba, entitete, ki pišejo največ; počisti njihovo zgodovino, izključi jih, počisti in stisni. Brez lastnih entitet.",
+          "security": "Zavrnjene prijave (hranjene 7 dni, obveščanje z interneta), računi in 2FA, dolgotrajni žetoni za preklic, izpostavljenost, dodatki in poverilnice v čistem besedilu v datotekah YAML. Brez lastnih entitet.",
+          "logs": "Dnevnik Home Assistanta po integracijah: napake in opozorila, kolikokrat so se pojavila, sled klicev; ponovno nalaganje integracije, prezrtje sporočila. Brez lastnih entitet.",
+          "watchdog": "Ponovno naloži integracije, katerih nobena entiteta ni na voljo.",
+          "marketplace": "Na strežniku preveri posodobitve vseh repozitorijev, prenesenih s Marketplace. Marketplace sam preverja repozitorije po meri le vsakih 48 ur.",
+          "backups": "Spremlja varnostne kopije Home Assistanta: zadnjo uspešno, naslednjo, vsako lokacijo in zadnjih 30 dni. Brez lastnih entitet.",
+          "silent": "Spremlja naprave ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome in deCONZ: tiste, ki se ne oglašajo več, in šibke signale. Brez lastnih entitet.",
+          "batteries": "Dvakrat na dan obvesti o napravah, katerih baterija je ostala šibka.",
+          "git_sync": "Mapa Home Assistanta, upravljana z Gitom in poslana na remote (GitHub, Gitea…).",
+          "orphans": "Prikaže entitete, ki jih njihova integracija ne zagotavlja več, da jih lahko odstranite naenkrat.",
+          "automations": "Prikaže neuspele avtomatizacije in nedosegljive entitete, ki jih javlja integracija Automation Monitor (namesti se posebej). Brez lastnih entitet.",
+          "purge": "Vsako noč izbriše datoteke, ki se nekaj dni niso spremenile, v izbranih mapah (privzeto mcp_backups: varnostne kopije konfiguracije strežnika MCP). Izklopljeno, dokler ga ne vklopite."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Repozitorij Git",
+        "description": "Mapa Home Assistanta, upravljana z Gitom in poslana na remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Pot do repozitorija",
+          "remote": "Remote",
+          "branch": "Veja",
+          "ssh_key": "Zasebni ključ SSH",
+          "author_name": "Ime avtorja",
+          "author_email": "E-pošta avtorja"
+        },
+        "data_description": {
+          "repo_path": "Mapa, ki vsebuje imenik .git, običajno /config.",
+          "remote": "Git remote, na katerega se izvede push, običajno origin.",
+          "branch": "Ciljna veja na remote. Pustite prazno, da se pošlje trenutna veja.",
+          "ssh_key": "Zasebni ključ za push. Ustvarite ga z dejanjem generate_ssh_key, nato dodajte javni ključ kot deploy key s pravico pisanja.",
+          "author_name": "Neobvezno, nadomesti git user.name / user.email repozitorija.",
+          "author_email": "Neobvezno, nadomesti git user.name / user.email repozitorija."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor ni na voljo: potreben je Home Assistant OS ali namestitev Supervised.",
+      "marketplace_not_loaded": "Marketplace ni naložen.",
+      "not_a_repository": "Ta mapa ni delovno drevo Gita.",
+      "unknown_remote": "Ta remote v repozitoriju ne obstaja.",
+      "invalid_branch": "Git ne sprejme tega imena veje.",
+      "author_required": "Git ne ve, kdo tukaj podpisuje commite: vnesite e-pošto (in ime) avtorja.",
+      "backup_not_loaded": "Integracija Backup ni naložena."
+    },
+    "abort": {
+      "already_configured": "System Hub je že nastavljen.",
+      "single_instance_allowed": "System Hub je že nastavljen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti System Hub",
+        "menu_options": {
+          "modules": "Moduli",
+          "containers": "Containers",
+          "database": "Podatkovna baza",
+          "security": "Varnost",
+          "logs": "Dnevniki",
+          "watchdog": "Stražar",
+          "watchdog_add_power_cycle": "Stražar: Dodaj ponovni zagon prek vtičnice",
+          "watchdog_remove_power_cycle": "Stražar: Odstrani ponovne zagone prek vtičnice",
+          "marketplace": "Posodobitve",
+          "backups": "Varnostne kopije",
+          "silent": "Tihe naprave",
+          "batteries": "Baterije",
+          "git_sync_repository": "Upravljanje različic: Nastavitve repozitorija",
+          "git_sync": "Upravljanje različic",
+          "batteries_types": "Baterije: vrste baterij",
+          "batteries_import": "Baterije: uvoz iz Battery Monitor",
+          "orphans": "Čiščenje",
+          "system": "Sistem: pragovi",
+          "automations": "Avtomatizacije",
+          "git_sync_add_repository": "Upravljanje različic: Dodaj repozitorij",
+          "git_sync_other": "Upravljanje različic: Drug repozitorij",
+          "git_sync_remove_repository": "Upravljanje različic: Odstrani repozitorije",
+          "purge": "Čiščenje"
+        }
+      },
+      "modules": {
+        "title": "Moduli",
+        "description": "Vklopite ali izklopite module. Izklopljen modul ustavi svoja preverjanja in njegove entitete se odstranijo; njegove nastavitve se ohranijo.",
+        "data": {
+          "containers": "Containers",
+          "database": "Podatkovna baza",
+          "security": "Varnost",
+          "logs": "Dnevniki",
+          "watchdog": "Stražar",
+          "marketplace": "Posodobitve",
+          "backups": "Varnostne kopije",
+          "silent": "Tihe naprave",
+          "batteries": "Baterije",
+          "git_sync": "Upravljanje različic",
+          "automations": "Avtomatizacije",
+          "purge": "Čiščenje"
+        },
+        "data_description": {
+          "containers": "Spremlja Home Assistant Core, Supervisor in dodatke: stanje, različico, CPU in pomnilnik. Samo spremljanje: nič se ne zažene znova.",
+          "database": "Baza snemalnika: velikost, hramba, entitete, ki pišejo največ; počisti njihovo zgodovino, izključi jih, počisti in stisni. Brez lastnih entitet.",
+          "security": "Zavrnjene prijave (hranjene 7 dni, obveščanje z interneta), računi in 2FA, dolgotrajni žetoni za preklic, izpostavljenost, dodatki in poverilnice v čistem besedilu v datotekah YAML. Brez lastnih entitet.",
+          "logs": "Dnevnik Home Assistanta po integracijah: napake in opozorila, kolikokrat so se pojavila, sled klicev; ponovno nalaganje integracije, prezrtje sporočila. Brez lastnih entitet.",
+          "watchdog": "Ponovno naloži integracije, katerih nobena entiteta ni na voljo.",
+          "marketplace": "Na strežniku preveri posodobitve vseh repozitorijev, prenesenih s Marketplace. Marketplace sam preverja repozitorije po meri le vsakih 48 ur.",
+          "backups": "Spremlja varnostne kopije Home Assistanta: zadnjo uspešno, naslednjo, vsako lokacijo in zadnjih 30 dni. Brez lastnih entitet.",
+          "silent": "Spremlja naprave ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome in deCONZ: tiste, ki se ne oglašajo več, in šibke signale. Brez lastnih entitet.",
+          "batteries": "Dvakrat na dan obvesti o napravah, katerih baterija je ostala šibka.",
+          "git_sync": "Mapa Home Assistanta, upravljana z Gitom in poslana na remote (GitHub, Gitea…).",
+          "automations": "Prikaže neuspele avtomatizacije in nedosegljive entitete, ki jih javlja integracija Automation Monitor (namesti se posebej). Brez lastnih entitet.",
+          "purge": "Vsako noč izbriše datoteke, ki se nekaj dni niso spremenile, v izbranih mapah (privzeto mcp_backups: varnostne kopije konfiguracije strežnika MCP). Izklopljeno, dokler ga ne vklopite."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Interval osveževanja",
+          "notify": "Obveščaj",
+          "notify_services": "Dejanja obvestil",
+          "stoppable_processes": "Procesi, ki so lahko ustavljeni"
+        },
+        "data_description": {
+          "scan_interval": "Sekunde med dvema branjema iz Supervisorja.",
+          "notify": "Obvesti, ko se vsebnik, ki bi moral delovati (dodatek, ki se zažene ob zagonu), ustavi, in ko se vrne.",
+          "notify_services": "Vsako obvestilo pošlji tudi s temi dejanji (notify.mobile_app_…). Trajno obvestilo se ustvari vedno.",
+          "stoppable_processes": "Procesi System Monitor, ki so lahko ustavljeni: na zavihku Stanje ne štejejo kot težava, prikazani so sivo."
+        }
+      },
+      "database": {
+        "title": "Podatkovna baza",
+        "data": {
+          "max_size": "Velikost za opozorilo"
+        },
+        "data_description": {
+          "max_size": "Nad to velikostjo zavihek Stanje pokaže opozorilo (samo SQLite)."
+        }
+      },
+      "security": {
+        "title": "Varnost",
+        "data": {
+          "notify": "Obveščaj o zavrnjenih prijavah z interneta",
+          "notify_services": "Dejanja obveščanja",
+          "token_unused_days": "Žeton neuporabljen po",
+          "ignored_ips": "Prezrti naslovi",
+          "allowed_addons": "Dodatki, dovoljeni brez zaščite",
+          "track_bans": "Spremljaj blokade IP",
+          "outbound": "Sledi odhodnim povezavam"
+        },
+        "data_description": {
+          "notify": "Trajno obvestilo, največ enkrat na uro na naslov; o lokalnih naslovih ni obvestil.",
+          "notify_services": "Pošlje se tudi tem dejanjem obveščanja.",
+          "token_unused_days": "Dolgotrajni žeton, ki ni bil uporabljen toliko dni, je označen.",
+          "ignored_ips": "Njihove zavrnjene prijave so označene kot prezrte in brez obvestil.",
+          "allowed_addons": "Dodatki, ki lahko tečejo z izklopljenim zaščitenim načinom (na primer terminal SSH): še vedno na seznamu, a niso več težava.",
+          "track_bans": "Naslovi, ki jih je blokiral Home Assistant (ip_bans.yaml): navedeni v Prijavah in šteti kot težava 24 h. Izklopljeno: blokade se ne beležijo in ne prikazujejo.",
+          "outbound": "Gostitelji, s katerimi se povezuje Home Assistant Core, po integracijah; nov je označen. Izklopljeno: nič se ne prestreže, brez stroškov."
+        }
+      },
+      "logs": {
+        "title": "Dnevniki",
+        "data": {
+          "error_threshold": "Napake, ki so težava",
+          "ignored_messages": "Prezrta sporočila"
+        },
+        "data_description": {
+          "error_threshold": "Napake ene integracije v 24 urah, od katerih zavihek Stanje kaže težavo.",
+          "ignored_messages": "Prezrta z zavihka Dnevniki (logger|začetek sporočila): odstranite enega, da ga spet vidite."
+        }
+      },
+      "watchdog": {
+        "title": "Stražar",
+        "data": {
+          "scan_interval": "Interval preverjanja",
+          "grace_period": "Čakalna doba",
+          "grace_overrides": "Čas mirovanja po integraciji",
+          "max_reloads": "Zaporedna ponovna nalaganja",
+          "ignored_integrations": "Prezrte integracije",
+          "notify_services": "Dejanja obvestil",
+          "ignored_entries": "Prezrti vnosi",
+          "pause_entity": "Entiteta premora"
+        },
+        "data_description": {
+          "scan_interval": "Minute med dvema preverjanjema.",
+          "grace_period": "Minute, ko morajo biti vse entitete integracije nedosegljive, preden se ta ponovno naloži. V tem času po zagonu Home Assistanta se nič ne nalaga ponovno.",
+          "grace_overrides": "Ena vrstica na integracijo: domena: minute (zha: 30). Nadomesti čas mirovanja te integracije in premore med njenimi ponovnimi nalaganji; po zagonu globalni čas mirovanja še vedno velja za vse.",
+          "max_reloads": "Število ponovnih nalaganj integracije, ki ostaja nedosegljiva, preden se jo opusti, dokler si ne opomore. Razmik med dvema ponovnima nalaganjema se vsakič podvoji: čakalna doba, 2 × čakalna doba…",
+          "ignored_integrations": "Integracije, ki se nikoli ne naložijo ponovno. Vnesite domeno, da dodate integracijo, ki še ni nastavljena.",
+          "notify_services": "Vsako obvestilo pošlji tudi s temi dejanji (notify.mobile_app_…). Trajno obvestilo se ustvari vedno.",
+          "ignored_entries": "Posamezni vnosi integracije, ki se nikoli ne naložijo znova; drugi vnosi njihove integracije ostanejo nadzorovani (npr. ena od več kamer).",
+          "pause_entity": "Dokler je ta entiteta vklopljena (input_boolean za vzdrževanje, urnik za noč…), se nič ne naloži znova; preverjanja še vedno navajajo nedosegljive integracije."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Ponovni zagon naprave prek njene vtičnice",
+        "description": "Ko vse entitete naprave ostanejo nedosegljive, se pametna vtičnica, ki jo napaja, izklopi in nato znova vklopi. Enake omejitve kot pri ponovnih nalaganjih: nalaganja zapored, čakanje, ki se podvoji, entiteta premora, nič med obdobjem odloga po zagonu.",
+        "data": {
+          "device_id": "Naprava",
+          "switch": "Pametna vtičnica",
+          "delay": "Nedosegljiva",
+          "off_time": "Izklopljena za"
+        },
+        "data_description": {
+          "device_id": "Naprava za ponovni zagon: vse njene omogočene entitete morajo biti nedosegljive.",
+          "switch": "Stikalo, ki jo napaja. Izklopi se le, če je vklopljeno: izklopljena ali nedosegljiva vtičnica ostane nedotaknjena.",
+          "delay": "Minute, ko morajo biti vse entitete naprave nedosegljive, preden se njena vtičnica izklopi. Čakanje med dvema ponovnima zagonoma se vsakič podvoji.",
+          "off_time": "Sekunde, ko vtičnica ostane izklopljena, preden se znova vklopi."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Odstrani ponovne zagone prek vtičnice",
+        "data": {
+          "power_cycles": "Ponovni zagoni prek vtičnice"
+        },
+        "data_description": {
+          "power_cycles": "Ponovni zagoni prek vtičnice za odstranitev."
+        }
+      },
+      "marketplace": {
+        "title": "Posodobitve",
+        "data": {
+          "scan_interval": "Interval preverjanja",
+          "backup_before_install": "Varnostna kopija pred namestitvijo posodobitev"
+        },
+        "data_description": {
+          "scan_interval": "Število ur med dvema samodejnima preverjanjema. 0 izklopi samodejno preverjanje: uporabite gumb ali dejanje.",
+          "backup_before_install": "Pred Posodobi vse (ali dejanjem brez backup) se ustvari samodejna varnostna kopija Home Assistant z nastavitvami v Nastavitve > Sistem > Varnostne kopije; če ne uspe, se nič ne namesti."
+        }
+      },
+      "backups": {
+        "title": "Varnostne kopije",
+        "data": {
+          "max_age": "Opozori po"
+        },
+        "data_description": {
+          "max_age": "Dnevi brez uspešne samodejne kopije, preden zavihek Stanje opozori."
+        }
+      },
+      "silent": {
+        "title": "Tihe naprave",
+        "data": {
+          "integrations": "Spremljane integracije",
+          "battery_hours": "Tiha po, na bateriji",
+          "mains_hours": "Tiha po, iz omrežja",
+          "ignored_devices": "Prezrte naprave"
+        },
+        "data_description": {
+          "integrations": "Naprave z entiteto teh integracij (mqtt za Zigbee2MQTT).",
+          "battery_hours": "Naprava z entiteto baterije, ki toliko časa ne sporoči ničesar.",
+          "mains_hours": "Vsaka druga naprava, ki toliko časa ne sporoči ničesar.",
+          "ignored_devices": "Izpuščene iz zavihka in zavihka Stanje."
+        }
+      },
+      "batteries": {
+        "title": "Baterije",
+        "data": {
+          "threshold": "Prag šibke baterije",
+          "duration": "Šibka vsaj",
+          "morning_time": "Jutranje obvestilo",
+          "evening_time": "Večerno obvestilo",
+          "notify_services": "Dejanja obveščanja",
+          "ignored_entities": "Prezrte baterije",
+          "ignored_integrations": "Prezrte integracije",
+          "hide_ok": "Skrij baterije, ki so v redu"
+        },
+        "data_description": {
+          "threshold": "Pod to ravnjo je baterija šibka.",
+          "duration": "Število ur, ko mora baterija ostati pod pragom, preden je vključena v obvestilo (0: ob naslednjem obvestilu).",
+          "morning_time": "Prvo od dveh dnevnih obvestil.",
+          "evening_time": "Drugo od dveh dnevnih obvestil.",
+          "notify_services": "Pošlji obvestila s temi dejanji (notify.mobile_app_…). Trajno obvestilo se ustvari vedno.",
+          "ignored_entities": "Baterije, ki se nikoli ne spremljajo.",
+          "ignored_integrations": "Integracije, katerih baterije se nikoli ne spremljajo (privzeto telefoni in tablice mobilne aplikacije). Vpišite domeno, da dodate integracijo, ki še ni nastavljena.",
+          "hide_ok": "Vidne ostanejo le baterije pod pragom ali ki niso na voljo"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Nastavitve repozitorija",
+        "data": {
+          "repo_path": "Pot do repozitorija",
+          "remote": "Remote",
+          "branch": "Veja",
+          "ssh_key": "Zasebni ključ SSH",
+          "author_name": "Ime avtorja",
+          "author_email": "E-pošta avtorja"
+        },
+        "data_description": {
+          "repo_path": "Mapa, ki vsebuje imenik .git, običajno /config.",
+          "remote": "Git remote, na katerega se izvede push, običajno origin.",
+          "branch": "Ciljna veja na remote. Pustite prazno, da se pošlje trenutna veja.",
+          "ssh_key": "Zasebni ključ za push. Ustvarite ga z dejanjem generate_ssh_key, nato dodajte javni ključ kot deploy key s pravico pisanja.",
+          "author_name": "Neobvezno, nadomesti git user.name / user.email repozitorija.",
+          "author_email": "Neobvezno, nadomesti git user.name / user.email repozitorija."
+        }
+      },
+      "git_sync": {
+        "title": "Upravljanje različic",
+        "description": "Sporočilo commita, urniki, obvestila in izvoz nadzornih plošč.",
+        "data": {
+          "ai_task_entity": "Entiteta opravila AI",
+          "commit_language": "Jezik sporočil commitov",
+          "commit_interval": "Interval samodejnega commita",
+          "status_interval": "Interval osvežitve stanja",
+          "fetch_interval": "Interval preverjanja remote",
+          "pull_before_push": "Pull pred push",
+          "allow_sensitive": "Dovoli sledene občutljive datoteke",
+          "notify_service": "Dejanje obvestila",
+          "notify_image": "URL slike obvestila",
+          "export_enabled": "Dnevni izvoz nadzornih plošč",
+          "export_time": "Čas izvoza",
+          "export_dir": "Mapa za izvoz",
+          "export_format": "Oblika izvoza",
+          "export_before_commit": "Izvozi nadzorne plošče pred vsakim commitom",
+          "commit_before_update": "Commit pred posodobitvami"
+        },
+        "data_description": {
+          "ai_task_entity": "Iz diffa ustvari sporočilo Conventional Commits. Brez nje se uporabi splošno sporočilo.",
+          "commit_interval": "Commit in push vsakih N minut, ko so spremembe. 0 onemogoči.",
+          "fetch_interval": "Fetch iz remote vsakih N minut, da so vidni commiti, poslani od drugod (zaostaja, razhaja se). 0 ga izklopi; pred vsakim push se fetch vseeno izvede.",
+          "pull_before_push": "Ko ima remote nove commite, se pred push nanje izvede rebase (git pull --rebase --autostash). Ob konfliktu se rebase prekine, nič se ne pošlje, popravilo pa pojasni, kaj storiti.",
+          "allow_sensitive": "Commit sprememb občutljivih datotek, ki jih Git že sledi (secrets.yaml, .storage, ključi, zbirka podatkov, dnevniki). Nove občutljive datoteke so vedno zavrnjene.",
+          "notify_service": "Na primer notify.mobile_app_telefon. Pustite prazno za onemogočanje.",
+          "notify_image": "Absolutni URL HTTPS (zahteva ga iOS).",
+          "export_format": "JSON kopira datoteke .storage nespremenjene; YAML ohrani le konfiguracijo nadzorne plošče, ki je v diffih lažje berljiva.",
+          "export_dir": "V mapi konfiguracije (relativna pot se začne tam) ali v mapi iz allowlist_external_dirs.",
+          "commit_before_update": "Ko se namesti posodobitev (Home Assistant, dodatek, integracija), najprej naredi commit in push konfiguracije, da obstaja commit, h kateremu se lahko vrnete. En commit za posodobitve, nameščene skupaj."
+        }
+      },
+      "batteries_types": {
+        "title": "Vrste baterij",
+        "description": "Vrste, nastavljene tukaj, imajo prednost pred vrstami iz Battery Notes. Odznačite vrsto, da jo odstranite, ali spodaj nastavite še eno.",
+        "data": {
+          "set": "Nastavljene vrste",
+          "battery": "Baterija",
+          "type": "Vrsta",
+          "quantity": "Število baterij",
+          "whole_model": "Za vse naprave njenega modela"
+        },
+        "data_description": {
+          "set": "Odznačite vrsto, da jo odstranite.",
+          "type": "Izberite ali vpišite (CR2450, 2× AA…).",
+          "whole_model": "Ista vrsta za vse naprave modela te baterije."
+        }
+      },
+      "batteries_import": {
+        "title": "Uvoz iz Battery Monitor",
+        "description": "Najdeno v Battery Monitor: nastavitve: {settings}, vrste baterij, nastavljene v njegovih karticah: {types}, vrste rezervnih baterij: {stock}. Pošljite, da jih prenesete v System Hub: njegove nastavitve zamenjajo nastavitve modula Baterije, vrste baterij, že nastavljene tukaj, pa ostanejo."
+      },
+      "orphans": {
+        "title": "Čiščenje",
+        "data": {
+          "scan_interval": "Interval pregleda",
+          "grace_period": "Čakalni čas po zagonu",
+          "stale_hours": "Zastarela po",
+          "include_unknown": "Vključi neznane entitete",
+          "ignored_integrations": "Prezrte integracije",
+          "ignored_entities": "Prezrte entitete"
+        },
+        "data_description": {
+          "scan_interval": "Minute med dvema pregledoma. Register entitet se pregleda tudi nekaj sekund po vsaki spremembi.",
+          "grace_period": "Minute po zagonu Home Assistant pred prvim pregledom, medtem ko integracije ustvarjajo svoje entitete.",
+          "stale_hours": "Ure, ko mora biti entiteta, ki jo njena integracija še zagotavlja, nedosegljiva (ali neznana), da je prikazana. 0 prikaže samo entitete, ki niso več zagotovljene.",
+          "include_unknown": "Prikaži tudi entitete, ki so enako dolgo neznane. Gumbi, scene in dogodki, ki so po naravi neznani, niso nikoli prikazani.",
+          "ignored_integrations": "Integracije, katerih entitete niso nikoli prikazane. Vnesite domeno, da dodate integracijo, ki je ni na seznamu.",
+          "ignored_entities": "Entitete (ID-ji entitet) in naprave (ID-ji naprav), ki niso nikoli prikazane. Kartica jih sem doda z gumbom Prezri."
+        }
+      },
+      "system": {
+        "title": "Sistem: pragovi",
+        "description": "Zavihek Sistem obarva vrednost oranžno od prvega praga in rdeče od drugega.",
+        "data": {
+          "cpu_warning": "CPU: oranžno od",
+          "cpu_critical": "CPU: rdeče od",
+          "ram_warning": "RAM: oranžno od",
+          "ram_critical": "RAM: rdeče od",
+          "disk_warning": "Disk: oranžno od",
+          "disk_critical": "Disk: rdeče od",
+          "temperature_warning": "Temperatura: oranžno od",
+          "temperature_critical": "Temperatura: rdeče od",
+          "swap_warning": "Swap: oranžno od",
+          "swap_critical": "Swap: rdeče od"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Avtomatizacije",
+        "data": {
+          "exclude_devices": "Prezrte naprave",
+          "exclude_entities": "Prezrte entitete"
+        },
+        "data_description": {
+          "exclude_devices": "Njihove nedosegljive povezane entitete in z njimi povezane neuspešne avtomatizacije so izpuščene iz seznamov, števcev in stanja.",
+          "exclude_entities": "ID-ji entitet ali vzorci z * in ?: ustrezne avtomatizacije in entitete so izpuščene iz seznamov, števcev in stanja"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Dodaj repozitorij",
+        "data": {
+          "repo_path": "Pot do repozitorija",
+          "remote": "Remote",
+          "branch": "Veja",
+          "ssh_key": "Zasebni ključ SSH",
+          "author_name": "Ime avtorja",
+          "author_email": "E-pošta avtorja"
+        },
+        "data_description": {
+          "repo_path": "Mapa, ki vsebuje imenik .git, običajno /config.",
+          "remote": "Git remote, na katerega se izvede push, običajno origin.",
+          "branch": "Ciljna veja na remote. Pustite prazno, da se pošlje trenutna veja.",
+          "ssh_key": "Zasebni ključ za push. Ustvarite ga z dejanjem generate_ssh_key, nato dodajte javni ključ kot deploy key s pravico pisanja.",
+          "author_name": "Neobvezno, nadomesti git user.name / user.email repozitorija.",
+          "author_email": "Neobvezno, nadomesti git user.name / user.email repozitorija."
+        }
+      },
+      "git_sync_other": {
+        "title": "Drug repozitorij",
+        "data": {
+          "repo_id": "Repozitorij"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Nastavitve repozitorija",
+        "description": "Repozitorij {repository}",
+        "data": {
+          "repo_path": "Pot do repozitorija",
+          "remote": "Remote",
+          "branch": "Veja",
+          "ssh_key": "Zasebni ključ SSH",
+          "author_name": "Ime avtorja",
+          "author_email": "E-pošta avtorja"
+        },
+        "data_description": {
+          "repo_path": "Mapa, ki vsebuje imenik .git, običajno /config.",
+          "remote": "Git remote, na katerega se izvede push, običajno origin.",
+          "branch": "Ciljna veja na remote. Pustite prazno, da se pošlje trenutna veja.",
+          "ssh_key": "Zasebni ključ za push. Ustvarite ga z dejanjem generate_ssh_key, nato dodajte javni ključ kot deploy key s pravico pisanja.",
+          "author_name": "Neobvezno, nadomesti git user.name / user.email repozitorija.",
+          "author_email": "Neobvezno, nadomesti git user.name / user.email repozitorija."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Upravljanje različic",
+        "description": "Repozitorij {repository}",
+        "data": {
+          "ai_task_entity": "Entiteta opravila AI",
+          "commit_language": "Jezik sporočil commitov",
+          "commit_interval": "Interval samodejnega commita",
+          "status_interval": "Interval osvežitve stanja",
+          "fetch_interval": "Interval preverjanja remote",
+          "pull_before_push": "Pull pred push",
+          "allow_sensitive": "Dovoli sledene občutljive datoteke",
+          "notify_service": "Dejanje obvestila",
+          "notify_image": "URL slike obvestila",
+          "export_enabled": "Dnevni izvoz nadzornih plošč",
+          "export_time": "Čas izvoza",
+          "export_dir": "Mapa za izvoz",
+          "export_format": "Oblika izvoza",
+          "export_before_commit": "Izvozi nadzorne plošče pred vsakim commitom",
+          "commit_before_update": "Commit pred posodobitvami"
+        },
+        "data_description": {
+          "ai_task_entity": "Iz diffa ustvari sporočilo Conventional Commits. Brez nje se uporabi splošno sporočilo.",
+          "commit_interval": "Commit in push vsakih N minut, ko so spremembe. 0 onemogoči.",
+          "fetch_interval": "Fetch iz remote vsakih N minut, da so vidni commiti, poslani od drugod (zaostaja, razhaja se). 0 ga izklopi; pred vsakim push se fetch vseeno izvede.",
+          "pull_before_push": "Ko ima remote nove commite, se pred push nanje izvede rebase (git pull --rebase --autostash). Ob konfliktu se rebase prekine, nič se ne pošlje, popravilo pa pojasni, kaj storiti.",
+          "allow_sensitive": "Commit sprememb občutljivih datotek, ki jih Git že sledi (secrets.yaml, .storage, ključi, zbirka podatkov, dnevniki). Nove občutljive datoteke so vedno zavrnjene.",
+          "notify_service": "Na primer notify.mobile_app_telefon. Pustite prazno za onemogočanje.",
+          "notify_image": "Absolutni URL HTTPS (zahteva ga iOS).",
+          "export_format": "JSON kopira datoteke .storage nespremenjene; YAML ohrani le konfiguracijo nadzorne plošče, ki je v diffih lažje berljiva.",
+          "export_dir": "V mapi konfiguracije (relativna pot se začne tam) ali v mapi iz allowlist_external_dirs.",
+          "commit_before_update": "Ko se namesti posodobitev (Home Assistant, dodatek, integracija), najprej naredi commit in push konfiguracije, da obstaja commit, h kateremu se lahko vrnete. En commit za posodobitve, nameščene skupaj."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Odstrani repozitorije",
+        "description": "Njihove entitete, naprava, popravila in shranjeno stanje so odstranjeni; sami repozitoriji ostanejo nespremenjeni.",
+        "data": {
+          "git_sync_repositories": "Repozitoriji za odstranitev"
+        }
+      },
+      "purge": {
+        "title": "Čiščenje",
+        "description": "Samo mape znotraj konfiguracijske mape. Podmape, ki ostanejo prazne, se odstranijo, izbrana mapa nikoli.",
+        "data": {
+          "directories": "Mape",
+          "max_age": "Izbriši datoteke, starejše od"
+        },
+        "data_description": {
+          "directories": "Vsaka očiščena mapa, glede na konfiguracijsko mapo, npr. mcp_backups. Izpraznite seznam, da se nič ne čisti.",
+          "max_age": "Dnevi brez spremembe, po katerih se datoteka izbriše, vsako noč in z Očisti zdaj."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Vsaka vrstica mora biti domena: minute, od 1 do 1440 (zha: 30).",
+      "device_already_cycled": "Ta naprava že ima ponovni zagon prek vtičnice: najprej ga odstranite.",
+      "switch_on_device": "Vtičnica ne more biti entiteta same naprave: bila bi nedosegljiva skupaj z njo.",
+      "device_without_entities": "Ta naprava razen vtičnice nima entitete za nadzor.",
+      "marketplace_not_loaded": "Marketplace ni naložen.",
+      "supervisor_not_available": "Supervisor ni na voljo: potreben je Home Assistant OS ali namestitev Supervised.",
+      "not_a_repository": "Ta mapa ni delovno drevo Gita.",
+      "unknown_remote": "Ta remote v repozitoriju ne obstaja.",
+      "invalid_branch": "Git ne sprejme tega imena veje.",
+      "author_required": "Git ne ve, kdo tukaj podpisuje commite: vnesite e-pošto (in ime) avtorja.",
+      "unknown_notify_service": "To dejanje obvestila ne obstaja.",
+      "export_dir_not_allowed": "Mapa mora biti v mapi konfiguracije ali v mapi iz allowlist_external_dirs, zunaj skritih map, kot je .storage.",
+      "battery_required": "Izberite baterijo.",
+      "type_required": "Izberite ali vpišite vrsto.",
+      "no_model": "Naprava te baterije nima modela: nastavite vrsto za samo baterijo.",
+      "critical_below_warning": "Rdeči prag mora biti nad oranžnim.",
+      "repository_exists": "Ta repozitorij je že nastavljen.",
+      "backup_not_loaded": "Integracija Backup ni naložena.",
+      "purge_refused": "Teh map ni mogoče čistiti: {refused}. Sprejete so samo mape znotraj konfiguracijske mape, razen skritih (.storage…) in lastnih map Home Assistant (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Iz Battery Monitor ni ničesar za uvoz."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Stražar"
+    },
+    "marketplace": {
+      "name": "System Hub Posodobitve"
+    },
+    "batteries": {
+      "name": "System Hub Baterije"
+    },
+    "git_sync": {
+      "name": "System Hub Upravljanje različic"
+    },
+    "orphans": {
+      "name": "System Hub Čiščenje"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Upravljanje različic ({repository})"
+    },
+    "database": {
+      "name": "System Hub Podatkovna baza"
+    },
+    "purge": {
+      "name": "System Hub Čiščenje"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Preveri zdaj"
+      },
+      "marketplace_check_updates": {
+        "name": "Preveri posodobitve"
+      },
+      "batteries_notify_now": {
+        "name": "Obvesti zdaj"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit in push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Izvozi nadzorne plošče"
+      },
+      "orphans_scan": {
+        "name": "Preglej zdaj"
+      },
+      "purge_now": {
+        "name": "Očisti zdaj"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Delujoči vsebniki",
+        "state_attributes": {
+          "total": {
+            "name": "Skupaj"
+          },
+          "error": {
+            "name": "Napaka"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Ustavljeni vsebniki",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Zadnja posodobitev"
+      },
+      "watchdog_unavailable": {
+        "name": "Integracije, ki niso na voljo",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integracije"
+          },
+          "ignored": {
+            "name": "Prezrte"
+          },
+          "max_reloads": {
+            "name": "Največ ponovnih nalaganj"
+          },
+          "paused": {
+            "name": "Zaustavljeno"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Zadnje ponovno nalaganje",
+        "state_attributes": {
+          "domain": {
+            "name": "Domena"
+          },
+          "title": {
+            "name": "Naslov"
+          },
+          "entry_id": {
+            "name": "ID vnosa"
+          },
+          "success": {
+            "name": "Uspeh"
+          },
+          "reloads": {
+            "name": "Ponovna nalaganja"
+          },
+          "history": {
+            "name": "Zgodovina"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Zadnje preverjanje"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Ponovna nalaganja v 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Neuspešna"
+          },
+          "integrations": {
+            "name": "Integracije"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Stanje",
+        "state": {
+          "idle": "Nedejaven",
+          "running": "Preverjanje",
+          "error": "Napaka"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Preverjeno"
+          },
+          "total": {
+            "name": "Repozitoriji"
+          },
+          "updates": {
+            "name": "Razpoložljive posodobitve"
+          },
+          "failed": {
+            "name": "Neuspešno"
+          },
+          "error": {
+            "name": "Napaka"
+          },
+          "checking": {
+            "name": "V preverjanju"
+          },
+          "installing": {
+            "name": "V nameščanju"
+          },
+          "install_total": {
+            "name": "Posodobitve za namestitev"
+          },
+          "backing_up": {
+            "name": "Varnostno kopiranje poteka"
+          },
+          "install_failed": {
+            "name": "Ni bilo mogoče namestiti"
+          },
+          "github_connected": {
+            "name": "GitHub povezan"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Zadnje preverjanje",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Interval preverjanja"
+          },
+          "next_check": {
+            "name": "Naslednje preverjanje"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Šibke baterije",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Ni na voljo"
+          },
+          "due": {
+            "name": "Za obvestilo"
+          },
+          "threshold": {
+            "name": "Prag"
+          },
+          "duration": {
+            "name": "Trajanje"
+          },
+          "batteries": {
+            "name": "Baterije"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Zadnje obvestilo",
+        "state_attributes": {
+          "notified": {
+            "name": "Baterije v obvestilu"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Naslednja zamenjava",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entiteta"
+          },
+          "name": {
+            "name": "Baterija"
+          },
+          "level": {
+            "name": "Raven"
+          },
+          "days_left": {
+            "name": "Preostali dnevi"
+          },
+          "forecast_at": {
+            "name": "Napoved izmerjena"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Rezervne baterije",
+        "state_attributes": {
+          "stock": {
+            "name": "Na zalogi"
+          },
+          "needed": {
+            "name": "Potrebne"
+          },
+          "short": {
+            "name": "Manjka"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Stanje",
+        "state": {
+          "clean": "Posodobljeno",
+          "dirty": "Spremembe na čakanju",
+          "ahead": "Push na čakanju",
+          "error": "Napaka",
+          "behind": "Zaostaja za remote",
+          "diverged": "Razhaja se"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Veja"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "ahead": {
+            "name": "Commiti naprej"
+          },
+          "behind": {
+            "name": "Commiti zadaj"
+          },
+          "changed_count": {
+            "name": "Spremenjene datoteke"
+          },
+          "changed_files": {
+            "name": "Seznam spremenjenih datotek"
+          },
+          "last_error": {
+            "name": "Zadnja napaka"
+          },
+          "ai_task": {
+            "name": "Opravilo AI"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Spremenjene datoteke"
+      },
+      "git_sync_last_commit": {
+        "name": "Zadnji commit",
+        "state_attributes": {
+          "message": {
+            "name": "Sporočilo"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Kratki commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Zadnji push",
+        "state_attributes": {
+          "message": {
+            "name": "Sporočilo"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Zadnji izvoz nadzornih plošč",
+        "state_attributes": {
+          "files": {
+            "name": "Izvožene datoteke"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Veja",
+        "state_attributes": {
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Osirotele entitete",
+        "state_attributes": {
+          "entities": {
+            "name": "Entitete"
+          },
+          "counts": {
+            "name": "Števila"
+          },
+          "removed": {
+            "name": "Odstranjene"
+          },
+          "stale_hours": {
+            "name": "Zastarela po"
+          },
+          "include_unknown": {
+            "name": "Vključi neznane"
+          },
+          "ignored_integrations": {
+            "name": "Prezrte integracije"
+          },
+          "ignored_entities": {
+            "name": "Prezrte entitete"
+          },
+          "devices": {
+            "name": "Naprave"
+          },
+          "truncated": {
+            "name": "Zunaj seznama"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Zadnji pregled"
+      },
+      "database_size": {
+        "name": "Velikost podatkovne baze",
+        "state_attributes": {
+          "engine": {
+            "name": "Pogon"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Zadnje čiščenje"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Osveži vsebnike",
+      "description": "Zdaj prebere Home Assistant Core, Supervisor in dodatke iz Supervisorja."
+    },
+    "watchdog_check": {
+      "name": "Preveri integracije",
+      "description": "Poišče integracije, katerih nobena entiteta ni na voljo, in ponovno naloži tiste, ki jim je potekla čakalna doba."
+    },
+    "watchdog_reset": {
+      "name": "Ponastavi integracijo",
+      "description": "Pozabi ponovna nalaganja integracije (opuščene ali ne) in jo takoj ponovno naloži.",
+      "fields": {
+        "entry_id": {
+          "name": "Vnos integracije",
+          "description": "Vnos integracije, ki se ponastavi in ponovno naloži."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Preveri posodobitve",
+      "description": "Preveri posodobitve vseh repozitorijev, prenesenih s Marketplace. Teče v ozadju, razen če je nastavljen wait.",
+      "fields": {
+        "wait": {
+          "name": "Počakaj",
+          "description": "Počakaj, da so preverjeni vsi repozitoriji, preden se dejanje konča; dejanje nato ne uspe, če preverjanje ni uspelo ali repozitorija ni bilo mogoče preveriti."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Preveri posodobitve repozitorija",
+      "description": "Preveri posodobitve repozitorijev za temi entitetami posodobitev Marketplace in počaka na rezultat.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitete posodobitev",
+          "description": "Entitete posodobitev Marketplace za repozitorije, ki jih je treba preveriti."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Namesti posodobitve",
+      "description": "Namesti posodobitve repozitorijev Marketplace, eno za drugo, v ozadju, razen če je nastavljen wait. Samo za skrbnike.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitete posodobitev",
+          "description": "Entitete posodobitev Marketplace, ki jih je treba posodobiti; pustite prazno za vse repozitorije s posodobitvijo."
+        },
+        "wait": {
+          "name": "Počakaj",
+          "description": "Počakaj, da so nameščene vse posodobitve, preden se dejanje konča; dejanje nato ne uspe, če posodobitve ni bilo mogoče namestiti."
+        },
+        "backup": {
+          "name": "Najprej varnostna kopija",
+          "description": "Ustvari samodejno varnostno kopijo Home Assistant pred namestitvijo; če ne uspe, se nič ne namesti. Pustite prazno, da velja možnost integracije."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Obvesti o šibkih baterijah",
+      "description": "Takoj pošlje obvestilo z vsemi baterijami pod pragom ali ki niso na voljo, ne glede na trajanje, ali sporočilo, da nobena ne potrebuje pozornosti."
+    },
+    "batteries_export": {
+      "name": "Izvozi baterije v CSV",
+      "description": "Zapiše vsako spremljano baterijo (raven, soba, šibka, ni na voljo, za obravnavo, od kdaj, praznjenje na dan, preostali dnevi, datum zamenjave) v datoteko CSV.",
+      "fields": {
+        "path": {
+          "name": "Datoteka",
+          "description": "Pot do datoteke CSV; system_hub_batteries.csv v mapi s konfiguracijo, če je prazno."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Nastavi rezervne baterije",
+      "description": "Nastavi, koliko rezervnih baterij določene vrste imate; vsaka zaznana zamenjava te vrste jih odšteje.",
+      "fields": {
+        "battery_type": {
+          "name": "Vrsta baterije",
+          "description": "Kot jo poimenuje Battery Notes, brez števila: AA, CR2032…"
+        },
+        "count": {
+          "name": "Število",
+          "description": "Rezervne baterije te vrste. Pustite prazno, da se je ne šteje več."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit in push",
+      "description": "Doda vse spremembe v indeks, izvede commit s sporočilom, ki ga ustvari AI (ali podanim), in push na remote.",
+      "fields": {
+        "message": {
+          "name": "Sporočilo",
+          "description": "Sporočilo commita. Če je prazno, ga ustvari opravilo AI."
+        },
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Izvozi nadzorne plošče",
+      "description": "Kopira nadzorne plošče Lovelace iz .storage v mapo za izvoz.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Ustvari ključ SSH",
+      "description": "Ustvari par ključev SSH, če manjka, in vrne javni ključ, ki ga dodate kot deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Ustvari sporočilo commita",
+      "description": "Z opravilom AI napiše sporočilo commita za trenutne spremembe, brez commita. Vrne null, če se ni nič spremenilo.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Pridobi spremembe",
+      "description": "Vrne spremembe, ki bi jih commit vseboval, datoteko po datoteko, kot jih prikazuje pogled razlik kartice.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Pridobi oddaljeni repozitorij in prevzame njegove nove commite: previjanje naprej ali lokalni commiti, prestavljeni na vrh (le pri čistem delovnem drevesu). Spor prestavljanje prekine.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorij",
+          "description": "Pot (ali id) repozitorija. Brez nje: commit in push, pull in izvoz tečejo na vseh repozitorijih, ostala dejanja na prvem."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Poišči osirotele entitete",
+      "description": "V registru entitet poišče entitete, ki jih njihova integracija ne zagotavlja več."
+    },
+    "orphans_remove": {
+      "name": "Odstrani osirotele entitete",
+      "description": "Iz registra entitet odstrani entitete, ki jih je prikazal zadnji pregled.",
+      "fields": {
+        "entities": {
+          "name": "Entitete",
+          "description": "ID-ji entitet za odstranitev. Vsaka mora biti na seznamu osirotelih entitet."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Prezri entitete",
+      "description": "Doda entitete ali naprave med prezrte: niso več prikazane.",
+      "fields": {
+        "entities": {
+          "name": "Entitete",
+          "description": "ID-ji entitet, ki jih želite prezreti."
+        },
+        "devices": {
+          "name": "Naprave",
+          "description": "ID-ji naprav, ki naj se prezrejo (osirotele naprave)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Odstrani osirotele naprave",
+      "description": "Odstrani naprave, katerih vsi vnosi integracije so bili odstranjeni, skupaj z njihovimi entitetami. Samo naprave s seznama zadnjega pregleda.",
+      "fields": {
+        "devices": {
+          "name": "Naprave",
+          "description": "ID-ji naprav iz atributa devices senzorja sirot. Pustite prazno za vse osirotele naprave zadnjega pregleda."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Očisti datoteke",
+      "description": "Izbriše datoteke, starejše od nastavljene starosti, v mapah modula Čiščenje. Vrne, kaj je bilo izbrisano.",
+      "fields": {
+        "dry_run": {
+          "name": "Poskusni zagon",
+          "description": "Samo pove, kaj bi bilo izbrisano, ne da bi kar koli izbrisal."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Vsebnik ustavljen",
+    "containers_down": "{name} bi moral delovati, vendar je {state}.",
+    "containers_back_title": "Vsebnik spet deluje",
+    "containers_back": "{name} spet deluje.",
+    "watchdog_reloaded_title": "Integracija ponovno naložena",
+    "watchdog_reloaded": "{title} ({domain}) je bila ponovno naložena: nobena njena entiteta ni bila na voljo od {since}. Ponovno nalaganje {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Ponovno nalaganje integracije ni uspelo",
+    "watchdog_reload_failed": "{title} ({domain}) ni bilo mogoče ponovno naložiti: nobena njena entiteta ni bila na voljo od {since}. Ponovno nalaganje {attempt}/{max}, glejte dnevnike.",
+    "watchdog_gave_up_title": "Integracija še vedno ni na voljo",
+    "watchdog_gave_up": "{title} ({domain}) še vedno ni na voljo. Število ponovnih nalaganj: {attempt}. Ne bo se več nalagala ponovno, dokler ena od njenih entitet ne bo na voljo.",
+    "watchdog_power_cycled_title": "Naprava ponovno zagnana",
+    "watchdog_power_cycled": "{title} je bila ponovno zagnana s {switch}: vse njene entitete so bile nedosegljive od {since}. Ponovni zagon {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Ponovni zagon naprave ni uspel",
+    "watchdog_power_cycle_failed": "{title} ni bilo mogoče ponovno zagnati s {switch}: vse njene entitete so bile nedosegljive od {since}. Ponovni zagon {attempt}/{max}, glejte dnevnike.",
+    "watchdog_power_cycle_gave_up_title": "Naprava je še vedno nedosegljiva",
+    "watchdog_power_cycle_gave_up": "{title} je še vedno nedosegljiva po ponovnih zagonih: {attempt}. {switch} se ne bo več izklopila, dokler ena od njenih entitet ne bo dosegljiva.",
+    "security_refused_title": "Zavrnjena prijava z interneta",
+    "security_refused": "Home Assistant je zavrnil prijavo z {ip} (zahteva: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub ni naložen."
+    },
+    "module_disabled": {
+      "message": "Modul {module} je izklopljen v možnostih System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Ni vnosa integracije {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} ni bilo mogoče ponovno naložiti, glejte dnevnike. Njena ponovna nalaganja so ponastavljena: System Hub začne znova."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace ni naložen."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Ta različica Marketplace ni podprta (manjka {path}); odprite prijavo težave na {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace je onemogočen ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace je onemogočen."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} ni entiteta posodobitve Marketplace."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} ni repozitorij, prenesen s Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Ni bilo mogoče preveriti: {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Preverjanje je bilo preklicano (System Hub je bil znova naložen ali odstranjen)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Celotno preverjanje ni uspelo: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Posodobitve se že nameščajo."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Posodobitve se nameščajo: preverite posodobitve, ko bo nameščanje končano."
+    },
+    "marketplace_install_failed": {
+      "message": "Ni bilo mogoče namestiti: {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Nameščanja so bila preklicana (System Hub je bil znova naložen ali odstranjen)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Ni dovolj preostalih zahtev GitHub za preverjanje vseh repozitorijev (preostalo {remaining}, potrebnih {needed}): preverjanje se ponovi po ponastavitvi omejitve ob {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Vsebnikov ni bilo mogoče prebrati iz Supervisorja: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 šibka baterija"
+    },
+    "batteries_title_many": {
+      "message": "Šibke baterije: {count}"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: šibka{type}"
+    },
+    "batteries_none_title": {
+      "message": "Nobene baterije za preverjanje"
+    },
+    "batteries_none": {
+      "message": "Vse baterije so nad {threshold} % in na voljo."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: ni na voljo{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 baterija za preverjanje"
+    },
+    "batteries_check_many": {
+      "message": "Baterije za preverjanje: {count}"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} je zunaj dovoljenih map (mapa s konfiguracijo ali allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} ni datoteka CSV (.csv): izvoz zapisuje samo datoteke CSV."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} je v skriti mapi (na primer .storage): izvoz tja ne zapisuje."
+    },
+    "batteries_spares_short": {
+      "message": "Rezervne baterije za nakup: {spares}"
+    },
+    "no_ai_task": {
+      "message": "V možnostih Upravljanje različic ni nastavljena entiteta opravila AI."
+    },
+    "ai_task_failed": {
+      "message": "Opravilo AI ni vrnilo sporočila commita."
+    },
+    "diverged": {
+      "message": "Lokalna veja in {remote} sta se razšli ({ahead} lokalnih commitov, {behind} oddaljenih commitov): nič ni bilo commitano ali poslano. Glej Nastavitve → Popravila."
+    },
+    "behind_remote": {
+      "message": "{remote} ima {behind} novih commitov, Pull pred push pa je izklopljen: nič ni bilo commitano ali poslano. Glej Nastavitve → Popravila."
+    },
+    "rebase_conflict": {
+      "message": "Commit je v konfliktu z novimi commiti {upstream}: rebase je bil prekinjen in nič ni bilo poslano. Glej Nastavitve → Popravila."
+    },
+    "sensitive_files": {
+      "message": "Zavrnjeno: spremembe vsebujejo občutljive datoteke ({files}), ki niso ne commitane ne poslane AI task. Dodaj jih v .gitignore ali dovoli sledene v možnostih Upravljanje različic."
+    },
+    "export_dir_not_allowed": {
+      "message": "Mapa za izvoz {path} je zunaj mape konfiguracije in allowlist_external_dirs: izberite drugo v možnostih Upravljanje različic."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant se še zaganja: po zagonu znova zaženite pregled."
+    },
+    "orphans_no_entities": {
+      "message": "Ni entitet za odstranitev."
+    },
+    "orphans_too_many": {
+      "message": "Največ {max} entitet naenkrat."
+    },
+    "orphans_not_orphan": {
+      "message": "Niso na seznamu osirotelih entitet: {entities}. Ponovno preglejte in poskusite znova."
+    },
+    "orphans_not_registered": {
+      "message": "Niso v registru entitet: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Ni podane naprave."
+    },
+    "orphans_not_orphan_device": {
+      "message": "To niso osirotele naprave (najprej preglejte): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Ni v registru naprav: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Neznan repozitorij {repository}. Nastavljeni repozitoriji: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} še vedno ni na voljo",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) še vedno ni na voljo. Število ponovnih nalaganj z System Hub: {attempt}. Ne bo se več nalagala ponovno, dokler ena od njenih entitet ne bo na voljo.\n\nPreverite napravo ali storitev, s katero se povezuje, in dnevnike. Ta težava izgine, ko se integracija obnovi.\n\nPotrdite za ponoven poskus zdaj: System Hub pozabi njena ponovna nalaganja in ponovno naloži integracijo."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub ni naložen.",
+          "reload_started": "Ponovno nalaganje **{title}** se je začelo: njena ponovna nalaganja so ponastavljena in System Hub začne znova. Ta težava izgine, takoj ko se nalaganje začne; napaka je v dnevnikih."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Upravljanje različic ne more izvesti push za {repo}",
+      "description": "Veja ima {ahead} lokalnih commitov, ki jih ni na {upstream}, {upstream} pa ima {behind} commitov, ki jih tu ni. Upravljanje različic sam ne združuje razhajajočih se zgodovin, zato se nič ne pošlje.\n\nZa rešitev odpri terminal v {repo} in zaženi:\n\n```\ngit pull --rebase\n```\n\nOdpravi morebitne konflikte (uredi datoteke, `git add`, nato `git rebase --continue`) in nato znova pritisni **Commit in push**. To popravilo izgine ob naslednjem uspešnem push."
+    },
+    "behind_remote": {
+      "title": "Upravljanje različic ne more izvesti push za {repo}",
+      "description": "{upstream} ima {behind} commitov, ki jih tu ni, **Pull pred push** pa je izklopljen v možnostih Upravljanje različic, zato se nič ne pošlje. Vklopi ga ali zaženi `git pull --rebase` v terminalu v {repo}. To popravilo izgine ob naslednjem uspešnem push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore v {repo} ne izključuje skrivnosti",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dodaj manjkajoče vrstice v .gitignore",
+            "description": "Brez teh vrstic bi Upravljanje različic commital in poslal gesla, žetone in shrambo za preverjanje pristnosti Home Assistant:\n\n{lines}\n\nPošlji, da se dodajo v {repo}/.gitignore. Datoteka, ki je že sledena, ostane sledena: odstrani jo iz repozitorija z ukazom `git rm -r --cached secrets.yaml .storage` (datoteke ostanejo na disku)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Repozitorij Upravljanje različic ni naložen."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "Kartice System Hub za spremembo v {path}",
+      "description": "System Hub 2.0 ima eno kartico in eno mini kartico; `module:` izbere, kaj prikazujeta. {count} kartic v {path} še uporablja tip, ki ne obstaja več, System Hub pa ne prepisuje datotek YAML. Spremenite jih tako (možnosti ostanejo enake):\n\n{types}\n\nTo popravilo izgine ob naslednjem zagonu, ko ne ostane nobena."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (neobdelana kopija)",
+        "yaml": "YAML (samo konfiguracija)",
+        "both": "JSON in YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Angleščina",
+        "fr": "Francoščina",
+        "de": "Nemščina",
+        "es": "Španščina",
+        "sr": "Srbščina (cirilica)",
+        "sr-latn": "Srbščina (latinica)",
+        "it": "Italijanščina",
+        "nl": "Nizozemščina",
+        "pt": "Portugalščina (Portugalska)",
+        "pl": "Poljščina",
+        "ro": "Romunščina",
+        "da": "Danščina",
+        "sv": "Švedščina",
+        "bg": "Bolgarščina",
+        "ru": "Ruščina",
+        "uk": "Ukrajinščina",
+        "hu": "Madžarščina",
+        "sk": "Slovaščina",
+        "cs": "Češčina",
+        "sl": "Slovenščina",
+        "lv": "Latvijščina",
+        "el": "Grščina"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "Sistem",
+        "settings": "Nastavitve",
+        "loading": "Nalaganje…",
+        "not_loaded": "System Hub ni naložen.",
+        "load_failed": "Nalaganje ni uspelo: {error}",
+        "refresh": "Osveži",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatura",
+        "load": "Obremenitev (1, 5, 15 min)",
+        "uptime": "Deluje od",
+        "disks": "Diski",
+        "download": "Prejem",
+        "upload": "Pošiljanje",
+        "no_system": "Ni senzorja System Monitor: dodajte integracijo System Monitor, da tukaj vidite sistem.",
+        "running": "Deluje",
+        "stopped": "Ustavljen",
+        "down": "Moral bi delovati",
+        "update": "Posodobitev {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Dodatek",
+        "no_containers": "Še noben vsebnik ni prebran.",
+        "all_available": "Vse integracije so na voljo.",
+        "unavailable_since": "Ni na voljo od {date}",
+        "gave_up": "Opuščeno",
+        "try_again": "Poskusi znova",
+        "history": "Nedavna ponovna nalaganja",
+        "no_history": "Še nobenega ponovnega nalaganja.",
+        "paused": "Začasno ustavljeno",
+        "updates": "Na voljo so posodobitve",
+        "no_updates": "Vse je posodobljeno.",
+        "progress": "Preverjeno {done} od {total}",
+        "install_all": "Posodobi vse",
+        "ha_reload": "Znova naloži konfiguracijo",
+        "ha_restart": "Znova zaženi Home Assistant",
+        "ha_reload_title": "Znova naložiti konfiguracijo?",
+        "ha_reload_text": "Vsa konfiguracija YAML, ki jo Home Assistant zna znova naložiti (avtomatizacije, skripte, scene, predloge, skupine…), se prebere znova, brez ponovnega zagona.",
+        "ha_restart_title": "Znova zagnati Home Assistant?",
+        "ha_restart_text": "Home Assistant se ustavi in znova zažene: za trenutek ni na voljo, njegove avtomatizacije pa medtem ne tečejo.",
+        "ha_checking": "Preverjanje konfiguracije…",
+        "ha_valid": "Konfiguracija je veljavna.",
+        "ha_invalid": "Konfiguracija ni veljavna: popravite jo pred ponovnim zagonom.",
+        "ha_restarting": "Home Assistant se znova zaganja…",
+        "ha_reboot": "Znova zaženi gostitelja",
+        "ha_reboot_title": "Znova zagnati gostitelja?",
+        "ha_reboot_text": "Računalnik, na katerem teče Home Assistant, se znova zažene skupaj s Home Assistant in vsemi dodatki: vse je nekaj minut nedosegljivo.",
+        "ha_rebooting": "Gostitelj se znova zaganja…",
+        "sc_file_editor": "Urejevalnik datotek",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Nastavitve",
+        "sc_integrations": "Integracije",
+        "sc_logs": "Dnevniki",
+        "sc_developer_tools": "Orodja za razvijalce",
+        "confirm_install": "Želite zdaj namestiti vse posodobitve?",
+        "cancel": "Prekliči",
+        "last_check": "Zadnje preverjanje",
+        "next_check": "Naslednje preverjanje",
+        "never": "Nikoli",
+        "low": "Šibke baterije",
+        "unavailable": "Ni na voljo",
+        "all_good": "Vse baterije so nad {threshold} %.",
+        "changed": "Spremenjene datoteke",
+        "clean": "Ni ničesar za commit.",
+        "message": "Sporočilo commita (neobvezno)",
+        "generate": "Napiši z UI",
+        "ahead": "{n} za pošiljanje",
+        "behind": "{n} za prenos",
+        "modules": "Moduli",
+        "modules_hint": "Izklopljen modul ustavi svoja preverjanja in njegove entitete se odstranijo; njegove nastavitve se ohranijo.",
+        "save": "Shrani",
+        "saved": "Shranjeno",
+        "configure": "Nastavitve modulov",
+        "git_needs_repo": "Najprej nastavite repozitorij: njegov obrazec se odpre spodaj.",
+        "done": "Končano",
+        "failed": "Ni uspelo: {error}",
+        "by_level": "Po ravni",
+        "by_room": "Po prostorih",
+        "by_type": "Po vrsti",
+        "by_forecast": "Po datumu zamenjave",
+        "no_area": "Brez prostora",
+        "unknown_type": "Neznana vrsta",
+        "rechargeable": "Vgrajena polnilna",
+        "fc_now": "Zamenjaj zdaj",
+        "fc_month": "V 30 dneh",
+        "fc_quarter": "V 3 mesecih",
+        "fc_later": "Pozneje",
+        "fc_none": "Še ni napovedi",
+        "forecast": "≈ še {d}",
+        "days": "{n} d",
+        "replace_on": "okoli {date}",
+        "drain": "−{n} % na dan",
+        "diff": "Prikaži spremembe",
+        "diff_title": "Spremembe na ‘{branch}’",
+        "diff_loading": "Nalaganje sprememb…",
+        "diff_empty": "Ni sprememb za prikaz",
+        "diff_binary": "Binarna datoteka",
+        "diff_truncated": "Diff tu odrezan: še vrstic: {n}",
+        "diff_more_files": "Neprikazanih datotek: {n}",
+        "diff_added": "Dodano",
+        "diff_modified": "Spremenjeno",
+        "diff_deleted": "Izbrisano",
+        "diff_renamed": "Preimenovano",
+        "diff_mode": "Spremenjen način",
+        "diff_close": "Zapri",
+        "diff_files_one": "{n} datoteka",
+        "diff_files_many": "Datoteke: {n}",
+        "diff_lines_added": "Dodane vrstice",
+        "diff_lines_deleted": "Odstranjene vrstice",
+        "chart_system": "CPU, RAM in temperatura",
+        "chart_network": "Omrežje",
+        "chart_disks": "Zasedenost diskov",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "zdaj",
+        "chart_empty": "Zgodovine še ni",
+        "disk": "Disk",
+        "to_check": "Za preverjanje: {n}",
+        "count_one": "1 baterija",
+        "count_many": "Baterije: {n}",
+        "cells_one": "1 baterija",
+        "cells_many": "Baterije: {n}",
+        "to_replace": "Za zamenjavo",
+        "batt_fine": "V redu",
+        "nothing_to_replace": "Nič za zamenjavo",
+        "next_replacement": "Naslednja zamenjava",
+        "hours": "{n} h",
+        "low_for": "šibka že {d}",
+        "unavailable_for": "ni na voljo že {d}",
+        "unknown_type_hint": "Nastavite jo v Konfiguriraj → Baterije: vrste baterij",
+        "checking": "Preverjanje repozitorijev…",
+        "remaining": "≈ še {t}",
+        "failed_count": "Neuspešno: {n}",
+        "could_not_check": "Ni bilo mogoče preveriti",
+        "could_not_install": "Ni bilo mogoče namestiti",
+        "not_checked": "Nepreverjeni repozitoriji: {n} — z Marketplace ni povezan noben račun GitHub",
+        "rate_limit": "GitHub: preostale zahteve: {n}",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Čas delovanja",
+        "ip_address": "Naslov IP",
+        "database": "Baza podatkov",
+        "disk_wear": "Obraba diska",
+        "last_backup": "Zadnja varnostna kopija",
+        "next_backup": "Naslednja varnostna kopija",
+        "backing_up": "Varnostno kopiranje…",
+        "backup_failed": "Zadnja varnostna kopija ni uspela",
+        "processes": "Procesi",
+        "power_cycles": "Ponovni zagoni prek vtičnice",
+        "pc_line": "nedosegljiva {delay} min · izklopljena {off} s",
+        "pc_count": "ponovni zagoni: {n}/{max}",
+        "pc_available": "Dosegljiva",
+        "pc_unavailable": "Nedosegljiva",
+        "plug_off": "Vtičnica izklopljena: nedotaknjena",
+        "plug_unavailable": "Vtičnica nedosegljiva",
+        "unknown_device": "Naprava odstranjena",
+        "open_device": "Naprava",
+        "pc_none": "Še ni ponovnega zagona prek vtičnice: dodajte ga v Konfiguriraj → Stražar: dodaj ponovni zagon prek vtičnice.",
+        "pc_configure": "Dodaj ali odstrani v Konfiguriraj",
+        "orph_reason_entry_removed": "Integracija odstranjena",
+        "orph_reason_integration_missing": "Integracija ni naložena",
+        "orph_reason_not_provided": "Ni zagotovljena",
+        "orph_reason_unavailable": "Ni na voljo",
+        "orph_reason_unknown": "Neznana",
+        "orph_search": "Iskanje",
+        "orph_all_integrations": "Vse integracije",
+        "orph_list_title": "Osirotele entitete",
+        "orph_no_match": "Nobena entiteta se ne ujema s filtri",
+        "orph_empty": "Vsako entiteto zagotavlja njena integracija",
+        "orph_for": "že {d}",
+        "orph_disabled": "onemogočena",
+        "orph_select_all": "Izberi prikazane ({n})",
+        "orph_show_all": "Prikaži vse ({n})",
+        "orph_selected_one": "{n} izbrana",
+        "orph_selected_many": "Izbrane: {n}",
+        "orph_remove": "Odstrani",
+        "orph_ignore": "Prezri",
+        "orph_clear": "Počisti izbor",
+        "orph_confirm_remove_one": "Odstranim {n} entiteto iz registra entitet?",
+        "orph_confirm_remove_many": "Odstranim entitete iz registra entitet ({n})?",
+        "orph_confirm_remove_text": "Njihova zgodovina ostane v zbirki podatkov. Entiteta, ki jo njena integracija še zagotavlja, se vrne, če jo integracija znova ustvari.",
+        "orph_confirm_ignore_one": "Prezrem {n} entiteto?",
+        "orph_confirm_ignore_many": "Prezrem entitete ({n})?",
+        "orph_confirm_ignore_text": "Ne bodo več prikazane. Odstranite jih iz prezrtih entitet v možnostih integracije.",
+        "orph_used_by": "Uporablja: {n}",
+        "orph_ref_automation": "Avtomatizacija",
+        "orph_ref_script": "Skripta",
+        "orph_ref_scene": "Scena",
+        "orph_ref_group": "Skupina",
+        "orph_ref_dashboard": "Nadzorna plošča",
+        "orph_confirm_used_one": "{n} izbrana entiteta je še v uporabi: kar jo uporablja, lahko preneha delovati.",
+        "orph_confirm_used_many": "{n} izbranih entitet je še v uporabi: kar jih uporablja, lahko preneha delovati.",
+        "orph_remove_anyway": "Vseeno odstrani",
+        "orph_and_more": "in še {n}",
+        "orph_removed_one": "Odstranjena {n} entiteta",
+        "orph_removed_many": "Odstranjene entitete: {n}",
+        "orph_devices_title": "Osirotele naprave",
+        "orph_devices_hint": "Njihova integracija je bila odstranjena: nič jih več ne zagotavlja",
+        "orph_remove_devices": "Odstrani naprave",
+        "orph_confirm_devices": "Odstranim osirotele naprave?",
+        "orph_confirm_devices_text": "Iz registra naprav odidejo skupaj s svojimi entitetami. Njihova zgodovina ostane v bazi.",
+        "orph_devices_removed": "Odstranjene osirotele naprave: {n}",
+        "orph_confirm_ignore_devices": "Prezrem izbrane naprave?",
+        "orph_devices_ignored": "Prezrte osirotele naprave: {n}",
+        "orph_kept": "Ohranjeno, ni več osirotelo: {n}",
+        "orph_dev_entities": "Entitete: {n}",
+        "orph_ignored_one": "Prezrta {n} entiteta",
+        "orph_ignored_many": "Prezrte entitete: {n}",
+        "orph_waiting": "Čakanje na prvi pregled",
+        "orph_never_scanned": "Še ni pregledano",
+        "orph_stat_removed": "Odstranjene",
+        "orph_stat_removed_hint": "Od zagona Home Assistant",
+        "orph_stat_ignored": "Prezrte",
+        "orph_all": "Vse",
+        "orph_confirm_devices_used": "Naprave, ki jih še uporabljajo avtomatizacije ali skripti: {n}. Ti lahko prenehajo delovati.",
+        "network_total": "Prejeto / poslano",
+        "update_to": "Posodobi na {versions}",
+        "up_to_date": "Posodobljeno",
+        "export_csv": "Izvozi CSV",
+        "spares": "Zaloga",
+        "to_buy": "{n} za nakup",
+        "set_stock": "Nastavi zalogo",
+        "stock_type": "Vrsta baterije",
+        "stock_count": "Število",
+        "search_batteries": "Iskanje: ime, prostor, vrsta",
+        "no_match": "Nobena baterija se ne ujema",
+        "auto_failed": "Neuspešne avtomatizacije",
+        "auto_linked": "Nedosegljive povezane entitete",
+        "auto_sensor_unavailable": "Senzor ni na voljo",
+        "auto_unavailable": "Senzorji Automation Monitor niso na voljo.",
+        "auto_not_found": "Automation Monitor ni bil najden. Ali je integracija Automation Monitor nameščena?",
+        "auto_all_ok": "Vse je v redu",
+        "auto_step": "Korak",
+        "auto_streak": "Zaporedne napake: {n}",
+        "auto_used_by": "Uporabljeno v",
+        "auto_trace": "Sled",
+        "auto_edit": "Uredi",
+        "auto_clear": "Počisti",
+        "auto_clear_all": "Počisti vse",
+        "auto_rebuild": "Osveži",
+        "auto_rebuild_title": "Znova sestavi seznam entitet, ki jih uporabljajo avtomatizacije, skripte in scene",
+        "auto_confirm_clear": "Počistim napako za {name}? Ob naslednji napaki bo znova prijavljena.",
+        "auto_confirm_clear_all": "Počistim vse neuspešne avtomatizacije? Ob naslednji napaki bodo znova prijavljene.",
+        "auto_show_more": "Pokaži še {n}",
+        "auto_show_less": "Pokaži manj",
+        "auto_last_failure": "Zadnja napaka",
+        "unsaved": "Neshranjene spremembe",
+        "discard": "Zavrzi",
+        "containers": "Vsebniki",
+        "mk_title": "Na voljo posodobitev: {n}",
+        "mk_title_one": "Na voljo 1 posodobitev",
+        "mk_checked": "Preverjeno {when}",
+        "mk_next": "naslednje preverjanje {when}",
+        "mk_failed": "Ni bilo mogoče preveriti: {n}",
+        "mk_notes": "Opombe ob izdaji",
+        "mk_install": "Posodobi",
+        "mk_major": "večja",
+        "mk_minor": "manjša",
+        "mk_patch": "popravek",
+        "gh_connected": "GitHub povezan",
+        "gh_not_connected": "Noben račun GitHub ni povezan",
+        "gh_retry": "omejitev dosežena, naslednji poskus {when}",
+        "tab_containers": "Vsebniki in procesi",
+        "settings_system": "Pragovi System",
+        "settings_system_hint": "Kdaj CPU, RAM, disk, temperatura in swap postanejo oranžni in rdeči",
+        "settings_unavailable": "Teh nastavitev ni mogoče prikazati tukaj: odprite Konfiguriraj",
+        "gh_requests": "Preostalih zahtev: {n}",
+        "tab_status": "Stanje",
+        "st_score": "zdravje / 100",
+        "st_point": "1 točka za pregled",
+        "st_points": "Točk za pregled: {n}",
+        "st_all_good": "Vse v redu",
+        "st_priority": "Najprej rešiti",
+        "st_priority_hint": "najprej kritične",
+        "st_view": "Prikaži",
+        "st_n_bad": "Kritično: {n}",
+        "st_n_warn": "Za spremljanje: {n}",
+        "st_n_info": "Info: {n}",
+        "st_n_good": "OK: {n}",
+        "st_up": "teče {time}",
+        "st_normal": "Vse normalno",
+        "st_high": "Visoko: {what}",
+        "st_stopped": "Ustavljeno: {n}",
+        "st_all_running": "Vse teče",
+        "st_available": "Na voljo: {n}",
+        "st_gave_up": "Opuščeno: {n}",
+        "st_unavailable": "Ni na voljo: {n}",
+        "st_failing": "Neuspešno: {n}",
+        "st_linked": "Povezane entitete niso na voljo: {n}",
+        "st_to_replace": "Za zamenjavo: {n}",
+        "st_changed": "Spremenjene datoteke: {n}",
+        "st_to_push": "Za pošiljanje: {n}",
+        "st_error": "Zadnja sinhronizacija ni uspela",
+        "st_pushed": "poslano {when}",
+        "st_entities": "Entitete: {n}",
+        "st_devices": "Naprave: {n}",
+        "st_none": "Nič",
+        "st_scanned": "pregledano {when}",
+        "st_device": "Naprave: 1",
+        "modules_tabs": "Moduli in zavihki",
+        "modules_tabs_hint": "Skupine razvrstite z ↑ ↓, module skupine pa tako, da povlečete ═; prvi zavihek se odpre privzeto.",
+        "settings_display": "Prikaz",
+        "hide_header": "Skrij zgornjo vrstico",
+        "hide_header_hint": "Vrstica z naslovom in gumbom menija nad zavihki; na telefonu se gumb menija premakne poleg zavihkov.",
+        "hide_header_off": "Ne",
+        "hide_header_all": "Za vse",
+        "hide_header_non_admin": "Za neskrbnike",
+        "hide_header_non_admin_note": "Plošča je za zdaj odprta le skrbnikom: ta izbira velja, če se odpre drugim uporabnikom.",
+        "shortcuts": "Bližnjice",
+        "shortcuts_hint": "Okrogle ikone poleg gumbov za ponovni zagon na zavihku Sistem; vsaka se prikaže le, če je njena stran na voljo.",
+        "buttons": "Gumbi",
+        "buttons_hint": "Ponovno naloži konfiguracijo, Znova zaženi in Znova zaženi gostitelja na zavihku Sistem; vsak izklopljen je skrit.",
+        "enabled": "Omogočeni",
+        "disabled": "Onemogočeni",
+        "tab_default": "privzeto",
+        "drag": "Premakni",
+        "st_hint": "Stanje instance na prvi pogled",
+        "stopped_allowed": "Ustavljen (dovoljeno)",
+        "tab_system": "Viri",
+        "tab_watchdog": "Stražar",
+        "tab_marketplace": "Posodobitve",
+        "tab_orphans": "Čiščenje",
+        "tab_automations": "Avtomatizacije",
+        "tab_batteries": "Baterije",
+        "tab_git_sync": "Upravljanje različic",
+        "group_reliability": "Zanesljivost",
+        "group_maintenance": "Vzdrževanje",
+        "group_devices": "Naprave",
+        "move_up": "Premakni gor",
+        "move_down": "Premakni dol",
+        "upd_backup": "Varnostno kopiraj pred namestitvijo",
+        "upd_available": "Na voljo: {n}",
+        "upd_uptodate": "Posodobljeno: Home Assistant {system}, dodatki {addons}, naprave in storitve {devices}",
+        "upd_restart_core": "Znova zažene Home Assistant",
+        "upd_restart_supervisor": "Znova zažene Supervisor",
+        "upd_restart_os": "Znova zažene gostitelja",
+        "upd_confirm": "Namestim {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Namestim {n} posodobitev eno za drugo?",
+        "upd_all_restart": "Home Assistant se na koncu znova zažene.",
+        "upd_all_os_later": "Home Assistant OS ostane za pozneje: namestite ga, ko se Home Assistant vrne.",
+        "tab_backups": "Varnostne kopije",
+        "bk_ago": "Zadnja kopija {when}",
+        "bk_none": "Še ni kopije",
+        "bk_size": "Velikost zadnje",
+        "bk_locations": "Lokacije",
+        "bk_locations_ok": "{ok} / {total} posodobljenih",
+        "bk_days": "Zadnjih 30 dni",
+        "bk_list": "Varnostne kopije",
+        "bk_auto": "Samodejna",
+        "bk_manual": "Ročna",
+        "bk_now": "Varnostno kopiraj zdaj",
+        "bk_settings": "Nastavitve varnostnih kopij",
+        "bk_old": "Zadnja uspešna kopija je starejša od {n} dni.",
+        "bk_failed_location": "Neuspešno",
+        "bk_ok_location": "Posodobljeno",
+        "bk_kept": "Ohranjenih: {n}",
+        "bk_read_failed": "Kopij ni bilo mogoče prebrati: {error}",
+        "upd_heading": "Home Assistant, dodatki in naprave",
+        "upd_device": "Naprava",
+        "mk_update_marketplace": "Posodobi Marketplace",
+        "upd_available_detail": "Na voljo: {n} ({system} zunaj Marketplace, {marketplace} iz Marketplace)",
+        "upd_uptodate_short": "Posodobljeno: {n}",
+        "tab_silent": "Tihe naprave",
+        "sl_silent": "Tihe",
+        "sl_weak": "Šibek signal",
+        "sl_tracked": "Spremljane naprave",
+        "sl_ignored": "Prezrte",
+        "sl_n_silent": "Tihe: {n}",
+        "sl_n_weak": "S šibkim signalom: {n}",
+        "sl_all_heard": "Vse slišne",
+        "sl_followed": "Spremljane naprave: {n}",
+        "sl_all": "Vse",
+        "sl_none": "Vse spremljane naprave so se nedavno oglasile, z dobrim signalom.",
+        "sl_heard": "oglasila se je {when}",
+        "sl_unavailable_since": "nedosegljiva od {when}",
+        "sl_battery": "baterija {n} %",
+        "sl_battery_unknown": "baterija",
+        "sl_mains": "omrežje",
+        "sl_ignore": "Prezri",
+        "sl_hint": "Tiha: nič prejeto več kot {battery} h na bateriji, {mains} h iz omrežja. Šibek signal: LQI pod 50, RSSI pod −80 dBm.",
+        "sl_ignored_done": "Prezrto: {name}",
+        "sl_view_list": "Seznam",
+        "sl_view_zigbee": "Omrežje Zigbee",
+        "sl_view_zwave": "Omrežje Z-Wave",
+        "sl_view_matter": "Omrežje Matter",
+        "sl_net_reload": "Preberi znova",
+        "sl_net_loading": "Branje omrežja…",
+        "sl_net_scanning": "Zigbee2MQTT pregleduje svoje omrežje, to lahko traja minuto ali dve…",
+        "sl_net_failed": "Omrežja ni bilo mogoče prebrati: {error}",
+        "sl_net_timeout": "Zigbee2MQTT se ni odzval na {topic}.",
+        "sl_net_heard": "Slišanih: {n}",
+        "sl_net_only": "Samo nemi",
+        "sl_net_matter_hint": "Matter ne daje tabele sosedov: vsaka naprava je pod svojim omrežjem (Thread, Wi-Fi, Ethernet), najprej usmerjevalniki, naprave mostu pod njim.",
+        "sl_net_zwave_hint": "Z-Wave za vsako napravo poda zadnjo delujočo pot: njena povezava kaže na zadnji ponavljalnik na tej poti, pikčaste povezave sledijo potem med ponavljalniki; signal je RSSI (dBm).",
+        "sl_role_hub": "Omrežje",
+        "sl_role_coordinator": "Koordinator",
+        "sl_role_router": "Usmerjevalnik",
+        "sl_role_bridge": "Most",
+        "sl_role_end": "Končna naprava",
+        "sl_net_legend": "Vsaka povezava kaže na starša: zelena močna, jantarna srednja, rdeča šibka, debelejša, ko je močnejša; črtkana: končna naprava; pikčasta: mreža med usmerjevalniki",
+        "sl_net_map": "Zemljevid omrežja",
+        "sl_net_empty": "V tem omrežju ni nobene naprave.",
+        "sl_net_via": "prek {name}",
+        "sl_net_wifi": "Matter prek Wi-Fi",
+        "sl_net_ethernet": "Matter prek Etherneta",
+        "sl_net_other": "Druge naprave Matter",
+        "sl_net_tree": "Seznam po usmerjevalnikih",
+        "sl_net_fit": "Prikaži vse",
+        "sl_net_labels": "Imena",
+        "sl_net_search": "Iskanje",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Vloga",
+        "sl_net_status": "Stanje",
+        "sl_net_parent": "Starš",
+        "sl_net_model": "Model",
+        "sl_net_area": "Območje",
+        "tab_logs": "Dnevniki",
+        "lg_n_errors": "Napake: {n}",
+        "lg_n_warnings": "Opozorila: {n}",
+        "lg_frequent": "Pogosta",
+        "lg_no_errors": "Ni napak",
+        "lg_no_frequent": "Ni pogostih napak",
+        "lg_n_occasional": "Občasne napake: {n}",
+        "lg_errors": "Napake",
+        "lg_warnings": "Opozorila",
+        "lg_integrations": "Integracije",
+        "lg_ignored": "Prezrti",
+        "lg_level": "Raven",
+        "lg_period": "Obdobje",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Od zagona",
+        "lg_clear": "Počisti dnevnik",
+        "lg_clear_confirm": "Počistim dnevnik Home Assistanta? Sporočila od zagona bodo izbrisana.",
+        "lg_full": "Celoten dnevnik",
+        "lg_reload": "Znova naloži",
+        "lg_traceback": "Sled klicev",
+        "lg_none": "V tem obdobju ni opozoril ne napak.",
+        "lg_no_entry": "Te integracije ni vnosa za ponovno nalaganje.",
+        "tab_database": "Podatkovna baza",
+        "db_size": "Velikost",
+        "db_limit": "Opozori nad {n} GiB",
+        "db_no_size": "Velikost neznana za ta pogon",
+        "db_days": "{n} dni",
+        "db_retention": "Hramba",
+        "db_no_auto_purge": "Hramba, brez samodejnega čiščenja",
+        "db_states_day": "Stanja v 24 h",
+        "db_engine": "Pogon",
+        "db_repack": "Počisti in stisni",
+        "db_repack_confirm": "Izbrisati zgodovino, starejšo od {n} dni, in stisniti bazo? Baza je medtem zasedena.",
+        "db_over": "Nad {n} GiB",
+        "db_recount": "Preštej znova",
+        "db_excluded": "Izključena",
+        "db_purge": "Počisti njihovo zgodovino",
+        "db_purge_confirm": "Izbrisati celotno zgodovino {n} izbranih entitet? Tega ni mogoče razveljaviti.",
+        "db_exclude": "Da jih ne beležite več, dodajte v configuration.yaml:",
+        "db_copy": "Kopiraj",
+        "db_copied": "Kopirano",
+        "db_adv_title": "Priporočena konfiguracija",
+        "db_adv_sub": "−{pct} % stanj na dan · {n} entitet → {lines} vrstic",
+        "db_adv_pick": "Označite integracije, ki naj se izključijo iz recorderja.",
+        "db_adv_none": "Ničesar ni za priporočiti: nobena integracija ne zapisuje veliko stanj, ki jih nihče ne bere.",
+        "db_adv_whole": "Celotna domena",
+        "db_adv_entities": "{n} entitet",
+        "db_adv_lines": "{g} nadomestnih znakov + {e} entitet",
+        "db_adv_day": "{n} stanj na dan",
+        "db_adv_noisy": "Samo prikaz",
+        "db_adv_stats": "Večinoma statistika",
+        "db_adv_kept": "+{n} ohranjenih",
+        "db_adv_kept_title": "Izključi tudi {n} entitet, ohranjenih zaradi zgodovine ali statistike",
+        "db_adv_replace": "Razdelek exclude: v recorder: v configuration.yaml zamenjajte s:",
+        "db_adv_add": "configuration.yaml ni bilo mogoče prebrati: te vrstice dodajte v razdelek exclude: v recorder: k obstoječim:",
+        "db_pick_hint": "Izberite naprave ali razprite eno, da izberete nekatere njene entitete, da počistite njihovo zgodovino ali jih izključite iz snemalnika.",
+        "db_none": "Nobeno stanje ni zabeleženo v 24 urah.",
+        "db_top": "Naprave, ki zapišejo največ (24 h)",
+        "db_counted": "prešteto {when}",
+        "db_n_states": "{n} stanj v 24 h",
+        "db_entities_one": "1 entiteta",
+        "db_entities_many": "{n} entitet",
+        "db_excluded_some": "izključenih: {n}",
+        "db_more_one": "še 1 entiteta",
+        "db_more": "še {n} entitet",
+        "db_unfold": "Njene entitete",
+        "db_no_device": "Brez naprave",
+        "db_growth": "Rast v {n} dneh",
+        "db_growth_title": "Sprememba velikosti po dnevnih povprečjih, ki jih snemalnik hrani za senzor velikosti (prikazanih 30 dni)",
+        "db_free": "Sprosti repack",
+        "db_free_title": "Prosti prostor v podatkovni bazi, ki ga vrne “Počisti in stisni”",
+        "db_tables": "Tabele",
+        "db_rows": "{n} vrstic",
+        "db_rows_one": "1 vrstica",
+        "tab_security": "Varnost",
+        "sc_refused": "Zavrnjene prijave",
+        "sc_refused_day": "Zavrnjene prijave · 24 h",
+        "sc_admins_no_mfa": "Skrbniki brez 2FA",
+        "sc_n_of": "{n} od {total}",
+        "sc_tokens": "Dolgotrajni žetoni",
+        "sc_tokens_unused": "{n} neuporabljenih",
+        "sc_no_external": "Ni zunanjega URL",
+        "sc_scanned": "preverjeno {when}",
+        "sc_scan": "Preveri zdaj",
+        "sc_internet": "Internet",
+        "sc_local": "Lokalno omrežje",
+        "sc_attempts": "×{n}",
+        "sc_last": "zadnji {when}",
+        "sc_banned": "Blokiran",
+        "sc_ignore": "Prezri",
+        "sc_unignore": "Ne prezri več",
+        "sc_ignored": "Prezrt",
+        "sc_days7": "7 dni",
+        "sc_none_refused": "Ni zavrnjenih prijav v 7 dneh.",
+        "sc_ban_on": "Samodejno blokiranje vklopljeno: IP se blokira po {n} neuspehih (http: login_attempts_threshold).",
+        "sc_ban_off": "Samodejno blokiranje izklopljeno (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP blokiranih v ip_bans.yaml.",
+        "sc_bans_untracked": "Blokade IP se ne spremljajo.",
+        "sc_accounts": "Računi",
+        "sc_owner": "Lastnik",
+        "sc_admin": "Skrbnik",
+        "sc_user": "Uporabnik",
+        "sc_local_only": "samo lokalna prijava",
+        "sc_active_when": "aktiven {when}",
+        "sc_never_active": "nikoli aktiven",
+        "sc_sessions": "sej: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Brez 2FA",
+        "sc_local_pill": "Lokalno",
+        "sc_disabled": "Onemogočen",
+        "sc_created": "ustvarjen {when}",
+        "sc_used": "uporabljen {when}",
+        "sc_used_from": "uporabljen {when} z {ip}",
+        "sc_never_used": "nikoli uporabljen",
+        "sc_unused": "Neuporabljen",
+        "sc_revoke": "Prekliči",
+        "sc_revoke_confirm": "Preklicati žeton »{name}«? Kar ga uporablja, se ne bo več moglo povezati.",
+        "sc_tokens_note": "Navedeni so samo dolgotrajni žetoni; seje aplikacij in brskalnikov so štete po računu.",
+        "sc_exposure": "Izpostavljenost",
+        "sc_https_ok": "Zunanji URL prek HTTPS",
+        "sc_https_no": "Zunanji URL brez HTTPS",
+        "sc_proxy": "Zaupanja vredni posredniki",
+        "sc_no_proxy": "Ni zaupanja vrednega posrednika",
+        "sc_ip_ban": "Blokiranje IP",
+        "sc_on_n": "vklopljeno · {n} poskusov",
+        "sc_off": "izklopljeno",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "povezano",
+        "sc_not_connected": "ni povezano",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Za pregled",
+        "sc_addons": "Dodatki",
+        "sc_addons_ok": "{total} · {ok} brez pripomb",
+        "sc_unprotected": "Ni zaščiten",
+        "sc_full_access": "Poln dostop",
+        "sc_host_network": "Omrežje gostitelja",
+        "sc_protection_off": "zaščiteni način izklopljen",
+        "sc_full_access_s": "poln dostop do strojne opreme",
+        "sc_host_network_s": "dostop do omrežja gostitelja",
+        "sc_rating": "varnostna ocena {n}/8",
+        "sc_config": "Konfiguracija",
+        "sc_in_clear": "Poverilnica v čistem besedilu",
+        "sc_line": "vrstica {n}",
+        "sc_config_note": "Vrednosti se nikoli ne prikažejo: samo datoteka, vrstica in ključ. Premaknite jih v secrets.yaml.",
+        "sc_config_none": "Ni poverilnic v čistem besedilu v datotekah YAML.",
+        "sc_n_refused": "{n} zavrnjenih prijav",
+        "sc_n_points": "{n} točk za pregled",
+        "sc_all_good": "Nič za poročati",
+        "sc_n_unprotected": "{n} nezaščitenih dodatkov",
+        "sc_n_no_mfa": "{n} skrbnikov brez 2FA",
+        "sc_n_in_clear": "{n} poverilnic v čistem besedilu",
+        "sc_n_unused": "{n} neuporabljenih žetonov",
+        "card_admin_only": "System Hub: samo za skrbnike",
+        "card_module": "Modul",
+        "card_module_off": "System Hub: vklopite modul {module} za prikaz te kartice",
+        "card_groups": "Skupine",
+        "card_hide_ok": "Skrij, kar je v redu",
+        "card_show_title": "Prikaži naslov",
+        "card_show_subtitle": "Prikaži podnaslov",
+        "card_illustration": "Ilustracija",
+        "card_illustration_theme": "Tema ilustracije",
+        "card_theme_auto": "Samodejno (sledi temi)",
+        "card_theme_day": "Dan",
+        "card_theme_night": "Noč",
+        "card_zoom": "Gumb za podrobnosti",
+        "card_zoom_in": "Prikaži podrobnosti",
+        "card_zoom_out": "Nazaj na strnjeni pogled",
+        "sc_allowed": "Dovoljen",
+        "sc_allow": "Dovoli",
+        "sc_disallow": "Prekliči",
+        "mk_backing_up": "Varnostno kopiranje Home Assistant…",
+        "mk_installing": "Nameščanje {n} / {total}: {name}",
+        "mk_queued": "Čaka",
+        "sc_outbound": "Odhodne povezave",
+        "sc_ob_hosts": "Kontaktirani gostitelji · 7 dni",
+        "sc_ob_new_n": "novi: {n}",
+        "sc_ob_new": "Nov",
+        "sc_ob_all": "Vse",
+        "sc_ob_custom_only": "Samo prilagojene",
+        "sc_ob_all_known": "Označi vse kot znane",
+        "sc_ob_known": "Znan",
+        "sc_ob_fold": "Skrij gostitelje za {name}",
+        "sc_ob_unfold": "Prikaži gostitelje za {name}",
+        "sc_ob_group_sub": "gostitelji: {hosts} · povezave: {n} · zadnja {when}",
+        "sc_ob_custom": "Prilagojena",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "povezave: {n}",
+        "sc_ob_first": "prvi stik {when}",
+        "sc_ob_learning": "Učenje do {when}: gostitelji, videni do takrat, štejejo kot znani.",
+        "sc_ob_note": "Povezave, ki jih odpre Home Assistant Core, pripisane integraciji, ki jih zahteva; hranjene 7 dni (dodatki in Supervisor niso vidni). Dosedanji strošek sledenja: {ms} ms za {n} povezav.",
+        "sc_ob_summary": "integracije: {integrations} · gostitelji: {hosts}",
+        "sc_ob_off": "Ni sledeno. Vklopite v Nastavitve → Varnost; izklopljeno nič ne prestreže in nič ne porabi.",
+        "sc_ob_none": "Še ni videne povezave.",
+        "sc_n_outbound_new": "novi odhodni gostitelji: {n}",
+        "sc_ob_unattributed": "Nepripisane",
+        "sc_ob_partial": "Razreševalnika aiohttp ni bilo mogoče prestreči: večina povezav HTTP uide.",
+        "sub_security": "Prijave",
+        "sub_security_accounts": "Računi",
+        "sub_security_system": "Dodatki in konfiguracija",
+        "sub_security_outbound": "Odhodne",
+        "purge": "Čiščenje",
+        "tab_purge": "Čiščenje",
+        "pg_folders": "Mape",
+        "pg_to_delete": "Datoteke, starejše od {n} dni",
+        "pg_reclaim": "Prostor za sprostitev",
+        "pg_last": "Zadnje čiščenje",
+        "pg_last_done": "Izbrisanih datotek: {n}, sproščeno {size}",
+        "pg_never": "Še ni zagnano",
+        "pg_now": "Očisti zdaj",
+        "pg_confirm": "Izbrisati {n} datotek ({size}), nespremenjenih {days} dni? Tega ni mogoče razveljaviti.",
+        "pg_errors": "Pri zadnjem čiščenju ni bilo mogoče izbrisati datotek: {n}",
+        "pg_files": "{n} datotek, {size}",
+        "pg_oldest": "najstarejša {when}",
+        "pg_n_old": "{n} za izbris · {size}",
+        "pg_nothing": "Nič za izbris",
+        "pg_missing": "Mape ni mogoče najti: še nič za čiščenje",
+        "pg_missing_short": "Ni najdeno",
+        "pg_left_out": "Izpuščeno",
+        "pg_refused_root": "Konfiguracijska mapa (ali mapa, ki jo vsebuje) se nikoli ne čisti",
+        "pg_refused_protected": "Skrita ali lastna mapa Home Assistant: nikoli se ne čisti",
+        "pg_refused_outside": "Zunaj konfiguracijske mape",
+        "pg_n_left_out": "Izpuščenih map: {n}",
+        "pg_rule": "Vsako noč: datoteke, starejše od {n} dni",
+        "pg_none": "Ni mape: dodajte jo z Konfiguriraj.",
+        "pk_title": "Izberite mape za čiščenje",
+        "pk_sub": "Samo mape znotraj /config",
+        "pk_back": "Nazaj",
+        "pk_up": "Nadrejena mapa",
+        "pk_search": "Iskanje",
+        "pk_name": "Ime",
+        "pk_content": "Vsebina",
+        "pk_modified": "Spremenjeno",
+        "pk_protected": "Zaščiteno",
+        "pk_empty": "Tu ni podmap",
+        "pk_old": "{n} starejših od {days} d",
+        "pk_use": "Uporabi mape: {n}",
+        "pk_open": "Odpri",
+        "pk_many": "{n}+ datotek",
+        "pg_choose": "Izberi mape",
+        "pg_remove": "Odstrani",
+        "pk_this": "Izberi to mapo",
+        "panel_outdated": "System Hub je bil posodobljen na {version}, medtem ko je bila ta stran odprta: znova jo naložite za uporabo nove plošče.",
+        "panel_reload": "Znova naloži stran",
+        "sl_view_bluetooth": "Omrežje Bluetooth",
+        "sl_net_bluetooth_hint": "Bluetooth nima mrežnega omrežja: vsaka naprava pripada skenerju, ki ga Home Assistant uporablja zanjo, pikčaste črte vodijo do drugih skenerjev, ki jo slišijo; posrednik doseže Home Assistant prek omrežja.",
+        "sl_role_adapter": "Vmesnik Bluetooth",
+        "sl_role_proxy": "Posrednik Bluetooth",
+        "sl_role_device": "Naprava",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Vsaka povezava kaže na skener, ki ga uporablja Home Assistant: zelena nad −70 dBm, jantarna do −80, rdeča pod tem, debelejša pri močnejšem signalu; pikčasto: drugi skenerji, ki slišijo napravo",
+        "sl_net_scanners": "Skenerji: {n}",
+        "sl_net_unknown": "Neznani oddajniki: {n}",
+        "sl_net_slots": "Reže: {used}/{total}",
+        "sl_net_active": "aktiven",
+        "sl_net_passive": "pasiven",
+        "sl_net_connected": "povezano",
+        "sl_net_offline": "brez povezave",
+        "sl_net_scan": "Skener",
+        "sl_net_grid": "Kdo sliši koga",
+        "sl_net_grid_last": "Nazadnje slišano",
+        "sl_net_grid_hint": "RSSI v dBm: zelena nad −70, jantarna do −80, rdeča pod tem; obrobljeno: skener, ki ga uporablja Home Assistant.",
+        "sc_ack": "Potrdi",
+        "sc_unack": "Prekliči potrditev",
+        "sc_acked": "Potrjeno"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Vgrajena polnilna baterija"
+      }
+    }
+  }
+}

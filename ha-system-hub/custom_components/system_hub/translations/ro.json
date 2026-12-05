@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Alegeți modulele de activat. Fiecare modul se configurează în opțiuni. Pentru a folosi doar cardurile Lovelace, dezactivează toate modulele: cardurile sunt servite de System Hub, așa că păstrează-l adăugat.",
+        "data": {
+          "containers": "Containers",
+          "database": "Bază de date",
+          "security": "Securitate",
+          "logs": "Jurnale",
+          "watchdog": "Santinelă",
+          "marketplace": "Actualizări",
+          "backups": "Copii de rezervă",
+          "silent": "Dispozitive tăcute",
+          "batteries": "Baterii",
+          "git_sync": "Versionare",
+          "orphans": "Curățenie",
+          "automations": "Automatizări",
+          "purge": "Curățare"
+        },
+        "data_description": {
+          "containers": "Monitorizează Home Assistant Core, Supervisor și add-on-urile: stare, versiune, CPU și memorie. Doar monitorizare: nimic nu este repornit.",
+          "database": "Baza înregistratorului: mărimea, păstrarea, entitățile care scriu cel mai mult; ștergeți istoricul, excludeți-le, curățați și compactați. Fără entități proprii.",
+          "security": "Autentificări refuzate (păstrate 7 zile, notificate din Internet), conturi și 2FA, tokenuri de lungă durată de revocat, expunere, suplimente și credențiale scrise în clar în fișierele YAML. Fără entități proprii.",
+          "logs": "Jurnalul Home Assistant grupat pe integrări: erori și avertismente, de câte ori au apărut, traceback-ul; reîncărcarea unei integrări, ignorarea unui mesaj. Fără entități proprii.",
+          "watchdog": "Reîncarcă integrările ale căror entități sunt toate indisponibile.",
+          "marketplace": "Verifică pe server dacă există actualizări pentru toate depozitele descărcate cu Marketplace. Marketplace însuși verifică depozitele personalizate doar o dată la 48 de ore.",
+          "backups": "Urmărește copiile de rezervă Home Assistant: ultima reușită, următoarea, fiecare locație și ultimele 30 de zile. Fără entități proprii.",
+          "silent": "Urmărește dispozitivele ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome și deCONZ: cele care nu mai dau semn de viață și semnalele slabe. Fără entități proprii.",
+          "batteries": "Trimite de două ori pe zi notificări pentru dispozitivele a căror baterie a rămas scăzută.",
+          "git_sync": "Folderul Home Assistant versionat cu Git și trimis către un remote (GitHub, Gitea…).",
+          "orphans": "Listează entitățile pe care integrarea lor nu le mai furnizează, pentru a le putea elimina în masă.",
+          "automations": "Afișează automatizările eșuate și entitățile indisponibile raportate de integrarea Automation Monitor (instalată separat). Fără entități proprii.",
+          "purge": "Șterge în fiecare noapte fișierele nemodificate de un număr de zile din folderele alese (implicit mcp_backups: copiile de configurație ale serverului MCP). Oprit până când este pornit."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Depozit Git",
+        "description": "Folderul Home Assistant versionat cu Git și trimis către un remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Calea depozitului",
+          "remote": "Remote",
+          "branch": "Ramură",
+          "ssh_key": "Cheie privată SSH",
+          "author_name": "Numele autorului",
+          "author_email": "E-mailul autorului"
+        },
+        "data_description": {
+          "repo_path": "Folderul care conține directorul .git, de obicei /config.",
+          "remote": "Remote-ul Git către care se face push, de obicei origin.",
+          "branch": "Ramura țintă de pe remote. Lăsați gol pentru a face push ramurii curente.",
+          "ssh_key": "Cheia privată folosită pentru push. Creați-o cu acțiunea generate_ssh_key, apoi adăugați cheia publică drept deploy key cu drept de scriere.",
+          "author_name": "Opțional, înlocuiește git user.name / user.email al depozitului.",
+          "author_email": "Opțional, înlocuiește git user.name / user.email al depozitului."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor nu este disponibil: este necesar Home Assistant OS sau o instalare Supervised.",
+      "marketplace_not_loaded": "Marketplace nu este încărcat.",
+      "not_a_repository": "Acest folder nu este un arbore de lucru Git.",
+      "unknown_remote": "Acest remote nu există în depozit.",
+      "invalid_branch": "Git nu acceptă acest nume de ramură.",
+      "author_required": "Git nu știe cine semnează aici commiturile: introduceți e-mailul (și numele) autorului.",
+      "backup_not_loaded": "Integrarea Backup nu este încărcată."
+    },
+    "abort": {
+      "already_configured": "System Hub este deja configurat.",
+      "single_instance_allowed": "System Hub este deja configurat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiuni System Hub",
+        "menu_options": {
+          "modules": "Module",
+          "containers": "Containers",
+          "database": "Bază de date",
+          "security": "Securitate",
+          "logs": "Jurnale",
+          "watchdog": "Santinelă",
+          "watchdog_add_power_cycle": "Santinelă: Adaugă o repornire prin priză",
+          "watchdog_remove_power_cycle": "Santinelă: Elimină reporniri prin priză",
+          "marketplace": "Actualizări",
+          "backups": "Copii de rezervă",
+          "silent": "Dispozitive tăcute",
+          "batteries": "Baterii",
+          "git_sync_repository": "Versionare: Setările depozitului",
+          "git_sync": "Versionare",
+          "batteries_types": "Baterii: tipuri de baterii",
+          "batteries_import": "Baterii: import din Battery Monitor",
+          "orphans": "Curățenie",
+          "system": "Sistem: praguri",
+          "automations": "Automatizări",
+          "git_sync_add_repository": "Versionare: Adaugă un depozit",
+          "git_sync_other": "Versionare: Alt depozit",
+          "git_sync_remove_repository": "Versionare: Elimină depozite",
+          "purge": "Curățare"
+        }
+      },
+      "modules": {
+        "title": "Module",
+        "description": "Activați sau dezactivați modulele. Un modul dezactivat își oprește verificările, iar entitățile sale sunt eliminate; setările sale sunt păstrate.",
+        "data": {
+          "containers": "Containers",
+          "database": "Bază de date",
+          "security": "Securitate",
+          "logs": "Jurnale",
+          "watchdog": "Santinelă",
+          "marketplace": "Actualizări",
+          "backups": "Copii de rezervă",
+          "silent": "Dispozitive tăcute",
+          "batteries": "Baterii",
+          "git_sync": "Versionare",
+          "automations": "Automatizări",
+          "purge": "Curățare"
+        },
+        "data_description": {
+          "containers": "Monitorizează Home Assistant Core, Supervisor și add-on-urile: stare, versiune, CPU și memorie. Doar monitorizare: nimic nu este repornit.",
+          "database": "Baza înregistratorului: mărimea, păstrarea, entitățile care scriu cel mai mult; ștergeți istoricul, excludeți-le, curățați și compactați. Fără entități proprii.",
+          "security": "Autentificări refuzate (păstrate 7 zile, notificate din Internet), conturi și 2FA, tokenuri de lungă durată de revocat, expunere, suplimente și credențiale scrise în clar în fișierele YAML. Fără entități proprii.",
+          "logs": "Jurnalul Home Assistant grupat pe integrări: erori și avertismente, de câte ori au apărut, traceback-ul; reîncărcarea unei integrări, ignorarea unui mesaj. Fără entități proprii.",
+          "watchdog": "Reîncarcă integrările ale căror entități sunt toate indisponibile.",
+          "marketplace": "Verifică pe server dacă există actualizări pentru toate depozitele descărcate cu Marketplace. Marketplace însuși verifică depozitele personalizate doar o dată la 48 de ore.",
+          "backups": "Urmărește copiile de rezervă Home Assistant: ultima reușită, următoarea, fiecare locație și ultimele 30 de zile. Fără entități proprii.",
+          "silent": "Urmărește dispozitivele ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome și deCONZ: cele care nu mai dau semn de viață și semnalele slabe. Fără entități proprii.",
+          "batteries": "Trimite de două ori pe zi notificări pentru dispozitivele a căror baterie a rămas scăzută.",
+          "git_sync": "Folderul Home Assistant versionat cu Git și trimis către un remote (GitHub, Gitea…).",
+          "automations": "Afișează automatizările eșuate și entitățile indisponibile raportate de integrarea Automation Monitor (instalată separat). Fără entități proprii.",
+          "purge": "Șterge în fiecare noapte fișierele nemodificate de un număr de zile din folderele alese (implicit mcp_backups: copiile de configurație ale serverului MCP). Oprit până când este pornit."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Interval de reîmprospătare",
+          "notify": "Notifică",
+          "notify_services": "Acțiuni de notificare",
+          "stoppable_processes": "Procese care pot fi oprite"
+        },
+        "data_description": {
+          "scan_interval": "Secunde între două citiri ale Supervisor.",
+          "notify": "Notifică atunci când un container care ar trebui să ruleze (un add-on pornit la boot) se oprește și când revine.",
+          "notify_services": "Trimite fiecare notificare și prin aceste acțiuni (notify.mobile_app_…). O notificare persistentă este creată întotdeauna.",
+          "stoppable_processes": "Procese System Monitor care pot fi oprite: nu contează ca problemă în fila Stare și apar cu gri."
+        }
+      },
+      "database": {
+        "title": "Bază de date",
+        "data": {
+          "max_size": "Mărime care generează un avertisment"
+        },
+        "data_description": {
+          "max_size": "Peste această mărime fila Stare arată un avertisment (doar SQLite)."
+        }
+      },
+      "security": {
+        "title": "Securitate",
+        "data": {
+          "notify": "Notifică autentificările refuzate din Internet",
+          "notify_services": "Acțiuni de notificare",
+          "token_unused_days": "Token nefolosit după",
+          "ignored_ips": "Adrese ignorate",
+          "allowed_addons": "Suplimente permise neprotejate",
+          "track_bans": "Urmărește blocările IP",
+          "outbound": "Urmărește conexiunile de ieșire"
+        },
+        "data_description": {
+          "notify": "O notificare persistentă, cel mult o dată pe oră pe adresă; adresele locale nu sunt notificate niciodată.",
+          "notify_services": "Trimisă și acestor acțiuni de notificare.",
+          "token_unused_days": "Un token de lungă durată nefolosit de atâtea zile este semnalat.",
+          "ignored_ips": "Autentificările lor refuzate sunt marcate ignorate și nu sunt notificate niciodată.",
+          "allowed_addons": "Suplimente care pot rula cu modul protejat dezactivat (un terminal SSH, de exemplu): tot listate, nu mai sunt o problemă.",
+          "track_bans": "Adresele blocate de Home Assistant (ip_bans.yaml): listate în Autentificări și considerate problemă timp de 24 h. Dezactivat: blocările nu sunt nici înregistrate, nici afișate.",
+          "outbound": "Gazdele pe care le contactează Home Assistant Core, pe integrare; una nouă este semnalată. Dezactivat: nimic nu este interceptat, niciun cost."
+        }
+      },
+      "logs": {
+        "title": "Jurnale",
+        "data": {
+          "error_threshold": "Erori care sunt o problemă",
+          "ignored_messages": "Mesaje ignorate"
+        },
+        "data_description": {
+          "error_threshold": "Erori ale unei integrări în 24 de ore de la care fila Stare arată o problemă.",
+          "ignored_messages": "Ignorate din fila Jurnale (logger|începutul mesajului): eliminați unul pentru a-l revedea."
+        }
+      },
+      "watchdog": {
+        "title": "Santinelă",
+        "data": {
+          "scan_interval": "Interval de verificare",
+          "grace_period": "Perioadă de grație",
+          "grace_overrides": "Perioadă de grație pe integrare",
+          "max_reloads": "Reîncărcări consecutive",
+          "ignored_integrations": "Integrări ignorate",
+          "notify_services": "Acțiuni de notificare",
+          "ignored_entries": "Intrări ignorate",
+          "pause_entity": "Entitate de pauză"
+        },
+        "data_description": {
+          "scan_interval": "Minute între două verificări.",
+          "grace_period": "Minute în care toate entitățile unei integrări trebuie să fi fost indisponibile înainte ca aceasta să fie reîncărcată. Nimic nu este reîncărcat în acest interval după pornirea Home Assistant.",
+          "grace_overrides": "O linie pe integrare: domeniu: minute (zha: 30). Înlocuiește perioada de grație a acelei integrări și intervalele dintre reîncărcările ei; după o pornire, perioada de grație globală se aplică în continuare tuturor.",
+          "max_reloads": "Reîncărcări ale unei integrări care rămâne indisponibilă înainte de a renunța la ea până când își revine. Intervalul dintre două reîncărcări se dublează de fiecare dată: perioada de grație, 2 × perioada de grație…",
+          "ignored_integrations": "Integrări care nu sunt reîncărcate niciodată. Introduceți un domeniu pentru a adăuga una care nu este încă configurată.",
+          "notify_services": "Trimite fiecare notificare și prin aceste acțiuni (notify.mobile_app_…). O notificare persistentă este creată întotdeauna.",
+          "ignored_entries": "Intrări de integrare care nu sunt reîncărcate niciodată; celelalte intrări ale integrării lor rămân supravegheate (o cameră dintre mai multe, de exemplu).",
+          "pause_entity": "Cât timp această entitate este pornită (un input_boolean pentru mentenanță, un program pentru noapte…), nu se reîncarcă nimic; verificările listează în continuare integrările indisponibile."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Repornește un dispozitiv prin priza sa",
+        "description": "Când toate entitățile unui dispozitiv rămân indisponibile, priza inteligentă care îl alimentează este oprită, apoi pornită din nou. Aceleași limite ca la reîncărcări: reîncărcări la rând, așteptare care se dublează, entitate de pauză, nimic în perioada de grație după o pornire.",
+        "data": {
+          "device_id": "Dispozitiv",
+          "switch": "Priză inteligentă",
+          "delay": "Indisponibil timp de",
+          "off_time": "Oprită timp de"
+        },
+        "data_description": {
+          "device_id": "Dispozitivul de repornit: toate entitățile sale activate trebuie să fie indisponibile.",
+          "switch": "Comutatorul care îl alimentează. Oprit doar dacă este pornit: o priză oprită sau indisponibilă nu este atinsă.",
+          "delay": "Minute în care toate entitățile dispozitivului trebuie să fie indisponibile înainte de oprirea prizei sale. Așteptarea dintre două reporniri se dublează de fiecare dată.",
+          "off_time": "Secunde în care priza rămâne oprită înainte de a fi pornită din nou."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Elimină reporniri prin priză",
+        "data": {
+          "power_cycles": "Reporniri prin priză"
+        },
+        "data_description": {
+          "power_cycles": "Repornirile prin priză de eliminat."
+        }
+      },
+      "marketplace": {
+        "title": "Actualizări",
+        "data": {
+          "scan_interval": "Interval de verificare",
+          "backup_before_install": "Copie de rezervă înainte de instalarea actualizărilor"
+        },
+        "data_description": {
+          "scan_interval": "Ore între două verificări automate. 0 dezactivează verificarea automată: folosiți butonul sau acțiunea.",
+          "backup_before_install": "Înainte de Actualizează tot (sau de acțiunea fără backup), creează copia de rezervă automată a Home Assistant, cu setările din Setări > Sistem > Copii de rezervă; dacă eșuează, nu se instalează nimic."
+        }
+      },
+      "backups": {
+        "title": "Copii de rezervă",
+        "data": {
+          "max_age": "Alertă după"
+        },
+        "data_description": {
+          "max_age": "Zile fără o copie automată reușită înainte ca fila Stare să avertizeze."
+        }
+      },
+      "silent": {
+        "title": "Dispozitive tăcute",
+        "data": {
+          "integrations": "Integrări urmărite",
+          "battery_hours": "Tăcut după, pe baterie",
+          "mains_hours": "Tăcut după, la rețea",
+          "ignored_devices": "Dispozitive ignorate"
+        },
+        "data_description": {
+          "integrations": "Dispozitivele cu o entitate din aceste integrări (mqtt pentru Zigbee2MQTT).",
+          "battery_hours": "Un dispozitiv cu o entitate de baterie care nu raportează nimic atât timp.",
+          "mains_hours": "Orice alt dispozitiv care nu raportează nimic atât timp.",
+          "ignored_devices": "Excluse din filă și din fila Stare."
+        }
+      },
+      "batteries": {
+        "title": "Baterii",
+        "data": {
+          "threshold": "Prag de baterie scăzută",
+          "duration": "Descărcată de cel puțin",
+          "morning_time": "Notificarea de dimineață",
+          "evening_time": "Notificarea de seară",
+          "notify_services": "Acțiuni de notificare",
+          "ignored_entities": "Baterii ignorate",
+          "ignored_integrations": "Integrări ignorate",
+          "hide_ok": "Ascunde bateriile în stare bună"
+        },
+        "data_description": {
+          "threshold": "Sub acest nivel, bateria este considerată scăzută.",
+          "duration": "Numărul de ore în care o baterie trebuie să fi rămas sub prag înainte de a fi notificată (0: la următoarea notificare).",
+          "morning_time": "Prima dintre cele două notificări zilnice.",
+          "evening_time": "A doua dintre cele două notificări zilnice.",
+          "notify_services": "Trimite notificările cu aceste acțiuni (notify.mobile_app_…). O notificare persistentă este creată întotdeauna.",
+          "ignored_entities": "Baterii care nu sunt monitorizate niciodată.",
+          "ignored_integrations": "Integrări ale căror baterii nu sunt monitorizate niciodată (implicit telefoanele și tabletele aplicației mobile). Introduceți un domeniu pentru a adăuga unul care nu este încă configurat.",
+          "hide_ok": "Rămân vizibile doar bateriile sub prag sau indisponibile"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Setările depozitului",
+        "data": {
+          "repo_path": "Calea depozitului",
+          "remote": "Remote",
+          "branch": "Ramură",
+          "ssh_key": "Cheie privată SSH",
+          "author_name": "Numele autorului",
+          "author_email": "E-mailul autorului"
+        },
+        "data_description": {
+          "repo_path": "Folderul care conține directorul .git, de obicei /config.",
+          "remote": "Remote-ul Git către care se face push, de obicei origin.",
+          "branch": "Ramura țintă de pe remote. Lăsați gol pentru a face push ramurii curente.",
+          "ssh_key": "Cheia privată folosită pentru push. Creați-o cu acțiunea generate_ssh_key, apoi adăugați cheia publică drept deploy key cu drept de scriere.",
+          "author_name": "Opțional, înlocuiește git user.name / user.email al depozitului.",
+          "author_email": "Opțional, înlocuiește git user.name / user.email al depozitului."
+        }
+      },
+      "git_sync": {
+        "title": "Versionare",
+        "description": "Mesajul de commit, programări, notificări și exportul tablourilor de bord.",
+        "data": {
+          "ai_task_entity": "Entitate sarcină AI",
+          "commit_language": "Limba mesajului de commit",
+          "commit_interval": "Interval de commit automat",
+          "status_interval": "Interval de reîmprospătare a stării",
+          "fetch_interval": "Interval de verificare a remote-ului",
+          "pull_before_push": "Pull înainte de push",
+          "allow_sensitive": "Permite fișierele sensibile urmărite",
+          "notify_service": "Acțiune de notificare",
+          "notify_image": "URL-ul imaginii din notificare",
+          "export_enabled": "Export zilnic al tablourilor de bord",
+          "export_time": "Ora exportului",
+          "export_dir": "Folder de export",
+          "export_format": "Format de export",
+          "export_before_commit": "Exportă tablourile de bord înainte de fiecare commit",
+          "commit_before_update": "Commit înainte de actualizări"
+        },
+        "data_description": {
+          "ai_task_entity": "Generează un mesaj Conventional Commits din diff. Fără ea, se folosește un mesaj generic.",
+          "commit_interval": "Commit și push la fiecare N minute când există modificări. 0 dezactivează.",
+          "fetch_interval": "Face fetch din remote la fiecare N minute pentru a vedea commit-urile trimise din altă parte (în urmă, divergent). 0 dezactivează; înainte de fiecare push se face oricum un fetch.",
+          "pull_before_push": "Când remote-ul are commit-uri noi, face rebase pe ele (git pull --rebase --autostash) înainte de push. La un conflict, rebase-ul este anulat, nu se trimite nimic și o reparație explică ce e de făcut.",
+          "allow_sensitive": "Face commit modificărilor fișierelor sensibile deja urmărite de Git (secrets.yaml, .storage, chei, bază de date, loguri). Fișierele sensibile noi sunt refuzate întotdeauna.",
+          "notify_service": "De exemplu notify.mobile_app_telefon. Lăsați gol pentru a dezactiva.",
+          "notify_image": "URL HTTPS absolut (cerut de iOS).",
+          "export_format": "JSON copiază fișierele .storage ca atare; YAML păstrează doar configurația tabloului de bord, mai ușor de citit în diff-uri.",
+          "export_dir": "În dosarul de configurare (o cale relativă pornește de acolo) sau într-un dosar din allowlist_external_dirs.",
+          "commit_before_update": "Când se instalează o actualizare (Home Assistant, un add-on, o integrare), mai întâi fă commit și push configurației, ca să existe un commit la care să revii. Un singur commit pentru actualizările instalate împreună."
+        }
+      },
+      "batteries_types": {
+        "title": "Tipuri de baterii",
+        "description": "Tipurile setate aici au prioritate față de cele din Battery Notes. Debifați un tip pentru a-l elimina sau setați încă unul mai jos.",
+        "data": {
+          "set": "Tipuri setate",
+          "battery": "Baterie",
+          "type": "Tip",
+          "quantity": "Număr de baterii",
+          "whole_model": "Pentru toate dispozitivele modelului său"
+        },
+        "data_description": {
+          "set": "Debifați un tip pentru a-l elimina.",
+          "type": "Alegeți-l sau scrieți-l (CR2450, 2× AA…).",
+          "whole_model": "Același tip pentru toate dispozitivele modelului acestei baterii."
+        }
+      },
+      "batteries_import": {
+        "title": "Import din Battery Monitor",
+        "description": "Găsit în Battery Monitor: {settings} setări, {types} tipuri de baterii setate în cardurile sale și {stock} tipuri de baterii de rezervă. Trimiteți pentru a le aduce în System Hub: setările sale le înlocuiesc pe cele ale modulului Baterii, iar tipurile de baterii deja setate aici se păstrează."
+      },
+      "orphans": {
+        "title": "Curățenie",
+        "data": {
+          "scan_interval": "Interval de scanare",
+          "grace_period": "Perioadă de grație după pornire",
+          "stale_hours": "Învechită după",
+          "include_unknown": "Include entitățile necunoscute",
+          "ignored_integrations": "Integrări ignorate",
+          "ignored_entities": "Entități ignorate"
+        },
+        "data_description": {
+          "scan_interval": "Minute între două scanări. Registrul entităților este scanat și la câteva secunde după fiecare modificare.",
+          "grace_period": "Minute după pornirea Home Assistant înainte de prima scanare, cât timp integrările își creează entitățile.",
+          "stale_hours": "Ore în care o entitate încă furnizată de integrarea sa trebuie să fi fost indisponibilă (sau necunoscută) pentru a fi listată. 0 listează doar entitățile care nu mai sunt furnizate.",
+          "include_unknown": "Listează și entitățile necunoscute de tot atâta timp. Butoanele, scenele și evenimentele, necunoscute prin natura lor, nu sunt listate niciodată.",
+          "ignored_integrations": "Integrări ale căror entități nu sunt listate niciodată. Tastați un domeniu pentru a adăuga una care nu apare în listă.",
+          "ignored_entities": "Entități (ID-uri de entitate) și dispozitive (ID-uri de dispozitiv) niciodată listate. Cardul le adaugă aici cu butonul Ignoră."
+        }
+      },
+      "system": {
+        "title": "Sistem: praguri",
+        "description": "Fila Sistem colorează o valoare în portocaliu de la primul prag și în roșu de la al doilea.",
+        "data": {
+          "cpu_warning": "CPU: portocaliu de la",
+          "cpu_critical": "CPU: roșu de la",
+          "ram_warning": "RAM: portocaliu de la",
+          "ram_critical": "RAM: roșu de la",
+          "disk_warning": "Disc: portocaliu de la",
+          "disk_critical": "Disc: roșu de la",
+          "temperature_warning": "Temperatură: portocaliu de la",
+          "temperature_critical": "Temperatură: roșu de la",
+          "swap_warning": "Swap: portocaliu de la",
+          "swap_critical": "Swap: roșu de la"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatizări",
+        "data": {
+          "exclude_devices": "Dispozitive ignorate",
+          "exclude_entities": "Entități ignorate"
+        },
+        "data_description": {
+          "exclude_devices": "Entitățile lor legate indisponibile și automatizările eșuate asociate sunt excluse din liste, contoare și stare.",
+          "exclude_entities": "ID-uri de entitate sau modele cu * și ?: automatizările și entitățile potrivite sunt excluse din liste, contoare și stare"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Adaugă un depozit",
+        "data": {
+          "repo_path": "Calea depozitului",
+          "remote": "Remote",
+          "branch": "Ramură",
+          "ssh_key": "Cheie privată SSH",
+          "author_name": "Numele autorului",
+          "author_email": "E-mailul autorului"
+        },
+        "data_description": {
+          "repo_path": "Folderul care conține directorul .git, de obicei /config.",
+          "remote": "Remote-ul Git către care se face push, de obicei origin.",
+          "branch": "Ramura țintă de pe remote. Lăsați gol pentru a face push ramurii curente.",
+          "ssh_key": "Cheia privată folosită pentru push. Creați-o cu acțiunea generate_ssh_key, apoi adăugați cheia publică drept deploy key cu drept de scriere.",
+          "author_name": "Opțional, înlocuiește git user.name / user.email al depozitului.",
+          "author_email": "Opțional, înlocuiește git user.name / user.email al depozitului."
+        }
+      },
+      "git_sync_other": {
+        "title": "Alt depozit",
+        "data": {
+          "repo_id": "Depozit"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Setările depozitului",
+        "description": "Depozit {repository}",
+        "data": {
+          "repo_path": "Calea depozitului",
+          "remote": "Remote",
+          "branch": "Ramură",
+          "ssh_key": "Cheie privată SSH",
+          "author_name": "Numele autorului",
+          "author_email": "E-mailul autorului"
+        },
+        "data_description": {
+          "repo_path": "Folderul care conține directorul .git, de obicei /config.",
+          "remote": "Remote-ul Git către care se face push, de obicei origin.",
+          "branch": "Ramura țintă de pe remote. Lăsați gol pentru a face push ramurii curente.",
+          "ssh_key": "Cheia privată folosită pentru push. Creați-o cu acțiunea generate_ssh_key, apoi adăugați cheia publică drept deploy key cu drept de scriere.",
+          "author_name": "Opțional, înlocuiește git user.name / user.email al depozitului.",
+          "author_email": "Opțional, înlocuiește git user.name / user.email al depozitului."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versionare",
+        "description": "Depozit {repository}",
+        "data": {
+          "ai_task_entity": "Entitate sarcină AI",
+          "commit_language": "Limba mesajului de commit",
+          "commit_interval": "Interval de commit automat",
+          "status_interval": "Interval de reîmprospătare a stării",
+          "fetch_interval": "Interval de verificare a remote-ului",
+          "pull_before_push": "Pull înainte de push",
+          "allow_sensitive": "Permite fișierele sensibile urmărite",
+          "notify_service": "Acțiune de notificare",
+          "notify_image": "URL-ul imaginii din notificare",
+          "export_enabled": "Export zilnic al tablourilor de bord",
+          "export_time": "Ora exportului",
+          "export_dir": "Folder de export",
+          "export_format": "Format de export",
+          "export_before_commit": "Exportă tablourile de bord înainte de fiecare commit",
+          "commit_before_update": "Commit înainte de actualizări"
+        },
+        "data_description": {
+          "ai_task_entity": "Generează un mesaj Conventional Commits din diff. Fără ea, se folosește un mesaj generic.",
+          "commit_interval": "Commit și push la fiecare N minute când există modificări. 0 dezactivează.",
+          "fetch_interval": "Face fetch din remote la fiecare N minute pentru a vedea commit-urile trimise din altă parte (în urmă, divergent). 0 dezactivează; înainte de fiecare push se face oricum un fetch.",
+          "pull_before_push": "Când remote-ul are commit-uri noi, face rebase pe ele (git pull --rebase --autostash) înainte de push. La un conflict, rebase-ul este anulat, nu se trimite nimic și o reparație explică ce e de făcut.",
+          "allow_sensitive": "Face commit modificărilor fișierelor sensibile deja urmărite de Git (secrets.yaml, .storage, chei, bază de date, loguri). Fișierele sensibile noi sunt refuzate întotdeauna.",
+          "notify_service": "De exemplu notify.mobile_app_telefon. Lăsați gol pentru a dezactiva.",
+          "notify_image": "URL HTTPS absolut (cerut de iOS).",
+          "export_format": "JSON copiază fișierele .storage ca atare; YAML păstrează doar configurația tabloului de bord, mai ușor de citit în diff-uri.",
+          "export_dir": "În dosarul de configurare (o cale relativă pornește de acolo) sau într-un dosar din allowlist_external_dirs.",
+          "commit_before_update": "Când se instalează o actualizare (Home Assistant, un add-on, o integrare), mai întâi fă commit și push configurației, ca să existe un commit la care să revii. Un singur commit pentru actualizările instalate împreună."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Elimină depozite",
+        "description": "Entitățile, dispozitivul, reparațiile și starea salvată ale acestora sunt eliminate; depozitele în sine rămân neschimbate.",
+        "data": {
+          "git_sync_repositories": "Depozite de eliminat"
+        }
+      },
+      "purge": {
+        "title": "Curățare",
+        "description": "Doar foldere din folderul de configurație. Subfolderele rămase goale sunt eliminate, niciodată folderul ales.",
+        "data": {
+          "directories": "Foldere",
+          "max_age": "Șterge fișierele mai vechi de"
+        },
+        "data_description": {
+          "directories": "Fiecare folder curățat, relativ la folderul de configurație, de ex. mcp_backups. Goliți lista pentru a nu curăța nimic.",
+          "max_age": "Zile fără modificări după care un fișier este șters, în fiecare noapte și cu Curăță acum."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Fiecare linie trebuie să fie domeniu: minute, de la 1 la 1440 (zha: 30).",
+      "device_already_cycled": "Acest dispozitiv are deja o repornire prin priză: elimin-o mai întâi.",
+      "switch_on_device": "Priza nu poate fi o entitate a dispozitivului însuși: ar fi indisponibilă odată cu el.",
+      "device_without_entities": "Acest dispozitiv nu are nicio entitate de supravegheat în afară de priză.",
+      "marketplace_not_loaded": "Marketplace nu este încărcat.",
+      "supervisor_not_available": "Supervisor nu este disponibil: este necesar Home Assistant OS sau o instalare Supervised.",
+      "not_a_repository": "Acest folder nu este un arbore de lucru Git.",
+      "unknown_remote": "Acest remote nu există în depozit.",
+      "invalid_branch": "Git nu acceptă acest nume de ramură.",
+      "author_required": "Git nu știe cine semnează aici commiturile: introduceți e-mailul (și numele) autorului.",
+      "unknown_notify_service": "Această acțiune de notificare nu există.",
+      "export_dir_not_allowed": "Dosarul trebuie să fie în dosarul de configurare sau într-un dosar din allowlist_external_dirs, în afara dosarelor ascunse precum .storage.",
+      "battery_required": "Alegeți bateria.",
+      "type_required": "Alegeți sau scrieți tipul.",
+      "no_model": "Dispozitivul acestei baterii nu are model: setați tipul pentru baterie.",
+      "critical_below_warning": "Pragul roșu trebuie să fie peste cel portocaliu.",
+      "repository_exists": "Acest depozit este deja configurat.",
+      "backup_not_loaded": "Integrarea Backup nu este încărcată.",
+      "purge_refused": "Aceste foldere nu pot fi curățate: {refused}. Sunt acceptate doar foldere din folderul de configurație, cu excepția celor ascunse (.storage…) și a celor proprii Home Assistant (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Nimic de importat din Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Santinelă"
+    },
+    "marketplace": {
+      "name": "System Hub Actualizări"
+    },
+    "batteries": {
+      "name": "System Hub Baterii"
+    },
+    "git_sync": {
+      "name": "System Hub Versionare"
+    },
+    "orphans": {
+      "name": "System Hub Curățenie"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versionare ({repository})"
+    },
+    "database": {
+      "name": "System Hub Bază de date"
+    },
+    "purge": {
+      "name": "System Hub Curățare"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Verifică acum"
+      },
+      "marketplace_check_updates": {
+        "name": "Caută actualizări"
+      },
+      "batteries_notify_now": {
+        "name": "Notifică acum"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit și push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Exportă tablourile de bord"
+      },
+      "orphans_scan": {
+        "name": "Scanează acum"
+      },
+      "purge_now": {
+        "name": "Curăță acum"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Containere pornite",
+        "state_attributes": {
+          "total": {
+            "name": "Total"
+          },
+          "error": {
+            "name": "Eroare"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Containere oprite",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Ultima actualizare"
+      },
+      "watchdog_unavailable": {
+        "name": "Integrări indisponibile",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrări"
+          },
+          "ignored": {
+            "name": "Ignorate"
+          },
+          "max_reloads": {
+            "name": "Reîncărcări maxime"
+          },
+          "paused": {
+            "name": "În pauză"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Ultima reîncărcare",
+        "state_attributes": {
+          "domain": {
+            "name": "Domeniu"
+          },
+          "title": {
+            "name": "Titlu"
+          },
+          "entry_id": {
+            "name": "ID intrare"
+          },
+          "success": {
+            "name": "Reușită"
+          },
+          "reloads": {
+            "name": "Reîncărcări"
+          },
+          "history": {
+            "name": "Istoric"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Ultima verificare"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Reîncărcări în 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Eșuate"
+          },
+          "integrations": {
+            "name": "Integrări"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Stare",
+        "state": {
+          "idle": "Inactiv",
+          "running": "Se verifică",
+          "error": "Eroare"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Verificate"
+          },
+          "total": {
+            "name": "Depozite"
+          },
+          "updates": {
+            "name": "Actualizări disponibile"
+          },
+          "failed": {
+            "name": "Eșuate"
+          },
+          "error": {
+            "name": "Eroare"
+          },
+          "checking": {
+            "name": "În curs de verificare"
+          },
+          "installing": {
+            "name": "În curs de instalare"
+          },
+          "install_total": {
+            "name": "Actualizări de instalat"
+          },
+          "backing_up": {
+            "name": "Backup în curs"
+          },
+          "install_failed": {
+            "name": "Nu au putut fi instalate"
+          },
+          "github_connected": {
+            "name": "GitHub conectat"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Ultima verificare",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Interval de verificare"
+          },
+          "next_check": {
+            "name": "Următoarea verificare"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Baterii scăzute",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Indisponibile"
+          },
+          "due": {
+            "name": "De notificat"
+          },
+          "threshold": {
+            "name": "Prag"
+          },
+          "duration": {
+            "name": "Durată"
+          },
+          "batteries": {
+            "name": "Baterii"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Ultima notificare",
+        "state_attributes": {
+          "notified": {
+            "name": "Baterii notificate"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Următoarea înlocuire",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entitate"
+          },
+          "name": {
+            "name": "Baterie"
+          },
+          "level": {
+            "name": "Nivel"
+          },
+          "days_left": {
+            "name": "Zile rămase"
+          },
+          "forecast_at": {
+            "name": "Prognoză măsurată"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Baterii de rezervă",
+        "state_attributes": {
+          "stock": {
+            "name": "În stoc"
+          },
+          "needed": {
+            "name": "Necesare"
+          },
+          "short": {
+            "name": "Lipsă"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Stare",
+        "state": {
+          "clean": "Actualizat",
+          "dirty": "Modificări în așteptare",
+          "ahead": "Push în așteptare",
+          "error": "Eroare",
+          "behind": "În urma remote-ului",
+          "diverged": "Divergent"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Ramură"
+          },
+          "upstream": {
+            "name": "Ramură upstream"
+          },
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "ahead": {
+            "name": "Commituri înainte"
+          },
+          "behind": {
+            "name": "Commituri în urmă"
+          },
+          "changed_count": {
+            "name": "Fișiere modificate"
+          },
+          "changed_files": {
+            "name": "Lista fișierelor modificate"
+          },
+          "last_error": {
+            "name": "Ultima eroare"
+          },
+          "ai_task": {
+            "name": "Sarcină AI"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Fișiere modificate"
+      },
+      "git_sync_last_commit": {
+        "name": "Ultimul commit",
+        "state_attributes": {
+          "message": {
+            "name": "Mesaj"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Commit scurt"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Ultimul push",
+        "state_attributes": {
+          "message": {
+            "name": "Mesaj"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Ultimul export al tablourilor de bord",
+        "state_attributes": {
+          "files": {
+            "name": "Fișiere exportate"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Ramură",
+        "state_attributes": {
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "upstream": {
+            "name": "Ramură upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Entități orfane",
+        "state_attributes": {
+          "entities": {
+            "name": "Entități"
+          },
+          "counts": {
+            "name": "Numărători"
+          },
+          "removed": {
+            "name": "Eliminate"
+          },
+          "stale_hours": {
+            "name": "Învechită după"
+          },
+          "include_unknown": {
+            "name": "Include necunoscutele"
+          },
+          "ignored_integrations": {
+            "name": "Integrări ignorate"
+          },
+          "ignored_entities": {
+            "name": "Entități ignorate"
+          },
+          "devices": {
+            "name": "Dispozitive"
+          },
+          "truncated": {
+            "name": "În afara listei"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Ultima scanare"
+      },
+      "database_size": {
+        "name": "Dimensiunea bazei de date",
+        "state_attributes": {
+          "engine": {
+            "name": "Motor"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Ultima curățare"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Reîmprospătează containerele",
+      "description": "Citește acum Home Assistant Core, Supervisor și add-on-urile din Supervisor."
+    },
+    "watchdog_check": {
+      "name": "Verifică integrările",
+      "description": "Caută integrările ale căror entități sunt toate indisponibile și le reîncarcă pe cele care au depășit perioada de grație."
+    },
+    "watchdog_reset": {
+      "name": "Resetează o integrare",
+      "description": "Uită reîncărcările făcute pentru o integrare (abandonată sau nu) și o reîncarcă imediat.",
+      "fields": {
+        "entry_id": {
+          "name": "Intrare de integrare",
+          "description": "Intrarea de integrare de resetat și reîncărcat."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Caută actualizări",
+      "description": "Verifică dacă există actualizări pentru toate depozitele descărcate cu Marketplace. Rulează în fundal, cu excepția cazului în care este setat «wait».",
+      "fields": {
+        "wait": {
+          "name": "Așteaptă",
+          "description": "Așteaptă până când toate depozitele au fost verificate înainte de încheierea acțiunii; acțiunea eșuează apoi dacă verificarea a eșuat sau dacă un depozit nu a putut fi verificat."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Caută actualizări pentru un depozit",
+      "description": "Verifică dacă există actualizări pentru depozitele din spatele acestor entități de actualizare Marketplace și așteaptă rezultatul.",
+      "fields": {
+        "entity_id": {
+          "name": "Entități de actualizare",
+          "description": "Entitățile de actualizare Marketplace ale depozitelor de verificat."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Instalează actualizările",
+      "description": "Instalează actualizările depozitelor Marketplace, una după alta, în fundal, cu excepția cazului în care este setat «wait». Doar pentru administratori.",
+      "fields": {
+        "entity_id": {
+          "name": "Entități de actualizare",
+          "description": "Entitățile de actualizare Marketplace de actualizat; lăsați gol pentru toate depozitele care au o actualizare."
+        },
+        "wait": {
+          "name": "Așteaptă",
+          "description": "Așteaptă până când toate actualizările au fost instalate înainte de încheierea acțiunii; acțiunea eșuează apoi dacă o actualizare nu a putut fi instalată."
+        },
+        "backup": {
+          "name": "Mai întâi copia de rezervă",
+          "description": "Creează copia de rezervă automată a Home Assistant înainte de instalare; nu se instalează nimic dacă eșuează. Lasă gol pentru a urma opțiunea integrării."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Notifică bateriile scăzute",
+      "description": "Trimite notificarea acum, cu fiecare baterie sub prag sau indisponibilă indiferent de durată, sau un mesaj că niciuna nu necesită atenție."
+    },
+    "batteries_export": {
+      "name": "Exportă bateriile în CSV",
+      "description": "Scrie fiecare baterie monitorizată (nivel, cameră, scăzută, indisponibilă, de tratat, de când, descărcare pe zi, zile rămase, data înlocuirii) într-un fișier CSV.",
+      "fields": {
+        "path": {
+          "name": "Fișier",
+          "description": "Calea fișierului CSV; system_hub_batteries.csv în dosarul de configurare dacă este gol."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Setează bateriile de rezervă",
+      "description": "Indică câte baterii de rezervă de un tip ai; fiecare înlocuire detectată pentru acel tip le scade.",
+      "fields": {
+        "battery_type": {
+          "name": "Tip de baterie",
+          "description": "Cum îl numește Battery Notes, fără cantitate: AA, CR2032…"
+        },
+        "count": {
+          "name": "Număr",
+          "description": "Baterii de rezervă de acel tip. Lasă gol pentru a nu-l mai număra."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit și push",
+      "description": "Adaugă toate modificările în index, face commit cu un mesaj generat de AI (sau furnizat) și face push către remote.",
+      "fields": {
+        "message": {
+          "name": "Mesaj",
+          "description": "Mesajul de commit. Generat de sarcina AI dacă este gol."
+        },
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Exportă tablourile de bord",
+      "description": "Copiază tablourile de bord Lovelace din .storage în folderul de export.",
+      "fields": {
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Generează cheie SSH",
+      "description": "Creează perechea de chei SSH dacă lipsește și returnează cheia publică de adăugat drept deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Generează mesajul de commit",
+      "description": "Scrie cu sarcina AI un mesaj de commit pentru modificările curente, fără a face commit. Returnează null dacă nu s-a schimbat nimic.",
+      "fields": {
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Obține modificările",
+      "description": "Returnează modificările pe care le-ar include un commit, fișier cu fișier, așa cum le afișează vizualizatorul de diferențe al cardului.",
+      "fields": {
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Preia depozitul la distanță și integrează commit-urile noi: avans rapid sau commit-urile locale rebazate deasupra (doar cu arborele de lucru curat). Un conflict anulează rebase-ul.",
+      "fields": {
+        "repository": {
+          "name": "Depozit",
+          "description": "Calea (sau id-ul) depozitului. Fără ea: commit și push, pull și exportul rulează pe toate depozitele, celelalte acțiuni pe primul."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Scanează entitățile orfane",
+      "description": "Caută în registrul entităților entitățile pe care integrarea lor nu le mai furnizează."
+    },
+    "orphans_remove": {
+      "name": "Elimină entitățile orfane",
+      "description": "Elimină din registrul entităților entitățile listate de ultima scanare.",
+      "fields": {
+        "entities": {
+          "name": "Entități",
+          "description": "ID-urile entităților de eliminat. Fiecare trebuie să fie în lista entităților orfane."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignoră entități",
+      "description": "Adaugă entități sau dispozitive la cele ignorate: nu mai sunt listate.",
+      "fields": {
+        "entities": {
+          "name": "Entități",
+          "description": "ID-urile entităților de ignorat."
+        },
+        "devices": {
+          "name": "Dispozitive",
+          "description": "ID-urile dispozitivelor de ignorat (dispozitive orfane)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Elimină dispozitivele orfane",
+      "description": "Elimină dispozitivele ale căror intrări de integrare au fost toate eliminate, împreună cu entitățile lor. Doar dispozitivele din lista ultimei scanări.",
+      "fields": {
+        "devices": {
+          "name": "Dispozitive",
+          "description": "ID-uri de dispozitive din atributul devices al senzorului de orfane. Lăsați gol pentru toate dispozitivele orfane din ultima scanare."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Curăță fișierele",
+      "description": "Șterge fișierele mai vechi decât vârsta setată în folderele modulului Curățare. Returnează ce a fost șters.",
+      "fields": {
+        "dry_run": {
+          "name": "Simulare",
+          "description": "Arată doar ce ar fi șters, fără a șterge nimic."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Container oprit",
+    "containers_down": "{name} ar trebui să ruleze, dar este {state}.",
+    "containers_back_title": "Container revenit",
+    "containers_back": "{name} rulează din nou.",
+    "watchdog_reloaded_title": "Integrare reîncărcată",
+    "watchdog_reloaded": "{title} ({domain}) a fost reîncărcată: toate entitățile sale erau indisponibile din {since}. Reîncărcarea {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Reîncărcarea integrării a eșuat",
+    "watchdog_reload_failed": "{title} ({domain}) nu a putut fi reîncărcată: toate entitățile sale erau indisponibile din {since}. Reîncărcarea {attempt}/{max}, consultați jurnalele.",
+    "watchdog_gave_up_title": "Integrare încă indisponibilă",
+    "watchdog_gave_up": "{title} ({domain}) este încă indisponibilă. Reîncărcări efectuate: {attempt}. Nu va mai fi reîncărcată până când una dintre entitățile sale nu devine disponibilă.",
+    "watchdog_power_cycled_title": "Dispozitiv repornit",
+    "watchdog_power_cycled": "{title} a fost repornit cu {switch}: toate entitățile sale erau indisponibile din {since}. Repornirea {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Repornirea dispozitivului a eșuat",
+    "watchdog_power_cycle_failed": "{title} nu a putut fi repornit cu {switch}: toate entitățile sale erau indisponibile din {since}. Repornirea {attempt}/{max}, vezi jurnalele.",
+    "watchdog_power_cycle_gave_up_title": "Dispozitiv încă indisponibil",
+    "watchdog_power_cycle_gave_up": "{title} este încă indisponibil după {attempt} reporniri. {switch} nu va mai fi oprită până când una dintre entitățile sale nu este disponibilă.",
+    "security_refused_title": "Autentificare refuzată din Internet",
+    "security_refused": "Home Assistant a refuzat o autentificare de la {ip} (cerere: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub nu este încărcat."
+    },
+    "module_disabled": {
+      "message": "Modulul {module} este dezactivat în opțiunile System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Nu există intrarea de integrare {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} nu a putut fi reîncărcată, consultați jurnalele. Reîncărcările sale au fost resetate: System Hub o ia de la capăt."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace nu este încărcat."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Această versiune de Marketplace nu este acceptată (lipsește {path}); vă rugăm să deschideți un tichet pe {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace este dezactivat ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace este dezactivat."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} nu este o entitate de actualizare Marketplace."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} nu este un depozit descărcat cu Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Nu s-a putut verifica {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Verificarea a fost anulată (System Hub a fost reîncărcat sau eliminat)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Verificarea completă a eșuat: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Actualizările se instalează deja."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Se instalează actualizări: căutați actualizări după ce s-au terminat."
+    },
+    "marketplace_install_failed": {
+      "message": "Nu s-a putut instala {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Instalările au fost anulate (System Hub a fost reîncărcat sau eliminat)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Nu au rămas destule cereri GitHub pentru a verifica toate depozitele ({remaining} rămase, {needed} necesare): verificarea se reia după resetarea limitei la {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Containerele nu au putut fi citite din Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 baterie scăzută"
+    },
+    "batteries_title_many": {
+      "message": "Baterii scăzute: {count}"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: scăzută{type}"
+    },
+    "batteries_none_title": {
+      "message": "Nicio baterie de verificat"
+    },
+    "batteries_none": {
+      "message": "Toate bateriile sunt peste {threshold} % și disponibile."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: indisponibilă{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 baterie de verificat"
+    },
+    "batteries_check_many": {
+      "message": "Baterii de verificat: {count}"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} este în afara dosarelor permise (dosarul de configurare sau allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} nu este un fișier CSV (.csv): exportul scrie doar fișiere CSV."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} se află într-un dosar ascuns (precum .storage): exportul nu scrie acolo."
+    },
+    "batteries_spares_short": {
+      "message": "Baterii de rezervă de cumpărat: {spares}"
+    },
+    "no_ai_task": {
+      "message": "Nicio entitate de sarcină AI nu este setată în opțiunile Versionare."
+    },
+    "ai_task_failed": {
+      "message": "Sarcina AI nu a returnat niciun mesaj de commit."
+    },
+    "diverged": {
+      "message": "Ramura locală și {remote} au divergat ({ahead} commit-uri locale, {behind} commit-uri la distanță): nu s-a făcut commit sau push. Vezi Setări → Reparații."
+    },
+    "behind_remote": {
+      "message": "{remote} are {behind} commit-uri noi și Pull înainte de push este dezactivat: nu s-a făcut commit sau push. Vezi Setări → Reparații."
+    },
+    "rebase_conflict": {
+      "message": "Commit-ul intră în conflict cu commit-urile noi din {upstream}: rebase-ul a fost anulat și nu s-a trimis nimic. Vezi Setări → Reparații."
+    },
+    "sensitive_files": {
+      "message": "Refuzat: modificările includ fișiere sensibile ({files}), care nu sunt nici incluse în commit, nici trimise la AI task. Adaugă-le în .gitignore sau permite-le pe cele urmărite în opțiunile Versionare."
+    },
+    "export_dir_not_allowed": {
+      "message": "Dosarul de export {path} este în afara dosarului de configurare și a allowlist_external_dirs: alege altul în opțiunile Versionare."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant încă pornește: scanați din nou după ce a pornit."
+    },
+    "orphans_no_entities": {
+      "message": "Nicio entitate de eliminat."
+    },
+    "orphans_too_many": {
+      "message": "Cel mult {max} entități odată."
+    },
+    "orphans_not_orphan": {
+      "message": "Nu sunt în lista entităților orfane: {entities}. Scanați din nou și reîncercați."
+    },
+    "orphans_not_registered": {
+      "message": "Nu sunt în registrul entităților: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Niciun dispozitiv dat."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Nu sunt dispozitive orfane (scanați mai întâi): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Nu se află în registrul de dispozitive: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Depozit necunoscut {repository}. Depozite configurate: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} este încă indisponibilă",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) este încă indisponibilă. Reîncărcări efectuate de System Hub: {attempt}. Nu va mai fi reîncărcată până când una dintre entitățile sale nu devine disponibilă.\n\nVerificați dispozitivul sau serviciul la care se conectează, precum și jurnalele. Această problemă dispare după ce integrarea își revine.\n\nTrimiteți pentru a reîncerca acum: System Hub uită reîncărcările și reîncarcă integrarea."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub nu este încărcat.",
+          "reload_started": "Reîncărcarea **{title}** a pornit: reîncărcările sale au fost resetate și System Hub o ia de la capăt. Această problemă dispare de îndată ce începe reîncărcarea; un eșec apare în jurnale."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versionare nu poate face push pentru {repo}",
+      "description": "Ramura are {ahead} commit-uri locale care nu sunt în {upstream}, iar {upstream} are {behind} commit-uri care nu sunt aici. Versionare nu unește singur istorii divergente, așa că nu se trimite nimic.\n\nPentru a rezolva, deschide un terminal în {repo} și rulează:\n\n```\ngit pull --rebase\n```\n\nRezolvă eventualele conflicte (editează fișierele, `git add`, apoi `git rebase --continue`), apoi apasă din nou **Commit și push**. Această reparație dispare la următorul push reușit."
+    },
+    "behind_remote": {
+      "title": "Versionare nu poate face push pentru {repo}",
+      "description": "{upstream} are {behind} commit-uri care nu sunt aici și **Pull înainte de push** este dezactivat în opțiunile Versionare, așa că nu se trimite nimic. Activează-l sau rulează `git pull --rebase` într-un terminal în {repo}. Această reparație dispare la următorul push reușit."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore din {repo} nu exclude secretele",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Adaugă liniile lipsă în .gitignore",
+            "description": "Fără aceste linii, Versionare ar face commit și push parolelor, token-urilor și stocării de autentificare din Home Assistant:\n\n{lines}\n\nTrimite pentru a le adăuga la {repo}/.gitignore. Un fișier deja urmărit rămâne urmărit: scoate-l din depozit cu `git rm -r --cached secrets.yaml .storage` (fișierele rămân pe disc)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Depozitul Versionare nu este încărcat."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "Carduri System Hub de modificat în {path}",
+      "description": "System Hub 2.0 are un card și un mini card; `module:` alege ce afișează. {count} carduri din {path} folosesc încă un tip care nu mai există, iar System Hub nu rescrie un fișier YAML. Modificați-le astfel (opțiunile rămân aceleași):\n\n{types}\n\nAceastă reparație dispare la pornirea următoare când nu mai rămâne niciunul."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (copie brută)",
+        "yaml": "YAML (doar configurația)",
+        "both": "JSON și YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Engleză",
+        "fr": "Franceză",
+        "de": "Germană",
+        "es": "Spaniolă",
+        "sr": "Sârbă (chirilică)",
+        "sr-latn": "Sârbă (latină)",
+        "it": "Italiană",
+        "nl": "Neerlandeză",
+        "pt": "Portugheză (Portugalia)",
+        "pl": "Poloneză",
+        "ro": "Română",
+        "da": "Daneză",
+        "sv": "Suedeză",
+        "bg": "Bulgară",
+        "ru": "Rusă",
+        "uk": "Ucraineană",
+        "hu": "Maghiară",
+        "sk": "Slovacă",
+        "cs": "Cehă",
+        "sl": "Slovenă",
+        "lv": "Letonă",
+        "el": "Greacă"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "Sistem",
+        "settings": "Setări",
+        "loading": "Se încarcă…",
+        "not_loaded": "System Hub nu este încărcat.",
+        "load_failed": "Nu s-a putut încărca: {error}",
+        "refresh": "Reîmprospătează",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatură",
+        "load": "Încărcare (1, 5, 15 min)",
+        "uptime": "Pornit din",
+        "disks": "Discuri",
+        "download": "Descărcare",
+        "upload": "Încărcare date",
+        "no_system": "Niciun senzor System Monitor: adăugați integrarea System Monitor pentru a vedea sistemul aici.",
+        "running": "Pornit",
+        "stopped": "Oprit",
+        "down": "Ar trebui să ruleze",
+        "update": "Actualizare {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Add-on",
+        "no_containers": "Niciun container citit încă.",
+        "all_available": "Toate integrările sunt disponibile.",
+        "unavailable_since": "Indisponibilă din {date}",
+        "gave_up": "Abandonată",
+        "try_again": "Reîncearcă",
+        "history": "Reîncărcări recente",
+        "no_history": "Nicio reîncărcare încă.",
+        "paused": "În pauză",
+        "updates": "Actualizări disponibile",
+        "no_updates": "Totul este la zi.",
+        "progress": "{done} din {total} verificate",
+        "install_all": "Actualizează tot",
+        "ha_reload": "Reîncarcă configurația",
+        "ha_restart": "Repornește Home Assistant",
+        "ha_reload_title": "Reîncărcați configurația?",
+        "ha_reload_text": "Toată configurația YAML pe care Home Assistant o poate reîncărca (automatizări, scripturi, scene, șabloane, grupuri…) este citită din nou, fără repornire.",
+        "ha_restart_title": "Reporniți Home Assistant?",
+        "ha_restart_text": "Home Assistant se oprește și pornește din nou: este indisponibil pentru un moment, iar automatizările sale nu rulează între timp.",
+        "ha_checking": "Se verifică configurația…",
+        "ha_valid": "Configurația este validă.",
+        "ha_invalid": "Configurația nu este validă: corectați-o înainte de repornire.",
+        "ha_restarting": "Home Assistant repornește…",
+        "ha_reboot": "Repornește gazda",
+        "ha_reboot_title": "Repornești gazda?",
+        "ha_reboot_text": "Mașina pe care rulează Home Assistant repornește, cu Home Assistant și toate suplimentele: totul este indisponibil câteva minute.",
+        "ha_rebooting": "Gazda repornește…",
+        "sc_file_editor": "Editor de fișiere",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Setări",
+        "sc_integrations": "Integrări",
+        "sc_logs": "Jurnale",
+        "sc_developer_tools": "Instrumente pentru dezvoltatori",
+        "confirm_install": "Instalați acum toate actualizările?",
+        "cancel": "Anulează",
+        "last_check": "Ultima verificare",
+        "next_check": "Următoarea verificare",
+        "never": "Niciodată",
+        "low": "Baterii descărcate",
+        "unavailable": "Indisponibile",
+        "all_good": "Toate bateriile sunt peste {threshold} %.",
+        "changed": "Fișiere modificate",
+        "clean": "Nimic de comis.",
+        "message": "Mesaj de commit (opțional)",
+        "generate": "Scrie cu AI",
+        "ahead": "{n} de trimis",
+        "behind": "{n} de preluat",
+        "modules": "Module",
+        "modules_hint": "Un modul dezactivat își oprește verificările, iar entitățile sale sunt eliminate; setările sale sunt păstrate.",
+        "save": "Salvează",
+        "saved": "Salvat",
+        "configure": "Setările modulelor",
+        "git_needs_repo": "Configurați mai întâi depozitul: formularul său se deschide mai jos.",
+        "done": "Gata",
+        "failed": "Eșuat: {error}",
+        "by_level": "După nivel",
+        "by_room": "Pe camere",
+        "by_type": "Pe tipuri",
+        "by_forecast": "După data înlocuirii",
+        "no_area": "Fără cameră",
+        "unknown_type": "Tip necunoscut",
+        "rechargeable": "Acumulator integrat",
+        "fc_now": "De înlocuit acum",
+        "fc_month": "În 30 de zile",
+        "fc_quarter": "În 3 luni",
+        "fc_later": "Mai târziu",
+        "fc_none": "Încă nicio previziune",
+        "forecast": "≈ {d} rămase",
+        "days": "{n} z",
+        "replace_on": "în jur de {date}",
+        "drain": "−{n} % pe zi",
+        "diff": "Vezi modificările",
+        "diff_title": "Modificări pe ‘{branch}’",
+        "diff_loading": "Se încarcă modificările…",
+        "diff_empty": "Nicio modificare de afișat",
+        "diff_binary": "Fișier binar",
+        "diff_truncated": "Diff tăiat aici: încă {n} linii",
+        "diff_more_files": "Încă {n} fișiere neafișate",
+        "diff_added": "Adăugat",
+        "diff_modified": "Modificat",
+        "diff_deleted": "Șters",
+        "diff_renamed": "Redenumit",
+        "diff_mode": "Mod schimbat",
+        "diff_close": "Închide",
+        "diff_files_one": "{n} fișier",
+        "diff_files_many": "Fișiere: {n}",
+        "diff_lines_added": "Linii adăugate",
+        "diff_lines_deleted": "Linii eliminate",
+        "chart_system": "CPU, RAM și temperatură",
+        "chart_network": "Rețea",
+        "chart_disks": "Ocuparea discurilor",
+        "period_h": "{n} h",
+        "period_d": "{n} z",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} z",
+        "now": "acum",
+        "chart_empty": "Încă nu există istoric",
+        "disk": "Disc",
+        "to_check": "De verificat: {n}",
+        "count_one": "1 baterie",
+        "count_many": "Baterii: {n}",
+        "cells_one": "1 baterie",
+        "cells_many": "Baterii: {n}",
+        "to_replace": "De înlocuit",
+        "batt_fine": "În regulă",
+        "nothing_to_replace": "Nimic de înlocuit",
+        "next_replacement": "Următoarea înlocuire",
+        "hours": "{n} h",
+        "low_for": "scăzută de {d}",
+        "unavailable_for": "indisponibilă de {d}",
+        "unknown_type_hint": "Setați-l în Configurare → Baterii: tipuri de baterii",
+        "checking": "Se verifică depozitele…",
+        "remaining": "≈ {t} rămase",
+        "failed_count": "{n} eșuate",
+        "could_not_check": "Nu au putut fi verificate",
+        "could_not_install": "Nu au putut fi instalate",
+        "not_checked": "{n} depozite neverificate: niciun cont GitHub nu este conectat la Marketplace",
+        "rate_limit": "GitHub: {n} cereri rămase",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Timp de funcționare",
+        "ip_address": "Adresă IP",
+        "database": "Bază de date",
+        "disk_wear": "Uzura discului",
+        "last_backup": "Ultima copie de rezervă",
+        "next_backup": "Următoarea copie de rezervă",
+        "backing_up": "Se face copia…",
+        "backup_failed": "Ultima copie de rezervă a eșuat",
+        "processes": "Procese",
+        "power_cycles": "Reporniri prin priză",
+        "pc_line": "indisponibil {delay} min · oprită {off} s",
+        "pc_count": "reporniri: {n}/{max}",
+        "pc_available": "Disponibil",
+        "pc_unavailable": "Indisponibil",
+        "plug_off": "Priză oprită: neatinsă",
+        "plug_unavailable": "Priză indisponibilă",
+        "unknown_device": "Dispozitiv eliminat",
+        "open_device": "Dispozitiv",
+        "pc_none": "Încă nicio repornire prin priză: adăugați una în Configurare → Santinelă: adăugați o repornire prin priză.",
+        "pc_configure": "Adăugați sau eliminați în Configurare",
+        "orph_reason_entry_removed": "Integrare eliminată",
+        "orph_reason_integration_missing": "Integrare neîncărcată",
+        "orph_reason_not_provided": "Nefurnizată",
+        "orph_reason_unavailable": "Indisponibilă",
+        "orph_reason_unknown": "Necunoscută",
+        "orph_search": "Căutare",
+        "orph_all_integrations": "Toate integrările",
+        "orph_list_title": "Entități orfane",
+        "orph_no_match": "Nicio entitate nu corespunde filtrelor",
+        "orph_empty": "Fiecare entitate este furnizată de integrarea sa",
+        "orph_for": "de {d}",
+        "orph_disabled": "dezactivată",
+        "orph_select_all": "Selectează cele {n} afișate",
+        "orph_show_all": "Afișează tot ({n})",
+        "orph_selected_one": "{n} selectată",
+        "orph_selected_many": "Selectate: {n}",
+        "orph_remove": "Elimină",
+        "orph_ignore": "Ignoră",
+        "orph_clear": "Golește selecția",
+        "orph_confirm_remove_one": "Eliminați {n} entitate din registrul entităților?",
+        "orph_confirm_remove_many": "Eliminați {n} de entități din registrul entităților?",
+        "orph_confirm_remove_text": "Istoricul lor rămâne în baza de date. O entitate încă furnizată de integrarea sa revine dacă integrarea o creează din nou.",
+        "orph_confirm_ignore_one": "Ignorați {n} entitate?",
+        "orph_confirm_ignore_many": "Ignorați {n} de entități?",
+        "orph_confirm_ignore_text": "Nu mai sunt listate. Eliminați-le din entitățile ignorate în opțiunile integrării.",
+        "orph_used_by": "Folosită de {n}",
+        "orph_ref_automation": "Automatizare",
+        "orph_ref_script": "Script",
+        "orph_ref_scene": "Scenă",
+        "orph_ref_group": "Grup",
+        "orph_ref_dashboard": "Tablou de bord",
+        "orph_confirm_used_one": "{n} entitate selectată este încă folosită: ce o folosește poate să nu mai funcționeze.",
+        "orph_confirm_used_many": "{n} de entități selectate sunt încă folosite: ce le folosește poate să nu mai funcționeze.",
+        "orph_remove_anyway": "Eliminați oricum",
+        "orph_and_more": "și încă {n}",
+        "orph_removed_one": "{n} entitate eliminată",
+        "orph_removed_many": "{n} de entități eliminate",
+        "orph_devices_title": "Dispozitive orfane",
+        "orph_devices_hint": "Integrarea lor a fost eliminată: nimic nu le mai furnizează",
+        "orph_remove_devices": "Elimină dispozitivele",
+        "orph_confirm_devices": "Eliminați dispozitivele orfane?",
+        "orph_confirm_devices_text": "Ies din registrul de dispozitive împreună cu entitățile lor. Istoricul rămâne în baza de date.",
+        "orph_devices_removed": "Dispozitive orfane eliminate: {n}",
+        "orph_confirm_ignore_devices": "Ignorați dispozitivele selectate?",
+        "orph_devices_ignored": "Dispozitive orfane ignorate: {n}",
+        "orph_kept": "Păstrate, nu mai sunt orfane: {n}",
+        "orph_dev_entities": "Entități: {n}",
+        "orph_ignored_one": "{n} entitate ignorată",
+        "orph_ignored_many": "{n} de entități ignorate",
+        "orph_waiting": "Se așteaptă prima scanare",
+        "orph_never_scanned": "Nescanat încă",
+        "orph_stat_removed": "Eliminate",
+        "orph_stat_removed_hint": "De la pornirea Home Assistant",
+        "orph_stat_ignored": "Ignorate",
+        "orph_all": "Toate",
+        "orph_confirm_devices_used": "Dispozitive încă folosite de automatizări sau scripturi: {n}. Acestea pot să nu mai funcționeze.",
+        "network_total": "Primit / trimis",
+        "update_to": "Actualizare la {versions}",
+        "up_to_date": "La zi",
+        "export_csv": "Exportă CSV",
+        "spares": "Rezervă",
+        "to_buy": "{n} de cumpărat",
+        "set_stock": "Setează stocul",
+        "stock_type": "Tip de baterie",
+        "stock_count": "Număr",
+        "search_batteries": "Caută: nume, cameră, tip",
+        "no_match": "Nicio baterie nu corespunde",
+        "auto_failed": "Automatizări eșuate",
+        "auto_linked": "Entități legate indisponibile",
+        "auto_sensor_unavailable": "Senzor indisponibil",
+        "auto_unavailable": "Senzorii Automation Monitor sunt indisponibili.",
+        "auto_not_found": "Automation Monitor nu a fost găsit. Integrarea Automation Monitor este instalată?",
+        "auto_all_ok": "Totul în regulă",
+        "auto_step": "Pas",
+        "auto_streak": "{n} eșecuri consecutive",
+        "auto_used_by": "Folosită de",
+        "auto_trace": "Urmărire",
+        "auto_edit": "Editează",
+        "auto_clear": "Șterge",
+        "auto_clear_all": "Șterge tot",
+        "auto_rebuild": "Reîmprospătează",
+        "auto_rebuild_title": "Reconstruiește lista entităților folosite de automatizări, scripturi și scene",
+        "auto_confirm_clear": "Ștergi eșecul pentru {name}? Va fi raportat din nou la următorul eșec.",
+        "auto_confirm_clear_all": "Ștergi toate automatizările eșuate? Vor fi raportate din nou la următorul eșec.",
+        "auto_show_more": "Afișează încă {n}",
+        "auto_show_less": "Afișează mai puțin",
+        "auto_last_failure": "Ultimul eșec",
+        "unsaved": "Modificări nesalvate",
+        "discard": "Renunță",
+        "containers": "Containere",
+        "mk_title": "{n} actualizări disponibile",
+        "mk_title_one": "1 actualizare disponibilă",
+        "mk_checked": "Verificat {when}",
+        "mk_next": "următoarea verificare {when}",
+        "mk_failed": "{n} nu au putut fi verificate",
+        "mk_notes": "Note de lansare",
+        "mk_install": "Actualizează",
+        "mk_major": "majoră",
+        "mk_minor": "minoră",
+        "mk_patch": "corecție",
+        "gh_connected": "GitHub conectat",
+        "gh_not_connected": "Niciun cont GitHub conectat",
+        "gh_retry": "limită atinsă, nouă încercare {when}",
+        "tab_containers": "Containere și procese",
+        "settings_system": "Praguri System",
+        "settings_system_hint": "Când CPU, RAM, discul, temperatura și swap-ul devin portocalii și roșii",
+        "settings_unavailable": "Aceste setări nu pot fi afișate aici: deschideți Configurare",
+        "gh_requests": "{n} cereri rămase",
+        "tab_status": "Stare",
+        "st_score": "sănătate / 100",
+        "st_point": "1 punct de verificat",
+        "st_points": "{n} puncte de verificat",
+        "st_all_good": "Totul e în regulă",
+        "st_priority": "De rezolvat mai întâi",
+        "st_priority_hint": "întâi cele critice",
+        "st_view": "Vezi",
+        "st_n_bad": "{n} critice",
+        "st_n_warn": "{n} de urmărit",
+        "st_n_info": "{n} info",
+        "st_n_good": "{n} OK",
+        "st_up": "pornit de {time}",
+        "st_normal": "Totul normal",
+        "st_high": "Ridicat: {what}",
+        "st_stopped": "{n} oprite",
+        "st_all_running": "Totul rulează",
+        "st_available": "{n} disponibile",
+        "st_gave_up": "{n} abandonate",
+        "st_unavailable": "{n} indisponibile",
+        "st_failing": "{n} cu erori",
+        "st_linked": "{n} entități legate indisponibile",
+        "st_to_replace": "{n} de înlocuit",
+        "st_changed": "{n} fișiere modificate",
+        "st_to_push": "{n} de trimis",
+        "st_error": "Ultima sincronizare a eșuat",
+        "st_pushed": "trimis {when}",
+        "st_entities": "{n} entități",
+        "st_devices": "{n} dispozitive",
+        "st_none": "Niciuna",
+        "st_scanned": "scanat {when}",
+        "st_device": "1 dispozitiv",
+        "modules_tabs": "Module și file",
+        "modules_tabs_hint": "Ordonați grupurile cu ↑ ↓ și modulele unui grup trăgând ═; prima filă se deschide implicit.",
+        "settings_display": "Afișare",
+        "hide_header": "Ascunde bara de sus",
+        "hide_header_hint": "Bara cu titlul și butonul de meniu de deasupra filelor; pe telefon, butonul de meniu trece lângă file.",
+        "hide_header_off": "Nu",
+        "hide_header_all": "Pentru toți",
+        "hide_header_non_admin": "Pentru non-administratori",
+        "hide_header_non_admin_note": "Deocamdată panoul este deschis doar administratorilor: această opțiune se aplică dacă este deschis altor utilizatori.",
+        "shortcuts": "Scurtături",
+        "shortcuts_hint": "Pictograme rotunde lângă butoanele de repornire din fila Sistem; fiecare apare doar dacă pagina sa este disponibilă.",
+        "buttons": "Butoane",
+        "buttons_hint": "Reîncarcă configurația, Repornește și Repornește gazda în fila Sistem; fiecare dezactivat este ascuns.",
+        "enabled": "Activate",
+        "disabled": "Dezactivate",
+        "tab_default": "implicită",
+        "drag": "Mută",
+        "st_hint": "Starea instanței dintr-o privire",
+        "stopped_allowed": "Oprit (permis)",
+        "tab_system": "Resurse",
+        "tab_watchdog": "Santinelă",
+        "tab_marketplace": "Actualizări",
+        "tab_orphans": "Curățenie",
+        "tab_automations": "Automatizări",
+        "tab_batteries": "Baterii",
+        "tab_git_sync": "Versionare",
+        "group_reliability": "Fiabilitate",
+        "group_maintenance": "Întreținere",
+        "group_devices": "Dispozitive",
+        "move_up": "Mută în sus",
+        "move_down": "Mută în jos",
+        "upd_backup": "Copie de rezervă înainte de instalare",
+        "upd_available": "Disponibile: {n}",
+        "upd_uptodate": "La zi: Home Assistant {system}, add-on-uri {addons}, dispozitive și servicii {devices}",
+        "upd_restart_core": "Repornește Home Assistant",
+        "upd_restart_supervisor": "Repornește Supervisorul",
+        "upd_restart_os": "Repornește gazda",
+        "upd_confirm": "Instalați {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Instalați cele {n} actualizări una după alta?",
+        "upd_all_restart": "Home Assistant repornește la final.",
+        "upd_all_os_later": "Home Assistant OS rămâne pentru după: instalați-l când Home Assistant revine.",
+        "tab_backups": "Copii de rezervă",
+        "bk_ago": "Ultima copie {when}",
+        "bk_none": "Nicio copie încă",
+        "bk_size": "Dimensiunea ultimei",
+        "bk_locations": "Locații",
+        "bk_locations_ok": "{ok} / {total} la zi",
+        "bk_days": "Ultimele 30 de zile",
+        "bk_list": "Copii de rezervă",
+        "bk_auto": "Automată",
+        "bk_manual": "Manuală",
+        "bk_now": "Fă o copie acum",
+        "bk_settings": "Setări copii",
+        "bk_old": "Ultima copie reușită este mai veche de {n} zile.",
+        "bk_failed_location": "Eșuată",
+        "bk_ok_location": "La zi",
+        "bk_kept": "{n} păstrate",
+        "bk_read_failed": "Copiile nu au putut fi citite: {error}",
+        "upd_heading": "Home Assistant, add-on-uri și dispozitive",
+        "upd_device": "Dispozitiv",
+        "mk_update_marketplace": "Actualizează Marketplace",
+        "upd_available_detail": "Disponibile: {n} ({system} în afara Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "La zi: {n}",
+        "tab_silent": "Dispozitive tăcute",
+        "sl_silent": "Tăcute",
+        "sl_weak": "Semnal slab",
+        "sl_tracked": "Dispozitive urmărite",
+        "sl_ignored": "Ignorate",
+        "sl_n_silent": "{n} tăcute",
+        "sl_n_weak": "{n} cu semnal slab",
+        "sl_all_heard": "Toate auzite",
+        "sl_followed": "{n} dispozitive urmărite",
+        "sl_all": "Toate",
+        "sl_none": "Toate dispozitivele urmărite au dat semn de viață recent, cu semnal bun.",
+        "sl_heard": "auzit {when}",
+        "sl_unavailable_since": "indisponibil din {when}",
+        "sl_battery": "baterie {n} %",
+        "sl_battery_unknown": "baterie",
+        "sl_mains": "rețea",
+        "sl_ignore": "Ignoră",
+        "sl_hint": "Tăcut: nimic primit de peste {battery} h pe baterie, {mains} h la rețea. Semnal slab: LQI sub 50, RSSI sub −80 dBm.",
+        "sl_ignored_done": "Ignorat: {name}",
+        "sl_view_list": "Listă",
+        "sl_view_zigbee": "Rețea Zigbee",
+        "sl_view_zwave": "Rețea Z-Wave",
+        "sl_view_matter": "Rețea Matter",
+        "sl_net_reload": "Recitește",
+        "sl_net_loading": "Se citește rețeaua…",
+        "sl_net_scanning": "Zigbee2MQTT își scanează rețeaua, poate dura un minut sau două…",
+        "sl_net_failed": "Rețeaua nu a putut fi citită: {error}",
+        "sl_net_timeout": "Zigbee2MQTT nu a răspuns pe {topic}.",
+        "sl_net_heard": "{n} auzite",
+        "sl_net_only": "Doar cele mute",
+        "sl_net_matter_hint": "Matter nu oferă tabel de vecini: fiecare dispozitiv apare sub rețeaua sa (Thread, Wi-Fi, Ethernet), întâi routerele, dispozitivele unei punți sub ea.",
+        "sl_net_zwave_hint": "Z-Wave oferă pentru fiecare dispozitiv ultima rută funcțională: legătura sa indică ultimul repetor de pe acea rută, legăturile punctate urmează rutele dintre repetoare; semnalul este RSSI (dBm).",
+        "sl_role_hub": "Rețea",
+        "sl_role_coordinator": "Coordonator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Punte",
+        "sl_role_end": "Dispozitiv final",
+        "sl_net_legend": "Fiecare legătură indică părintele: verde puternică, chihlimbar medie, roșu slabă, mai groasă când e mai puternică; întrerupt: dispozitiv final; punctat: plasa dintre routere",
+        "sl_net_map": "Harta rețelei",
+        "sl_net_empty": "Niciun dispozitiv găsit în această rețea.",
+        "sl_net_via": "prin {name}",
+        "sl_net_wifi": "Matter prin Wi-Fi",
+        "sl_net_ethernet": "Matter prin Ethernet",
+        "sl_net_other": "Alte dispozitive Matter",
+        "sl_net_tree": "Listă pe routere",
+        "sl_net_fit": "Afișează tot",
+        "sl_net_labels": "Nume",
+        "sl_net_search": "Caută",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Rol",
+        "sl_net_status": "Stare",
+        "sl_net_parent": "Părinte",
+        "sl_net_model": "Model",
+        "sl_net_area": "Zonă",
+        "tab_logs": "Jurnale",
+        "lg_n_errors": "{n} erori",
+        "lg_n_warnings": "{n} avertismente",
+        "lg_frequent": "Frecventă",
+        "lg_no_errors": "Nicio eroare",
+        "lg_no_frequent": "Nicio eroare frecventă",
+        "lg_n_occasional": "{n} erori ocazionale",
+        "lg_errors": "Erori",
+        "lg_warnings": "Avertismente",
+        "lg_integrations": "Integrări",
+        "lg_ignored": "Ignorate",
+        "lg_level": "Nivel",
+        "lg_period": "Perioadă",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "De la pornire",
+        "lg_clear": "Golește jurnalul",
+        "lg_clear_confirm": "Goliți jurnalul Home Assistant? Mesajele păstrate de la pornire sunt șterse.",
+        "lg_full": "Jurnal complet",
+        "lg_reload": "Reîncarcă",
+        "lg_traceback": "Traceback",
+        "lg_none": "Niciun avertisment sau eroare în această perioadă.",
+        "lg_no_entry": "Nicio intrare a acestei integrări de reîncărcat.",
+        "tab_database": "Bază de date",
+        "db_size": "Mărime",
+        "db_limit": "Avertizează peste {n} GiB",
+        "db_no_size": "Mărime necunoscută pentru acest motor",
+        "db_days": "{n} zile",
+        "db_retention": "Păstrare",
+        "db_no_auto_purge": "Păstrare, fără curățare automată",
+        "db_states_day": "Stări în 24 h",
+        "db_engine": "Motor",
+        "db_repack": "Curăță și compactează",
+        "db_repack_confirm": "Ștergeți istoricul mai vechi de {n} zile și compactați baza? Baza este ocupată între timp.",
+        "db_over": "Peste {n} GiB",
+        "db_recount": "Numără din nou",
+        "db_excluded": "Exclusă",
+        "db_purge": "Șterge istoricul lor",
+        "db_purge_confirm": "Ștergeți tot istoricul celor {n} entități alese? Nu se poate anula.",
+        "db_exclude": "Pentru a nu le mai înregistra, adăugați în configuration.yaml:",
+        "db_copy": "Copiază",
+        "db_copied": "Copiat",
+        "db_adv_title": "Configurație recomandată",
+        "db_adv_sub": "−{pct} % din stări pe zi · {n} entități → {lines} linii",
+        "db_adv_pick": "Bifați integrările de scos din recorder.",
+        "db_adv_none": "Nimic de recomandat: nicio integrare nu scrie multe stări pe care nu le citește nimeni.",
+        "db_adv_whole": "Domeniu întreg",
+        "db_adv_entities": "{n} entități",
+        "db_adv_lines": "{g} metacaractere + {e} entități",
+        "db_adv_day": "{n} stări pe zi",
+        "db_adv_noisy": "Doar afișare",
+        "db_adv_stats": "Mai ales statistici",
+        "db_adv_kept": "+{n} păstrate",
+        "db_adv_kept_title": "Scoateți și cele {n} entități păstrate pentru istoric sau statistici",
+        "db_adv_replace": "Înlocuiți secțiunea exclude: din recorder: în configuration.yaml cu:",
+        "db_adv_add": "configuration.yaml nu a putut fi citit: adăugați aceste linii în secțiunea exclude: din recorder:, alături de cele existente:",
+        "db_pick_hint": "Alege dispozitive, sau deschide unul pentru a alege unele dintre entitățile sale, pentru a le curăța istoricul sau a le exclude din înregistrator.",
+        "db_none": "Nicio stare înregistrată în 24 de ore.",
+        "db_top": "Dispozitivele care scriu cel mai mult (24 h)",
+        "db_counted": "numărat {when}",
+        "db_n_states": "{n} stări în 24 h",
+        "db_entities_one": "1 entitate",
+        "db_entities_many": "{n} entități",
+        "db_excluded_some": "{n} excluse",
+        "db_more_one": "încă 1 entitate",
+        "db_more": "încă {n} entități",
+        "db_unfold": "Entitățile sale",
+        "db_no_device": "Fără dispozitiv",
+        "db_growth": "Creștere în {n} zile",
+        "db_growth_title": "Variația dimensiunii, din mediile zilnice păstrate de recorder pentru senzorul de dimensiune (30 de zile trasate)",
+        "db_free": "Eliberat de un repack",
+        "db_free_title": "Spațiu liber în baza de date, recuperat de “Curăță și compactează”",
+        "db_tables": "Tabele",
+        "db_rows": "{n} rânduri",
+        "db_rows_one": "1 rând",
+        "tab_security": "Securitate",
+        "sc_refused": "Autentificări refuzate",
+        "sc_refused_day": "Autentificări refuzate · 24 h",
+        "sc_admins_no_mfa": "Admini fără 2FA",
+        "sc_n_of": "{n} din {total}",
+        "sc_tokens": "Tokenuri de lungă durată",
+        "sc_tokens_unused": "{n} nefolosite",
+        "sc_no_external": "Fără URL extern",
+        "sc_scanned": "analizat {when}",
+        "sc_scan": "Analizează acum",
+        "sc_internet": "Internet",
+        "sc_local": "Rețea locală",
+        "sc_attempts": "×{n}",
+        "sc_last": "ultima {when}",
+        "sc_banned": "Blocat",
+        "sc_ignore": "Ignoră",
+        "sc_unignore": "Nu mai ignora",
+        "sc_ignored": "Ignorat",
+        "sc_days7": "7 zile",
+        "sc_none_refused": "Nicio autentificare refuzată în 7 zile.",
+        "sc_ban_on": "Blocare automată activă: un IP este blocat după {n} eșecuri (http: login_attempts_threshold).",
+        "sc_ban_off": "Blocare automată dezactivată (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP blocate în ip_bans.yaml.",
+        "sc_bans_untracked": "Blocările IP nu sunt urmărite.",
+        "sc_accounts": "Conturi",
+        "sc_owner": "Proprietar",
+        "sc_admin": "Administrator",
+        "sc_user": "Utilizator",
+        "sc_local_only": "doar autentificare locală",
+        "sc_active_when": "activ {when}",
+        "sc_never_active": "niciodată activ",
+        "sc_sessions": "sesiuni: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Fără 2FA",
+        "sc_local_pill": "Local",
+        "sc_disabled": "Dezactivat",
+        "sc_created": "creat {when}",
+        "sc_used": "folosit {when}",
+        "sc_used_from": "folosit {when} de la {ip}",
+        "sc_never_used": "niciodată folosit",
+        "sc_unused": "Nefolosit",
+        "sc_revoke": "Revocă",
+        "sc_revoke_confirm": "Revocați tokenul „{name}”? Ce îl folosește nu se mai poate conecta.",
+        "sc_tokens_note": "Sunt listate doar tokenurile de lungă durată; sesiunile aplicațiilor și browserelor sunt numărate pe cont.",
+        "sc_exposure": "Expunere",
+        "sc_https_ok": "URL extern prin HTTPS",
+        "sc_https_no": "URL extern fără HTTPS",
+        "sc_proxy": "Proxy-uri de încredere",
+        "sc_no_proxy": "Niciun proxy de încredere",
+        "sc_ip_ban": "Blocare IP",
+        "sc_on_n": "activă · {n} încercări",
+        "sc_off": "dezactivată",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "conectat",
+        "sc_not_connected": "neconectat",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "De verificat",
+        "sc_addons": "Suplimente",
+        "sc_addons_ok": "{total} · {ok} fără observații",
+        "sc_unprotected": "Neprotejat",
+        "sc_full_access": "Acces complet",
+        "sc_host_network": "Rețeaua gazdei",
+        "sc_protection_off": "mod protejat dezactivat",
+        "sc_full_access_s": "acces complet la hardware",
+        "sc_host_network_s": "acces la rețeaua gazdei",
+        "sc_rating": "notă de securitate {n}/8",
+        "sc_config": "Configurație",
+        "sc_in_clear": "Credențial în clar",
+        "sc_line": "linia {n}",
+        "sc_config_note": "Valorile nu sunt afișate niciodată: doar fișierul, linia și cheia. Mutați-le în secrets.yaml.",
+        "sc_config_none": "Niciun credențial în clar în fișierele YAML.",
+        "sc_n_refused": "{n} autentificări refuzate",
+        "sc_n_points": "{n} puncte de verificat",
+        "sc_all_good": "Nimic de semnalat",
+        "sc_n_unprotected": "{n} suplimente neprotejate",
+        "sc_n_no_mfa": "{n} admini fără 2FA",
+        "sc_n_in_clear": "{n} credențiale în clar",
+        "sc_n_unused": "{n} tokenuri nefolosite",
+        "card_admin_only": "System Hub: doar pentru administratori",
+        "card_module": "Modul",
+        "card_module_off": "System Hub: activați modulul {module} pentru a afișa acest card",
+        "card_groups": "Grupuri",
+        "card_hide_ok": "Ascunde ce e în regulă",
+        "card_show_title": "Afișează titlul",
+        "card_show_subtitle": "Afișează subtitlul",
+        "card_illustration": "Ilustrație",
+        "card_illustration_theme": "Tema ilustrației",
+        "card_theme_auto": "Automat (urmează tema)",
+        "card_theme_day": "Zi",
+        "card_theme_night": "Noapte",
+        "card_zoom": "Buton de detalii",
+        "card_zoom_in": "Afișează detaliile",
+        "card_zoom_out": "Înapoi la vizualizarea compactă",
+        "sc_allowed": "Permis",
+        "sc_allow": "Permite",
+        "sc_disallow": "Retrage",
+        "mk_backing_up": "Se face backup pentru Home Assistant…",
+        "mk_installing": "Se instalează {n} / {total}: {name}",
+        "mk_queued": "În așteptare",
+        "sc_outbound": "Conexiuni de ieșire",
+        "sc_ob_hosts": "Gazde contactate · 7 zile",
+        "sc_ob_new_n": "{n} noi",
+        "sc_ob_new": "Nou",
+        "sc_ob_all": "Toate",
+        "sc_ob_custom_only": "Doar personalizate",
+        "sc_ob_all_known": "Marchează toate ca cunoscute",
+        "sc_ob_known": "Cunoscut",
+        "sc_ob_fold": "Ascunde gazdele pentru {name}",
+        "sc_ob_unfold": "Arată gazdele pentru {name}",
+        "sc_ob_group_sub": "{hosts} gazde · {n} conexiuni · ultima {when}",
+        "sc_ob_custom": "Personalizată",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "{n} conexiuni",
+        "sc_ob_first": "primul contact {when}",
+        "sc_ob_learning": "Învățare până la {when}: gazdele văzute până atunci sunt considerate cunoscute.",
+        "sc_ob_note": "Conexiuni deschise de Home Assistant Core, atribuite integrării care le cere; păstrate 7 zile (suplimentele și Supervisorul nu sunt văzute). Costul urmăririi până acum: {ms} ms pentru {n} conexiuni.",
+        "sc_ob_summary": "{integrations} integrări · {hosts} gazde",
+        "sc_ob_off": "Neurmărite. Activează în Setări → Securitate; dezactivat, nimic nu este interceptat și nimic nu se consumă.",
+        "sc_ob_none": "Nicio conexiune văzută încă.",
+        "sc_n_outbound_new": "{n} gazde de ieșire noi",
+        "sc_ob_unattributed": "Neatribuite",
+        "sc_ob_partial": "Rezolvatorul aiohttp nu a putut fi interceptat: majoritatea conexiunilor HTTP scapă.",
+        "sub_security": "Autentificări",
+        "sub_security_accounts": "Conturi",
+        "sub_security_system": "Suplimente și configurare",
+        "sub_security_outbound": "Ieșire",
+        "purge": "Curățare",
+        "tab_purge": "Curățare",
+        "pg_folders": "Foldere",
+        "pg_to_delete": "Fișiere mai vechi de {n} zile",
+        "pg_reclaim": "Spațiu de eliberat",
+        "pg_last": "Ultima curățare",
+        "pg_last_done": "{n} fișiere șterse, {size} eliberați",
+        "pg_never": "Încă nerulată",
+        "pg_now": "Curăță acum",
+        "pg_confirm": "Ștergeți {n} fișiere ({size}) nemodificate de {days} zile? Acțiunea este ireversibilă.",
+        "pg_errors": "{n} fișiere nu au putut fi șterse la ultima curățare",
+        "pg_files": "{n} fișiere, {size}",
+        "pg_oldest": "cel mai vechi {when}",
+        "pg_n_old": "{n} de șters · {size}",
+        "pg_nothing": "Nimic de șters",
+        "pg_missing": "Folder negăsit: încă nimic de curățat",
+        "pg_missing_short": "Negăsit",
+        "pg_left_out": "Exclus",
+        "pg_refused_root": "Folderul de configurație (sau unul care îl conține) nu este curățat niciodată",
+        "pg_refused_protected": "Folder ascuns sau propriu Home Assistant: nu este curățat niciodată",
+        "pg_refused_outside": "În afara folderului de configurație",
+        "pg_n_left_out": "{n} foldere excluse",
+        "pg_rule": "În fiecare noapte: fișiere mai vechi de {n} zile",
+        "pg_none": "Niciun folder: adăugați unul cu Configurare.",
+        "pk_title": "Alegeți folderele de curățat",
+        "pk_sub": "Doar foldere din /config",
+        "pk_back": "Înapoi",
+        "pk_up": "Folder părinte",
+        "pk_search": "Căutare",
+        "pk_name": "Nume",
+        "pk_content": "Conținut",
+        "pk_modified": "Modificat",
+        "pk_protected": "Protejat",
+        "pk_empty": "Niciun subfolder aici",
+        "pk_old": "{n} mai vechi de {days} z",
+        "pk_use": "Folosește {n} foldere",
+        "pk_open": "Deschide",
+        "pk_many": "{n}+ fișiere",
+        "pg_choose": "Alege folderele",
+        "pg_remove": "Elimină",
+        "pk_this": "Selectează acest folder",
+        "panel_outdated": "System Hub a fost actualizat la {version} cât timp această pagină era deschisă: reîncărcați-o pentru a folosi noul panou.",
+        "panel_reload": "Reîncarcă pagina",
+        "sl_view_bluetooth": "Rețea Bluetooth",
+        "sl_net_bluetooth_hint": "Bluetooth nu are rețea mesh: fiecare dispozitiv este legat de scanerul pe care Home Assistant îl folosește pentru el, liniile punctate merg spre celelalte scanere care îl aud; un proxy ajunge la Home Assistant prin rețea.",
+        "sl_role_adapter": "Adaptor Bluetooth",
+        "sl_role_proxy": "Proxy Bluetooth",
+        "sl_role_device": "Dispozitiv",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Fiecare legătură indică scanerul folosit de Home Assistant: verde peste −70 dBm, chihlimbar până la −80, roșu sub, mai groasă când e mai puternică; punctat: celelalte scanere care aud dispozitivul",
+        "sl_net_scanners": "Scanere: {n}",
+        "sl_net_unknown": "Emițătoare necunoscute: {n}",
+        "sl_net_slots": "Sloturi: {used}/{total}",
+        "sl_net_active": "activ",
+        "sl_net_passive": "pasiv",
+        "sl_net_connected": "conectat",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Scaner",
+        "sl_net_grid": "Cine pe cine aude",
+        "sl_net_grid_last": "Ultimul semnal",
+        "sl_net_grid_hint": "RSSI în dBm: verde peste −70, chihlimbar până la −80, roșu sub; încadrat: scanerul folosit de Home Assistant.",
+        "sc_ack": "Confirmă",
+        "sc_unack": "Anulează confirmarea",
+        "sc_acked": "Confirmat"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Acumulator integrat"
+      }
+    }
+  }
+}

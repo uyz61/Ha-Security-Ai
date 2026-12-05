@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Choose the modules to turn on. Each module is set up in the options. To use only the Lovelace cards, turn every module off: the cards are served by System Hub, so keep it added.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Security",
+          "logs": "Logs",
+          "watchdog": "Sentinel",
+          "marketplace": "Updates",
+          "backups": "Backups",
+          "silent": "Silent devices",
+          "batteries": "Batteries",
+          "git_sync": "Versioning",
+          "orphans": "Cleanup",
+          "automations": "Automations",
+          "purge": "Purge"
+        },
+        "data_description": {
+          "containers": "Monitors Home Assistant Core, the Supervisor and the add-ons: state, version, CPU and memory. Monitoring only: nothing is restarted.",
+          "database": "The recorder's database: its size, its retention, the entities that write the most; purge their history, leave them out, purge and repack. No entities of its own.",
+          "security": "Refused logins (kept 7 days, notified from the Internet), accounts and 2FA, long-lived tokens to revoke, exposure, add-ons and credentials written in clear in the YAML files. No entities of its own.",
+          "logs": "Home Assistant's log grouped by integration: the errors and warnings, how many times each came, its traceback; reload an integration, ignore a message. No entities of its own.",
+          "watchdog": "Reloads the integrations whose entities are all unavailable.",
+          "marketplace": "Checks every repository installed from the Marketplace for updates, on the server. The Marketplace itself reads the catalog every 6 hours and only checks custom repositories every 48 hours.",
+          "backups": "Follows Home Assistant's backups: the last successful one, the next one, each location and the last 30 days. No entities of its own.",
+          "silent": "Follows the devices of ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome and deCONZ: the ones not heard from for a while, and the weak signals. No entities of its own.",
+          "batteries": "Notifies twice a day the devices whose battery has stayed low.",
+          "git_sync": "Home Assistant folder versioned with Git and pushed to a remote (GitHub, Gitea…).",
+          "orphans": "Lists the entities that their integration no longer provides, so that you can remove them in bulk.",
+          "automations": "Shows the failed automations and the unavailable entities reported by the Automation Monitor integration (installed separately). No entities of its own.",
+          "purge": "Deletes every night the files not modified for a number of days in the folders set (mcp_backups by default: the configuration backups of the MCP server). Off until turned on."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Git repository",
+        "description": "Home Assistant folder versioned with Git and pushed to a remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Repository path",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "SSH private key",
+          "author_name": "Author name",
+          "author_email": "Author email"
+        },
+        "data_description": {
+          "repo_path": "Folder containing the .git directory, usually /config.",
+          "remote": "Git remote to push to, usually origin.",
+          "branch": "Target branch on the remote. Leave empty to push the current branch.",
+          "ssh_key": "Private key used for push. Use the generate_ssh_key action to create it, then add the public key as a deploy key with write access.",
+          "author_name": "Optional, overrides the git user.name / user.email of the repository.",
+          "author_email": "Optional, overrides the git user.name / user.email of the repository."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "The Supervisor is not available: Home Assistant OS or a Supervised installation is needed.",
+      "marketplace_not_loaded": "The Marketplace is not loaded or is disabled.",
+      "not_a_repository": "This folder is not a Git work tree.",
+      "unknown_remote": "This remote does not exist in the repository.",
+      "invalid_branch": "Git does not accept this branch name.",
+      "author_required": "Git does not know who signs the commits here: enter the author email (and name).",
+      "backup_not_loaded": "The Backup integration is not loaded."
+    },
+    "abort": {
+      "already_configured": "System Hub is already configured.",
+      "single_instance_allowed": "System Hub is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "System Hub options",
+        "menu_options": {
+          "modules": "Modules",
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Security",
+          "logs": "Logs",
+          "watchdog": "Sentinel",
+          "watchdog_add_power_cycle": "Sentinel: Add a power cycle",
+          "watchdog_remove_power_cycle": "Sentinel: Remove power cycles",
+          "marketplace": "Updates",
+          "backups": "Backups",
+          "silent": "Silent devices",
+          "batteries": "Batteries",
+          "git_sync_repository": "Versioning: Repository settings",
+          "git_sync": "Versioning",
+          "batteries_types": "Batteries: Battery types",
+          "batteries_import": "Batteries: Import from Battery Monitor",
+          "orphans": "Cleanup",
+          "system": "System: thresholds",
+          "automations": "Automations",
+          "git_sync_add_repository": "Versioning: Add a repository",
+          "git_sync_other": "Versioning: Another repository",
+          "git_sync_remove_repository": "Versioning: Remove repositories",
+          "purge": "Purge"
+        }
+      },
+      "modules": {
+        "title": "Modules",
+        "description": "Turn modules on or off. A module turned off stops its checks and its entities are removed; its settings are kept.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Security",
+          "logs": "Logs",
+          "watchdog": "Sentinel",
+          "marketplace": "Updates",
+          "backups": "Backups",
+          "silent": "Silent devices",
+          "batteries": "Batteries",
+          "git_sync": "Versioning",
+          "automations": "Automations",
+          "purge": "Purge"
+        },
+        "data_description": {
+          "containers": "Monitors Home Assistant Core, the Supervisor and the add-ons: state, version, CPU and memory. Monitoring only: nothing is restarted.",
+          "database": "The recorder's database: its size, its retention, the entities that write the most; purge their history, leave them out, purge and repack. No entities of its own.",
+          "security": "Refused logins (kept 7 days, notified from the Internet), accounts and 2FA, long-lived tokens to revoke, exposure, add-ons and credentials written in clear in the YAML files. No entities of its own.",
+          "logs": "Home Assistant's log grouped by integration: the errors and warnings, how many times each came, its traceback; reload an integration, ignore a message. No entities of its own.",
+          "watchdog": "Reloads the integrations whose entities are all unavailable.",
+          "marketplace": "Checks every repository installed from the Marketplace for updates, on the server. The Marketplace itself reads the catalog every 6 hours and only checks custom repositories every 48 hours.",
+          "backups": "Follows Home Assistant's backups: the last successful one, the next one, each location and the last 30 days. No entities of its own.",
+          "silent": "Follows the devices of ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome and deCONZ: the ones not heard from for a while, and the weak signals. No entities of its own.",
+          "batteries": "Notifies twice a day the devices whose battery has stayed low.",
+          "git_sync": "Home Assistant folder versioned with Git and pushed to a remote (GitHub, Gitea…).",
+          "automations": "Shows the failed automations and the unavailable entities reported by the Automation Monitor integration (installed separately). No entities of its own.",
+          "purge": "Deletes every night the files not modified for a number of days in the folders set (mcp_backups by default: the configuration backups of the MCP server). Off until turned on."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Refresh interval",
+          "notify": "Notify",
+          "notify_services": "Notify actions",
+          "stoppable_processes": "Processes that may be stopped"
+        },
+        "data_description": {
+          "scan_interval": "Seconds between two reads of the Supervisor.",
+          "notify": "Notify when a container that should run (an add-on started at boot) stops, and when it is back.",
+          "notify_services": "Also send each notification with these actions (notify.mobile_app_…). A persistent notification is always created.",
+          "stoppable_processes": "System Monitor processes that may be stopped: not counted as a problem on the Status tab, shown in grey."
+        }
+      },
+      "database": {
+        "title": "Database",
+        "data": {
+          "max_size": "Size that makes a warning"
+        },
+        "data_description": {
+          "max_size": "Beyond this size the Status tab shows a warning (SQLite only)."
+        }
+      },
+      "security": {
+        "title": "Security",
+        "data": {
+          "notify": "Notify refused logins from the Internet",
+          "notify_services": "Notify actions",
+          "token_unused_days": "Token unused after",
+          "ignored_ips": "Ignored addresses",
+          "allowed_addons": "Add-ons allowed unprotected",
+          "track_bans": "Track IP bans",
+          "outbound": "Track outbound connections"
+        },
+        "data_description": {
+          "notify": "A persistent notification, once an hour at most per address; local addresses are never notified.",
+          "notify_services": "Also sent to these notify actions.",
+          "token_unused_days": "A long-lived token not used for this many days is flagged.",
+          "ignored_ips": "Their refused logins are flagged as ignored and never notified.",
+          "allowed_addons": "Add-ons that may run with their protection mode off (an SSH terminal, say): still listed, no longer a problem.",
+          "track_bans": "The addresses banned by Home Assistant (ip_bans.yaml): listed in Logins and counted as a problem for 24 h. Off: bans are neither recorded nor shown.",
+          "outbound": "The hosts Home Assistant Core contacts, by integration; a new one is flagged. Off: nothing is hooked, no cost."
+        }
+      },
+      "logs": {
+        "title": "Logs",
+        "data": {
+          "error_threshold": "Errors that make a problem",
+          "ignored_messages": "Ignored messages"
+        },
+        "data_description": {
+          "error_threshold": "Errors of one integration in 24 hours from which the Status tab shows a problem.",
+          "ignored_messages": "Ignored from the Logs tab (logger|start of the message): remove one to see it again."
+        }
+      },
+      "watchdog": {
+        "title": "Sentinel",
+        "data": {
+          "scan_interval": "Check interval",
+          "grace_period": "Grace period",
+          "grace_overrides": "Grace period per integration",
+          "max_reloads": "Reloads in a row",
+          "ignored_integrations": "Ignored integrations",
+          "notify_services": "Notify actions",
+          "ignored_entries": "Ignored entries",
+          "pause_entity": "Pause entity"
+        },
+        "data_description": {
+          "scan_interval": "Minutes between two checks.",
+          "grace_period": "Minutes every entity of an integration must have been unavailable before it is reloaded. Nothing is reloaded during this time after Home Assistant has started.",
+          "grace_overrides": "One line per integration: domain: minutes (zha: 30). It replaces the grace period for that integration and the delays between its reloads; after a start, the global grace period still applies to all.",
+          "max_reloads": "Reloads of an integration that stays unavailable before giving up on it until it recovers. The delay between two reloads doubles each time: grace period, 2 × grace period…",
+          "ignored_integrations": "Integrations never reloaded. Type a domain to add one that isn't set up yet.",
+          "notify_services": "Also send each notification with these actions (notify.mobile_app_…). A persistent notification is always created.",
+          "ignored_entries": "Single integration entries never reloaded, the other entries of their integration still watched (one camera of several, say).",
+          "pause_entity": "While this entity is on (an input_boolean for maintenance, a schedule for the night…), nothing is reloaded; the checks still list the unavailable integrations."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Power cycle a device",
+        "description": "When all the entities of a device stay unavailable, the smart plug that powers it is switched off, then on again. Same limits as the reloads: reloads in a row, doubling delay, pause entity, nothing during the grace period after a start.",
+        "data": {
+          "device_id": "Device",
+          "switch": "Smart plug",
+          "delay": "Unavailable for",
+          "off_time": "Off for"
+        },
+        "data_description": {
+          "device_id": "The device to restart: all its enabled entities must be unavailable.",
+          "switch": "The switch that powers it. Only switched off when it is on: a plug that is off or unavailable is left alone.",
+          "delay": "Minutes all the device's entities must have been unavailable before its plug is switched off. The delay between two power cycles doubles each time.",
+          "off_time": "Seconds the plug stays off before being switched on again."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Remove power cycles",
+        "data": {
+          "power_cycles": "Power cycles"
+        },
+        "data_description": {
+          "power_cycles": "The power cycles to remove."
+        }
+      },
+      "marketplace": {
+        "title": "Updates",
+        "data": {
+          "scan_interval": "Check interval",
+          "backup_before_install": "Back up before installing updates"
+        },
+        "data_description": {
+          "scan_interval": "Hours between two automatic checks. 0 turns the automatic check off: use the button or the action.",
+          "backup_before_install": "Before Update all (or the action without backup), create Home Assistant's automatic backup, with its settings in Settings > System > Backups; if it fails, nothing is installed."
+        }
+      },
+      "backups": {
+        "title": "Backups",
+        "data": {
+          "max_age": "Alert after"
+        },
+        "data_description": {
+          "max_age": "Days without a successful automatic backup before the Status tab warns."
+        }
+      },
+      "silent": {
+        "title": "Silent devices",
+        "data": {
+          "integrations": "Integrations followed",
+          "battery_hours": "Silent after, on a battery",
+          "mains_hours": "Silent after, on mains",
+          "ignored_devices": "Ignored devices"
+        },
+        "data_description": {
+          "integrations": "The devices with an entity from these integrations (mqtt for Zigbee2MQTT).",
+          "battery_hours": "A device with a battery entity that reports nothing for this long.",
+          "mains_hours": "Any other device that reports nothing for this long.",
+          "ignored_devices": "Left out of the tab and the Status tab."
+        }
+      },
+      "batteries": {
+        "title": "Batteries",
+        "data": {
+          "threshold": "Low battery threshold",
+          "duration": "Low for at least",
+          "morning_time": "Morning notification",
+          "evening_time": "Evening notification",
+          "notify_services": "Notify actions",
+          "ignored_entities": "Ignored batteries",
+          "ignored_integrations": "Ignored integrations",
+          "hide_ok": "Hide the batteries that are fine"
+        },
+        "data_description": {
+          "threshold": "A battery is low below this level.",
+          "duration": "Hours a battery must have stayed below the threshold before it is notified (0: at the next notification).",
+          "morning_time": "First of the two daily notifications.",
+          "evening_time": "Second of the two daily notifications.",
+          "notify_services": "Send the notifications with these actions (notify.mobile_app_…). A persistent notification is always created.",
+          "ignored_entities": "Batteries never monitored.",
+          "ignored_integrations": "Integrations whose batteries are never monitored (phones and tablets of the mobile app by default). Type a domain to add one that isn't set up yet.",
+          "hide_ok": "Only the batteries below the threshold or unavailable stay visible"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Repository settings",
+        "data": {
+          "repo_path": "Repository path",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "SSH private key",
+          "author_name": "Author name",
+          "author_email": "Author email"
+        },
+        "data_description": {
+          "repo_path": "Folder containing the .git directory, usually /config.",
+          "remote": "Git remote to push to, usually origin.",
+          "branch": "Target branch on the remote. Leave empty to push the current branch.",
+          "ssh_key": "Private key used for push. Use the generate_ssh_key action to create it, then add the public key as a deploy key with write access.",
+          "author_name": "Optional, overrides the git user.name / user.email of the repository.",
+          "author_email": "Optional, overrides the git user.name / user.email of the repository."
+        }
+      },
+      "git_sync": {
+        "title": "Versioning",
+        "description": "Commit message, schedules, notifications and dashboard export.",
+        "data": {
+          "ai_task_entity": "AI task entity",
+          "commit_language": "Commit message language",
+          "commit_interval": "Automatic commit interval",
+          "status_interval": "Status refresh interval",
+          "fetch_interval": "Remote check interval",
+          "pull_before_push": "Pull before push",
+          "allow_sensitive": "Allow tracked sensitive files",
+          "notify_service": "Notification action",
+          "notify_image": "Notification image URL",
+          "export_enabled": "Daily dashboard export",
+          "export_time": "Export time",
+          "export_dir": "Export folder",
+          "export_format": "Export format",
+          "export_before_commit": "Export dashboards before each commit",
+          "commit_before_update": "Commit before updates"
+        },
+        "data_description": {
+          "ai_task_entity": "Generates a Conventional Commits message from the diff. Without it, a generic message is used.",
+          "commit_interval": "Commit and push every N minutes when there are changes. 0 disables it.",
+          "fetch_interval": "Fetch the remote every N minutes to see the commits pushed from elsewhere (behind, diverged). 0 disables it; a fetch still runs before each push.",
+          "pull_before_push": "When the remote has new commits, rebase on them (git pull --rebase --autostash) before pushing. On a conflict the rebase is aborted, nothing is pushed and a repair explains what to do.",
+          "allow_sensitive": "Commit the changes of sensitive files already tracked by Git (secrets.yaml, .storage, keys, database, logs). New sensitive files are always refused.",
+          "notify_service": "For example notify.mobile_app_phone. Leave empty to disable.",
+          "notify_image": "Absolute HTTPS URL (required by iOS).",
+          "export_format": "JSON copies the .storage files as is; YAML keeps only the dashboard configuration, easier to read in diffs.",
+          "export_dir": "Inside the configuration folder (a relative path starts there) or a folder of allowlist_external_dirs.",
+          "commit_before_update": "When an update is installed (Home Assistant, an add-on, an integration), commit and push the configuration first, so there is a commit to go back to. One commit for updates installed together."
+        }
+      },
+      "batteries_types": {
+        "title": "Battery types",
+        "description": "Types set here come before those of Battery Notes. Untick a type to remove it, or set one more below.",
+        "data": {
+          "set": "Types set",
+          "battery": "Battery",
+          "type": "Type",
+          "quantity": "Number of batteries",
+          "whole_model": "For every device of its model"
+        },
+        "data_description": {
+          "set": "Untick a type to remove it.",
+          "type": "Pick it or type it (CR2450, 2× AA…).",
+          "whole_model": "The same type for all the devices of this battery's model."
+        }
+      },
+      "batteries_import": {
+        "title": "Import from Battery Monitor",
+        "description": "Found in Battery Monitor: {settings} settings, {types} battery types set in its cards and {stock} types of spare batteries. Submit to bring them into System Hub: its settings replace those of the Batteries module, and the battery types already set here are kept."
+      },
+      "orphans": {
+        "title": "Cleanup",
+        "data": {
+          "scan_interval": "Scan interval",
+          "grace_period": "Grace period after startup",
+          "stale_hours": "Stale after",
+          "include_unknown": "Include unknown entities",
+          "ignored_integrations": "Ignored integrations",
+          "ignored_entities": "Ignored entities"
+        },
+        "data_description": {
+          "scan_interval": "Minutes between two scans. The entity registry is also scanned a few seconds after it changes.",
+          "grace_period": "Minutes after Home Assistant has started before the first scan, while the integrations set up their entities.",
+          "stale_hours": "Hours an entity still provided by its integration must have been unavailable (or unknown) to be listed. 0 lists only the entities no longer provided.",
+          "include_unknown": "Also list the entities unknown for that long. Buttons, scenes and events, unknown by design, are never listed.",
+          "ignored_integrations": "Integrations whose entities are never listed. Type a domain to add one that isn't listed.",
+          "ignored_entities": "Entities (entity IDs) and devices (device IDs) never listed. The card adds them here with its Ignore button."
+        }
+      },
+      "system": {
+        "title": "System: thresholds",
+        "description": "The System tab turns a value orange from the first threshold and red from the second.",
+        "data": {
+          "cpu_warning": "CPU: orange from",
+          "cpu_critical": "CPU: red from",
+          "ram_warning": "RAM: orange from",
+          "ram_critical": "RAM: red from",
+          "disk_warning": "Disk: orange from",
+          "disk_critical": "Disk: red from",
+          "temperature_warning": "Temperature: orange from",
+          "temperature_critical": "Temperature: red from",
+          "swap_warning": "Swap: orange from",
+          "swap_critical": "Swap: red from"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automations",
+        "data": {
+          "exclude_devices": "Ignored devices",
+          "exclude_entities": "Ignored entities"
+        },
+        "data_description": {
+          "exclude_devices": "Their unavailable linked entities and the failed automations attached to them are left out of the lists, counters and status.",
+          "exclude_entities": "Entity ids, or patterns with * and ?: matching automations and entities are left out of the lists, counters and status"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Add a repository",
+        "data": {
+          "repo_path": "Repository path",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "SSH private key",
+          "author_name": "Author name",
+          "author_email": "Author email"
+        },
+        "data_description": {
+          "repo_path": "Folder containing the .git directory, usually /config.",
+          "remote": "Git remote to push to, usually origin.",
+          "branch": "Target branch on the remote. Leave empty to push the current branch.",
+          "ssh_key": "Private key used for push. Use the generate_ssh_key action to create it, then add the public key as a deploy key with write access.",
+          "author_name": "Optional, overrides the git user.name / user.email of the repository.",
+          "author_email": "Optional, overrides the git user.name / user.email of the repository."
+        }
+      },
+      "git_sync_other": {
+        "title": "Another repository",
+        "data": {
+          "repo_id": "Repository"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Repository settings",
+        "description": "Repository {repository}",
+        "data": {
+          "repo_path": "Repository path",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "SSH private key",
+          "author_name": "Author name",
+          "author_email": "Author email"
+        },
+        "data_description": {
+          "repo_path": "Folder containing the .git directory, usually /config.",
+          "remote": "Git remote to push to, usually origin.",
+          "branch": "Target branch on the remote. Leave empty to push the current branch.",
+          "ssh_key": "Private key used for push. Use the generate_ssh_key action to create it, then add the public key as a deploy key with write access.",
+          "author_name": "Optional, overrides the git user.name / user.email of the repository.",
+          "author_email": "Optional, overrides the git user.name / user.email of the repository."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versioning",
+        "description": "Repository {repository}",
+        "data": {
+          "ai_task_entity": "AI task entity",
+          "commit_language": "Commit message language",
+          "commit_interval": "Automatic commit interval",
+          "status_interval": "Status refresh interval",
+          "fetch_interval": "Remote check interval",
+          "pull_before_push": "Pull before push",
+          "allow_sensitive": "Allow tracked sensitive files",
+          "notify_service": "Notification action",
+          "notify_image": "Notification image URL",
+          "export_enabled": "Daily dashboard export",
+          "export_time": "Export time",
+          "export_dir": "Export folder",
+          "export_format": "Export format",
+          "export_before_commit": "Export dashboards before each commit",
+          "commit_before_update": "Commit before updates"
+        },
+        "data_description": {
+          "ai_task_entity": "Generates a Conventional Commits message from the diff. Without it, a generic message is used.",
+          "commit_interval": "Commit and push every N minutes when there are changes. 0 disables it.",
+          "fetch_interval": "Fetch the remote every N minutes to see the commits pushed from elsewhere (behind, diverged). 0 disables it; a fetch still runs before each push.",
+          "pull_before_push": "When the remote has new commits, rebase on them (git pull --rebase --autostash) before pushing. On a conflict the rebase is aborted, nothing is pushed and a repair explains what to do.",
+          "allow_sensitive": "Commit the changes of sensitive files already tracked by Git (secrets.yaml, .storage, keys, database, logs). New sensitive files are always refused.",
+          "notify_service": "For example notify.mobile_app_phone. Leave empty to disable.",
+          "notify_image": "Absolute HTTPS URL (required by iOS).",
+          "export_format": "JSON copies the .storage files as is; YAML keeps only the dashboard configuration, easier to read in diffs.",
+          "export_dir": "Inside the configuration folder (a relative path starts there) or a folder of allowlist_external_dirs.",
+          "commit_before_update": "When an update is installed (Home Assistant, an add-on, an integration), commit and push the configuration first, so there is a commit to go back to. One commit for updates installed together."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Remove repositories",
+        "description": "Their entities, device, repairs and saved state are removed; the repositories themselves are left as they are.",
+        "data": {
+          "git_sync_repositories": "Repositories to remove"
+        }
+      },
+      "purge": {
+        "title": "Purge",
+        "description": "Folders inside the configuration folder only. The sub-folders left empty are removed, never the folder set.",
+        "data": {
+          "directories": "Folders",
+          "max_age": "Delete files older than"
+        },
+        "data_description": {
+          "directories": "Each folder purged, relative to the configuration folder, e.g. mcp_backups. Empty the list to purge nothing.",
+          "max_age": "Days without a change after which a file is deleted, every night and with Purge now."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Each line must be domain: minutes, from 1 to 1440 (zha: 30).",
+      "device_already_cycled": "This device already has a power cycle: remove it first.",
+      "switch_on_device": "The plug can't be an entity of the device itself: it would be unavailable with it.",
+      "device_without_entities": "This device has no entity to watch besides the plug.",
+      "marketplace_not_loaded": "The Marketplace is not loaded or is disabled.",
+      "supervisor_not_available": "The Supervisor is not available: Home Assistant OS or a Supervised installation is needed.",
+      "not_a_repository": "This folder is not a Git work tree.",
+      "unknown_remote": "This remote does not exist in the repository.",
+      "invalid_branch": "Git does not accept this branch name.",
+      "author_required": "Git does not know who signs the commits here: enter the author email (and name).",
+      "unknown_notify_service": "This notification action does not exist.",
+      "export_dir_not_allowed": "The folder must be inside the configuration folder or a folder of allowlist_external_dirs, outside hidden folders such as .storage.",
+      "battery_required": "Choose the battery.",
+      "type_required": "Pick or type the type.",
+      "no_model": "This battery's device has no model: set the type for the battery itself.",
+      "critical_below_warning": "The red threshold must be above the orange one.",
+      "repository_exists": "This repository is already set up.",
+      "backup_not_loaded": "The Backup integration is not loaded.",
+      "purge_refused": "These folders can't be purged: {refused}. Only folders inside the configuration folder are accepted, except the hidden ones (.storage…) and Home Assistant's own (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Nothing to import from Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Sentinel"
+    },
+    "marketplace": {
+      "name": "System Hub Updates"
+    },
+    "batteries": {
+      "name": "System Hub Batteries"
+    },
+    "git_sync": {
+      "name": "System Hub Versioning"
+    },
+    "orphans": {
+      "name": "System Hub Cleanup"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versioning ({repository})"
+    },
+    "database": {
+      "name": "System Hub Database"
+    },
+    "purge": {
+      "name": "System Hub Purge"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Check now"
+      },
+      "marketplace_check_updates": {
+        "name": "Check for updates"
+      },
+      "batteries_notify_now": {
+        "name": "Notify now"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit and push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Export dashboards"
+      },
+      "orphans_scan": {
+        "name": "Scan now"
+      },
+      "purge_now": {
+        "name": "Purge now"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Running containers",
+        "state_attributes": {
+          "total": {
+            "name": "Total"
+          },
+          "error": {
+            "name": "Error"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Stopped containers",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Last update"
+      },
+      "watchdog_unavailable": {
+        "name": "Unavailable integrations",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrations"
+          },
+          "ignored": {
+            "name": "Ignored"
+          },
+          "max_reloads": {
+            "name": "Max reloads"
+          },
+          "paused": {
+            "name": "Paused"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Last reload",
+        "state_attributes": {
+          "domain": {
+            "name": "Domain"
+          },
+          "title": {
+            "name": "Title"
+          },
+          "entry_id": {
+            "name": "Entry ID"
+          },
+          "success": {
+            "name": "Success"
+          },
+          "reloads": {
+            "name": "Reloads"
+          },
+          "history": {
+            "name": "History"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Last check"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Reloads in 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Failed"
+          },
+          "integrations": {
+            "name": "Integrations"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "running": "Checking",
+          "error": "Error"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Checked"
+          },
+          "total": {
+            "name": "Repositories"
+          },
+          "updates": {
+            "name": "Updates available"
+          },
+          "failed": {
+            "name": "Failed"
+          },
+          "error": {
+            "name": "Error"
+          },
+          "checking": {
+            "name": "Being checked"
+          },
+          "installing": {
+            "name": "Being installed"
+          },
+          "install_total": {
+            "name": "Updates to install"
+          },
+          "backing_up": {
+            "name": "Backing up"
+          },
+          "install_failed": {
+            "name": "Could not be installed"
+          },
+          "github_connected": {
+            "name": "GitHub connected"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Last check",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Check interval"
+          },
+          "next_check": {
+            "name": "Next check"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Low batteries",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Unavailable"
+          },
+          "due": {
+            "name": "Due"
+          },
+          "threshold": {
+            "name": "Threshold"
+          },
+          "duration": {
+            "name": "Duration"
+          },
+          "batteries": {
+            "name": "Batteries"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Last notification",
+        "state_attributes": {
+          "notified": {
+            "name": "Batteries notified"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Next replacement",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entity"
+          },
+          "name": {
+            "name": "Battery"
+          },
+          "level": {
+            "name": "Level"
+          },
+          "days_left": {
+            "name": "Days left"
+          },
+          "forecast_at": {
+            "name": "Forecast measured"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Spare batteries",
+        "state_attributes": {
+          "stock": {
+            "name": "In stock"
+          },
+          "needed": {
+            "name": "Needed"
+          },
+          "short": {
+            "name": "Missing"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Status",
+        "state": {
+          "clean": "Up to date",
+          "dirty": "Changes pending",
+          "ahead": "Push pending",
+          "error": "Error",
+          "behind": "Behind remote",
+          "diverged": "Diverged"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Branch"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "Remote URL"
+          },
+          "ahead": {
+            "name": "Commits ahead"
+          },
+          "behind": {
+            "name": "Commits behind"
+          },
+          "changed_count": {
+            "name": "Changed files"
+          },
+          "changed_files": {
+            "name": "Changed file list"
+          },
+          "last_error": {
+            "name": "Last error"
+          },
+          "ai_task": {
+            "name": "AI task"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Changed files"
+      },
+      "git_sync_last_commit": {
+        "name": "Last commit",
+        "state_attributes": {
+          "message": {
+            "name": "Message"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Short commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Last push",
+        "state_attributes": {
+          "message": {
+            "name": "Message"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Last dashboard export",
+        "state_attributes": {
+          "files": {
+            "name": "Exported files"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Branch",
+        "state_attributes": {
+          "remote_url": {
+            "name": "Remote URL"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Orphaned entities",
+        "state_attributes": {
+          "entities": {
+            "name": "Entities"
+          },
+          "counts": {
+            "name": "Counts"
+          },
+          "removed": {
+            "name": "Removed"
+          },
+          "stale_hours": {
+            "name": "Stale after"
+          },
+          "include_unknown": {
+            "name": "Include unknown"
+          },
+          "ignored_integrations": {
+            "name": "Ignored integrations"
+          },
+          "ignored_entities": {
+            "name": "Ignored entities"
+          },
+          "devices": {
+            "name": "Devices"
+          },
+          "truncated": {
+            "name": "Left out of the list"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Last scan"
+      },
+      "database_size": {
+        "name": "Database size",
+        "state_attributes": {
+          "engine": {
+            "name": "Engine"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Last purge"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Refresh containers",
+      "description": "Reads Home Assistant Core, the Supervisor and the add-ons from the Supervisor now."
+    },
+    "watchdog_check": {
+      "name": "Check integrations",
+      "description": "Looks for the integrations whose entities are all unavailable and reloads those past the grace period."
+    },
+    "watchdog_reset": {
+      "name": "Reset an integration",
+      "description": "Forgets the reloads done on an integration (given up on or not) and reloads it now.",
+      "fields": {
+        "entry_id": {
+          "name": "Integration entry",
+          "description": "The integration entry to reset and reload."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Check for updates",
+      "description": "Checks every repository installed from the Marketplace for updates. Runs in the background unless wait is set.",
+      "fields": {
+        "wait": {
+          "name": "Wait",
+          "description": "Wait until every repository has been checked before the action ends; the action then fails if the check failed or a repository could not be checked."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Check a repository for updates",
+      "description": "Checks the repositories behind these Marketplace update entities for updates, and waits for the result.",
+      "fields": {
+        "entity_id": {
+          "name": "Update entities",
+          "description": "Marketplace update entities of the repositories to check."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Install updates",
+      "description": "Installs the updates of the Marketplace repositories, one after the other, in the background unless wait is set. Administrators only.",
+      "fields": {
+        "entity_id": {
+          "name": "Update entities",
+          "description": "Marketplace update entities to update; leave empty for every repository with an update."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "Wait until every update has been installed before the action ends; the action then fails if an update could not be installed."
+        },
+        "backup": {
+          "name": "Back up first",
+          "description": "Create Home Assistant's automatic backup before installing; nothing is installed if it fails. Leave empty to follow the integration option."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Notify low batteries",
+      "description": "Sends the notification now, with every battery below the threshold or unavailable whatever the duration, or a message saying none needs attention."
+    },
+    "batteries_export": {
+      "name": "Export batteries to CSV",
+      "description": "Writes every monitored battery (level, room, low, unavailable, due, since when, drain per day, days left, replacement date) to a CSV file.",
+      "fields": {
+        "path": {
+          "name": "File",
+          "description": "Path of the CSV file; system_hub_batteries.csv in the configuration folder when empty."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Set spare batteries",
+      "description": "Sets how many spare batteries of a type you have; each replacement detected for that type takes its batteries out of the count.",
+      "fields": {
+        "battery_type": {
+          "name": "Battery type",
+          "description": "As Battery Notes names it, without the quantity: AA, CR2032…"
+        },
+        "count": {
+          "name": "Count",
+          "description": "Spare batteries of that type. Leave empty to stop counting it."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit and push",
+      "description": "Stages every change, commits with an AI-generated (or given) message and pushes to the remote.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Commit message. Generated by the AI task when empty."
+        },
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Export dashboards",
+      "description": "Copies the Lovelace dashboards from .storage to the export folder.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Generate SSH key",
+      "description": "Creates the SSH key pair if missing and returns the public key to add as a deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Generate commit message",
+      "description": "Writes a commit message for the current changes with the AI task, without committing. Returns null when nothing changed.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Get changes",
+      "description": "Returns the changes a commit would include, file by file, as the card's diff viewer shows them.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Fetches the remote and brings in its new commits: a fast-forward, or the local commits rebased on top of them (only on a clean work tree). A conflict aborts the rebase.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Path (or id) of the repository. Left out: commit and push, pull and the export run on every repository, the other actions on the first one."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Scan for orphaned entities",
+      "description": "Scans the entity registry for the entities their integration no longer provides."
+    },
+    "orphans_remove": {
+      "name": "Remove orphaned entities",
+      "description": "Removes entities listed by the last scan from the entity registry.",
+      "fields": {
+        "entities": {
+          "name": "Entities",
+          "description": "Entity IDs to remove. Each one must be in the list of orphaned entities."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignore entities",
+      "description": "Adds entities or devices to the ignored ones: they are no longer listed.",
+      "fields": {
+        "entities": {
+          "name": "Entities",
+          "description": "Entity IDs to ignore."
+        },
+        "devices": {
+          "name": "Devices",
+          "description": "Device IDs to ignore (orphan devices)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Remove orphan devices",
+      "description": "Removes devices whose integration entries were all removed, with their entities. Only the devices of the last scan's list.",
+      "fields": {
+        "devices": {
+          "name": "Devices",
+          "description": "Device IDs from the devices attribute of the orphans sensor. Leave empty for every orphan device of the last scan."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Purge files",
+      "description": "Delete the files older than the age set in the folders of the Purge module. Returns what was deleted.",
+      "fields": {
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only tell what would be deleted, without deleting anything."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Container stopped",
+    "containers_down": "{name} should be running but is {state}.",
+    "containers_back_title": "Container back",
+    "containers_back": "{name} is running again.",
+    "watchdog_reloaded_title": "Integration reloaded",
+    "watchdog_reloaded": "{title} ({domain}) was reloaded: all its entities were unavailable since {since}. Reload {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Integration reload failed",
+    "watchdog_reload_failed": "{title} ({domain}) could not be reloaded: all its entities were unavailable since {since}. Reload {attempt}/{max}, see the logs.",
+    "watchdog_gave_up_title": "Integration still unavailable",
+    "watchdog_gave_up": "{title} ({domain}) is still unavailable after {attempt} reloads. It won't be reloaded again until one of its entities is available.",
+    "watchdog_power_cycled_title": "Device power cycled",
+    "watchdog_power_cycled": "{title} was restarted with {switch}: all its entities were unavailable since {since}. Power cycle {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Device power cycle failed",
+    "watchdog_power_cycle_failed": "{title} could not be restarted with {switch}: all its entities were unavailable since {since}. Power cycle {attempt}/{max}, see the logs.",
+    "watchdog_power_cycle_gave_up_title": "Device still unavailable",
+    "watchdog_power_cycle_gave_up": "{title} is still unavailable after {attempt} power cycles. {switch} won't be switched off again until one of its entities is available.",
+    "security_refused_title": "Login refused from the Internet",
+    "security_refused": "Home Assistant refused a login from {ip} (request: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub is not loaded."
+    },
+    "module_disabled": {
+      "message": "The {module} module is turned off in the System Hub options."
+    },
+    "watchdog_unknown_entry": {
+      "message": "No integration entry {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} could not be reloaded, see the logs. Its reloads were reset: System Hub starts over."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "The Marketplace is not loaded."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "This version of the Marketplace is not supported (missing {path}); please open an issue on {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "The Marketplace is disabled ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "The Marketplace is disabled."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} is not a Marketplace update entity."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} is not a repository installed from the Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Could not check {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "The check was cancelled (System Hub was reloaded or removed)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "The full check failed: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Updates are already being installed."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Updates are being installed: check for updates once they are done."
+    },
+    "marketplace_install_failed": {
+      "message": "Could not install {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "The installs were cancelled (System Hub was reloaded or removed)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Not enough GitHub requests left to check every repository ({remaining} left, {needed} needed): the check runs again after the limit resets at {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Could not read the containers from the Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 low battery"
+    },
+    "batteries_title_many": {
+      "message": "{count} low batteries"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: low{type}"
+    },
+    "batteries_none_title": {
+      "message": "No battery to check"
+    },
+    "batteries_none": {
+      "message": "Every battery is above {threshold} % and available."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: unavailable{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 battery to check"
+    },
+    "batteries_check_many": {
+      "message": "{count} batteries to check"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} is outside the allowed folders (configuration folder, or allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} is not a CSV file (.csv): the export only writes CSV files."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} is in a hidden folder (such as .storage): the export does not write there."
+    },
+    "batteries_spares_short": {
+      "message": "Spare batteries to buy: {spares}"
+    },
+    "no_ai_task": {
+      "message": "No AI task entity is set in the Versioning options."
+    },
+    "ai_task_failed": {
+      "message": "The AI task returned no commit message."
+    },
+    "diverged": {
+      "message": "The local branch and {remote} have diverged ({ahead} local commits, {behind} remote commits): nothing was committed or pushed. See Settings → Repairs."
+    },
+    "behind_remote": {
+      "message": "{remote} has {behind} new commits and Pull before push is off: nothing was committed or pushed. See Settings → Repairs."
+    },
+    "rebase_conflict": {
+      "message": "The commit conflicts with the new commits of {upstream}: the rebase was aborted and nothing was pushed. See Settings → Repairs."
+    },
+    "sensitive_files": {
+      "message": "Refused: the changes include sensitive files ({files}), which are neither committed nor sent to the AI task. Add them to .gitignore, or allow the tracked ones in the Versioning options."
+    },
+    "export_dir_not_allowed": {
+      "message": "The export folder {path} is outside the configuration folder and allowlist_external_dirs: choose another one in the Versioning options."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant is still starting: scan again once it is up."
+    },
+    "orphans_no_entities": {
+      "message": "No entity to remove."
+    },
+    "orphans_too_many": {
+      "message": "At most {max} entities at a time."
+    },
+    "orphans_not_orphan": {
+      "message": "Not in the list of orphaned entities: {entities}. Scan again and retry."
+    },
+    "orphans_not_registered": {
+      "message": "Not in the entity registry: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "No device given."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Not orphan devices (scan first): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Not in the device registry: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Unknown repository {repository}. Repositories set up: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} is still unavailable",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) is still unavailable after {attempt} reloads by System Hub, which won't reload it again until one of its entities is available.\n\nCheck the device or service it connects to, and the logs. This issue goes away once the integration has recovered.\n\nSubmit to try again now: System Hub forgets its reloads and reloads the integration."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub is not loaded.",
+          "reload_started": "Reloading **{title}**: its reloads were reset and System Hub starts over. This issue goes away as soon as the reload starts; a failure is in the logs."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versioning cannot push {repo}",
+      "description": "The branch has {ahead} local commits that are not on {upstream}, and {upstream} has {behind} commits that are not here. Versioning does not merge diverged histories by itself, so nothing is pushed.\n\nTo resolve it, open a terminal in {repo} and run:\n\n```\ngit pull --rebase\n```\n\nFix any conflict (edit the files, `git add` them, then `git rebase --continue`), then press **Commit and push** again. This repair goes away with the next successful push."
+    },
+    "behind_remote": {
+      "title": "Versioning cannot push {repo}",
+      "description": "{upstream} has {behind} commits that are not here and **Pull before push** is off in the Versioning options, so nothing is pushed. Turn it on, or run `git pull --rebase` in a terminal in {repo}. This repair goes away with the next successful push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": "The .gitignore of {repo} does not exclude secrets",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Add the missing lines to .gitignore",
+            "description": "Without these lines, Versioning would commit and push the passwords, the tokens and the authentication store of Home Assistant:\n\n{lines}\n\nSubmit to append them to {repo}/.gitignore. A file already tracked stays tracked: remove it from the repository with `git rm -r --cached secrets.yaml .storage` (the files stay on disk)."
+          }
+        },
+        "abort": {
+          "not_loaded": "The Versioning repository is not loaded."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "System Hub cards to change in {path}",
+      "description": "System Hub 2.0 has one card and one mini card, `module:` picking what they show. {count} cards of {path} still use a type that no longer exists, and System Hub does not rewrite a YAML file. Change them as follows (the options stay the same):\n\n{types}\n\nThis repair goes away at the next start once none is left."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (raw copy)",
+        "yaml": "YAML (configuration only)",
+        "both": "JSON and YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "English",
+        "fr": "French",
+        "de": "German",
+        "es": "Spanish",
+        "sr": "Serbian (Cyrillic)",
+        "sr-latn": "Serbian (Latin)",
+        "it": "Italian",
+        "nl": "Dutch",
+        "pt": "Portuguese (Portugal)",
+        "pl": "Polish",
+        "ro": "Romanian",
+        "da": "Danish",
+        "sv": "Swedish",
+        "bg": "Bulgarian",
+        "ru": "Russian",
+        "uk": "Ukrainian",
+        "hu": "Hungarian",
+        "sk": "Slovak",
+        "cs": "Czech",
+        "sl": "Slovenian",
+        "lv": "Latvian",
+        "el": "Greek"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "System",
+        "settings": "Settings",
+        "loading": "Loading…",
+        "not_loaded": "System Hub is not loaded.",
+        "load_failed": "Could not load: {error}",
+        "refresh": "Refresh",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperature",
+        "load": "Load (1, 5, 15 min)",
+        "uptime": "Up since",
+        "disks": "Disks",
+        "download": "Download",
+        "upload": "Upload",
+        "no_system": "No System Monitor sensor: add the System Monitor integration to see the system here.",
+        "running": "Running",
+        "stopped": "Stopped",
+        "down": "Should be running",
+        "update": "Update {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Add-on",
+        "no_containers": "No container read yet.",
+        "all_available": "Every integration is available.",
+        "unavailable_since": "Unavailable since {date}",
+        "gave_up": "Given up",
+        "try_again": "Try again",
+        "history": "Recent reloads",
+        "no_history": "No reload yet.",
+        "paused": "Paused",
+        "updates": "Updates available",
+        "no_updates": "Everything is up to date.",
+        "progress": "{done} of {total} checked",
+        "install_all": "Update all",
+        "ha_reload": "Reload configuration",
+        "ha_restart": "Restart Home Assistant",
+        "ha_reload_title": "Reload the configuration?",
+        "ha_reload_text": "Every YAML configuration Home Assistant can reload (automations, scripts, scenes, templates, groups…) is read again, without a restart.",
+        "ha_restart_title": "Restart Home Assistant?",
+        "ha_restart_text": "Home Assistant stops then starts again: it is unavailable for a moment and its automations do not run meanwhile.",
+        "ha_checking": "Checking the configuration…",
+        "ha_valid": "The configuration is valid.",
+        "ha_invalid": "The configuration is invalid: fix it before restarting.",
+        "ha_restarting": "Home Assistant is restarting…",
+        "ha_reboot": "Reboot the host",
+        "ha_reboot_title": "Reboot the host?",
+        "ha_reboot_text": "The machine running Home Assistant restarts, with Home Assistant and every add-on: everything is unavailable for a few minutes.",
+        "ha_rebooting": "The host is rebooting…",
+        "sc_file_editor": "File editor",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Settings",
+        "sc_integrations": "Integrations",
+        "sc_logs": "Logs",
+        "sc_developer_tools": "Developer tools",
+        "confirm_install": "Install every update now?",
+        "cancel": "Cancel",
+        "last_check": "Last check",
+        "next_check": "Next check",
+        "never": "Never",
+        "low": "Low batteries",
+        "unavailable": "Unavailable",
+        "all_good": "Every battery is above {threshold} %.",
+        "changed": "Changed files",
+        "clean": "Nothing to commit.",
+        "message": "Commit message (optional)",
+        "generate": "Write with AI",
+        "ahead": "{n} to push",
+        "behind": "{n} to pull",
+        "modules": "Modules",
+        "modules_hint": "A module turned off stops its checks and its entities are removed; its settings are kept.",
+        "save": "Save",
+        "saved": "Saved",
+        "configure": "Module settings",
+        "git_needs_repo": "Set up the repository first: its form opens below.",
+        "done": "Done",
+        "failed": "Failed: {error}",
+        "by_level": "By level",
+        "by_room": "By room",
+        "by_type": "By battery type",
+        "by_forecast": "By replacement date",
+        "no_area": "No room",
+        "unknown_type": "Unknown type",
+        "rechargeable": "Built-in rechargeable",
+        "fc_now": "To replace now",
+        "fc_month": "Within 30 days",
+        "fc_quarter": "Within 3 months",
+        "fc_later": "Later",
+        "fc_none": "No forecast yet",
+        "forecast": "≈ {d} left",
+        "days": "{n} d",
+        "replace_on": "around {date}",
+        "drain": "−{n} % a day",
+        "diff": "View changes",
+        "diff_title": "Changes on ‘{branch}’",
+        "diff_loading": "Loading changes…",
+        "diff_empty": "No changes to show",
+        "diff_binary": "Binary file",
+        "diff_truncated": "Diff cut here: {n} more lines",
+        "diff_more_files": "{n} more files not shown",
+        "diff_added": "Added",
+        "diff_modified": "Modified",
+        "diff_deleted": "Deleted",
+        "diff_renamed": "Renamed",
+        "diff_mode": "Mode changed",
+        "diff_close": "Close",
+        "diff_files_one": "{n} file",
+        "diff_files_many": "{n} files",
+        "diff_lines_added": "Lines added",
+        "diff_lines_deleted": "Lines removed",
+        "chart_system": "CPU, RAM and temperature",
+        "chart_network": "Network",
+        "chart_disks": "Disk usage",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "now",
+        "chart_empty": "No history yet",
+        "disk": "Disk",
+        "to_check": "{n} to check",
+        "count_one": "1 battery",
+        "count_many": "{n} batteries",
+        "cells_one": "1 battery",
+        "cells_many": "{n} batteries",
+        "to_replace": "To replace",
+        "batt_fine": "Fine",
+        "nothing_to_replace": "Nothing to replace",
+        "next_replacement": "Next replacement",
+        "hours": "{n} h",
+        "low_for": "low for {d}",
+        "unavailable_for": "unavailable for {d}",
+        "unknown_type_hint": "Set it in Configure → Batteries: Battery types",
+        "checking": "Checking the repositories…",
+        "remaining": "≈ {t} left",
+        "failed_count": "{n} failed",
+        "could_not_check": "Could not be checked",
+        "could_not_install": "Could not be installed",
+        "not_checked": "{n} repositories not checked: no GitHub account is connected to the Marketplace",
+        "rate_limit": "GitHub: {n} requests left",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Uptime",
+        "ip_address": "IP address",
+        "database": "Database",
+        "disk_wear": "Disk wear",
+        "last_backup": "Last backup",
+        "next_backup": "Next backup",
+        "backing_up": "Backing up…",
+        "backup_failed": "Last backup failed",
+        "processes": "Processes",
+        "power_cycles": "Power cycles",
+        "pc_line": "unavailable for {delay} min · off for {off} s",
+        "pc_count": "power cycles: {n}/{max}",
+        "pc_available": "Available",
+        "pc_unavailable": "Unavailable",
+        "plug_off": "Plug off: left alone",
+        "plug_unavailable": "Plug unavailable",
+        "unknown_device": "Device removed",
+        "open_device": "Device",
+        "pc_none": "No power cycle yet: add one in Configure → Sentinel: Add a power cycle.",
+        "pc_configure": "Add or remove in Configure",
+        "orph_reason_entry_removed": "Integration removed",
+        "orph_reason_integration_missing": "Integration not loaded",
+        "orph_reason_not_provided": "Not provided",
+        "orph_reason_unavailable": "Unavailable",
+        "orph_reason_unknown": "Unknown",
+        "orph_search": "Search",
+        "orph_all_integrations": "All integrations",
+        "orph_list_title": "Orphaned entities",
+        "orph_no_match": "No entity matches the filters",
+        "orph_empty": "Every entity is provided by its integration",
+        "orph_for": "for {d}",
+        "orph_disabled": "disabled",
+        "orph_select_all": "Select the {n} shown",
+        "orph_show_all": "Show all ({n})",
+        "orph_selected_one": "{n} selected",
+        "orph_selected_many": "{n} selected",
+        "orph_remove": "Remove",
+        "orph_ignore": "Ignore",
+        "orph_clear": "Clear the selection",
+        "orph_confirm_remove_one": "Remove {n} entity from the entity registry?",
+        "orph_confirm_remove_many": "Remove {n} entities from the entity registry?",
+        "orph_confirm_remove_text": "Their history stays in the database. An entity still provided by its integration comes back if the integration creates it again.",
+        "orph_confirm_ignore_one": "Ignore {n} entity?",
+        "orph_confirm_ignore_many": "Ignore {n} entities?",
+        "orph_confirm_ignore_text": "They are no longer listed. Remove them from the ignored entities in the integration options.",
+        "orph_used_by": "Used by {n}",
+        "orph_ref_automation": "Automation",
+        "orph_ref_script": "Script",
+        "orph_ref_scene": "Scene",
+        "orph_ref_group": "Group",
+        "orph_ref_dashboard": "Dashboard",
+        "orph_confirm_used_one": "{n} selected entity is still in use: what uses it may stop working.",
+        "orph_confirm_used_many": "{n} selected entities are still in use: what uses them may stop working.",
+        "orph_remove_anyway": "Remove anyway",
+        "orph_and_more": "and {n} more",
+        "orph_removed_one": "{n} entity removed",
+        "orph_removed_many": "{n} entities removed",
+        "orph_devices_title": "Orphan devices",
+        "orph_devices_hint": "Their integration was removed: nothing provides them any more",
+        "orph_remove_devices": "Remove devices",
+        "orph_confirm_devices": "Remove the orphan devices?",
+        "orph_confirm_devices_text": "They leave the device registry with their entities. Their history stays in the database.",
+        "orph_devices_removed": "Orphan devices removed: {n}",
+        "orph_confirm_ignore_devices": "Ignore the selected devices?",
+        "orph_devices_ignored": "Orphan devices ignored: {n}",
+        "orph_kept": "Kept, no longer orphaned: {n}",
+        "orph_dev_entities": "Entities: {n}",
+        "orph_ignored_one": "{n} entity ignored",
+        "orph_ignored_many": "{n} entities ignored",
+        "orph_waiting": "Waiting for the first scan",
+        "orph_never_scanned": "Not scanned yet",
+        "orph_stat_removed": "Removed",
+        "orph_stat_removed_hint": "Since Home Assistant started",
+        "orph_stat_ignored": "Ignored",
+        "orph_all": "All",
+        "orph_confirm_devices_used": "Devices still used by automations or scripts: {n}. They may stop working.",
+        "network_total": "Received / sent",
+        "update_to": "Update to {versions}",
+        "up_to_date": "Up to date",
+        "export_csv": "Export CSV",
+        "spares": "Spares",
+        "to_buy": "{n} to buy",
+        "set_stock": "Set the stock",
+        "stock_type": "Battery type",
+        "stock_count": "Count",
+        "search_batteries": "Search: name, room, type",
+        "no_match": "No battery matches",
+        "auto_failed": "Failed automations",
+        "auto_linked": "Unavailable linked entities",
+        "auto_sensor_unavailable": "Sensor unavailable",
+        "auto_unavailable": "The Automation Monitor sensors are unavailable.",
+        "auto_not_found": "Automation Monitor not found. Is the Automation Monitor integration installed?",
+        "auto_all_ok": "All good",
+        "auto_step": "Step",
+        "auto_streak": "{n} failures in a row",
+        "auto_used_by": "Used by",
+        "auto_trace": "Trace",
+        "auto_edit": "Edit",
+        "auto_clear": "Clear",
+        "auto_clear_all": "Clear all",
+        "auto_rebuild": "Refresh",
+        "auto_rebuild_title": "Rebuild the list of entities used by automations, scripts and scenes",
+        "auto_confirm_clear": "Clear the failure of {name}? It will be reported again on its next failure.",
+        "auto_confirm_clear_all": "Clear all failed automations? They will be reported again on their next failure.",
+        "auto_show_more": "Show {n} more",
+        "auto_show_less": "Show less",
+        "auto_last_failure": "Last failure",
+        "unsaved": "Unsaved changes",
+        "discard": "Discard",
+        "containers": "Containers",
+        "mk_title": "{n} updates available",
+        "mk_title_one": "1 update available",
+        "mk_checked": "Checked {when}",
+        "mk_next": "next check {when}",
+        "mk_failed": "{n} could not be checked",
+        "mk_notes": "Release notes",
+        "mk_install": "Update",
+        "mk_major": "major",
+        "mk_minor": "minor",
+        "mk_patch": "patch",
+        "gh_connected": "GitHub connected",
+        "gh_not_connected": "No GitHub account connected",
+        "gh_retry": "limit reached, next try {when}",
+        "tab_containers": "Containers & process",
+        "settings_system": "System thresholds",
+        "settings_system_hint": "When the CPU, RAM, disk, temperature and swap turn orange and red",
+        "settings_unavailable": "These settings can't be shown here: open Configure",
+        "gh_requests": "{n} requests left",
+        "tab_status": "Status",
+        "st_score": "health / 100",
+        "st_point": "1 point to check",
+        "st_points": "{n} points to check",
+        "st_all_good": "All good",
+        "st_priority": "To handle first",
+        "st_priority_hint": "critical first",
+        "st_view": "View",
+        "st_n_bad": "{n} critical",
+        "st_n_warn": "{n} to watch",
+        "st_n_info": "{n} info",
+        "st_n_good": "{n} OK",
+        "st_up": "up for {time}",
+        "st_normal": "All normal",
+        "st_high": "High: {what}",
+        "st_stopped": "{n} stopped",
+        "st_all_running": "All running",
+        "st_available": "{n} available",
+        "st_gave_up": "{n} given up",
+        "st_unavailable": "{n} unavailable",
+        "st_failing": "{n} failing",
+        "st_linked": "{n} linked entities unavailable",
+        "st_to_replace": "{n} to replace",
+        "st_changed": "{n} changed files",
+        "st_to_push": "{n} to push",
+        "st_error": "Last sync failed",
+        "st_pushed": "pushed {when}",
+        "st_entities": "{n} entities",
+        "st_devices": "{n} devices",
+        "st_none": "None",
+        "st_scanned": "scanned {when}",
+        "st_device": "1 device",
+        "modules_tabs": "Modules and tabs",
+        "modules_tabs_hint": "Order the groups with ↑ ↓ and the modules of a group by dragging ═; the first tab opens by default.",
+        "settings_display": "Display",
+        "hide_header": "Hide the top bar",
+        "hide_header_hint": "The bar with the title and the menu button above the tabs; on a phone, the menu button moves beside the tabs.",
+        "hide_header_off": "No",
+        "hide_header_all": "For everyone",
+        "hide_header_non_admin": "For non-admins",
+        "hide_header_non_admin_note": "The panel is only open to administrators for now: this choice applies if it is opened to other users.",
+        "shortcuts": "Shortcuts",
+        "shortcuts_hint": "Round icons next to the restart buttons of the System tab; each shows only when its page is available.",
+        "buttons": "Buttons",
+        "buttons_hint": "Reload configuration, Restart and Reboot the host in the System tab; each turned off is hidden.",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "tab_default": "default",
+        "drag": "Move",
+        "st_hint": "The health of the instance at a glance",
+        "stopped_allowed": "Stopped (allowed)",
+        "tab_system": "Resources",
+        "tab_watchdog": "Sentinel",
+        "tab_marketplace": "Updates",
+        "tab_orphans": "Cleanup",
+        "tab_automations": "Automations",
+        "tab_batteries": "Batteries",
+        "tab_git_sync": "Versioning",
+        "group_reliability": "Reliability",
+        "group_maintenance": "Maintenance",
+        "group_devices": "Devices",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "upd_backup": "Back up before installing",
+        "upd_available": "Available: {n}",
+        "upd_uptodate": "Up to date: Home Assistant {system}, add-ons {addons}, devices and services {devices}",
+        "upd_restart_core": "Restarts Home Assistant",
+        "upd_restart_supervisor": "Restarts the Supervisor",
+        "upd_restart_os": "Restarts the host",
+        "upd_confirm": "Install {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Install the {n} updates one after the other?",
+        "upd_all_restart": "Home Assistant restarts at the end.",
+        "upd_all_os_later": "Home Assistant OS is left for afterwards: install it once Home Assistant is back.",
+        "tab_backups": "Backups",
+        "bk_ago": "Last backup {when}",
+        "bk_none": "No backup yet",
+        "bk_size": "Last backup size",
+        "bk_locations": "Locations",
+        "bk_locations_ok": "{ok} / {total} up to date",
+        "bk_days": "Last 30 days",
+        "bk_list": "Backups",
+        "bk_auto": "Automatic",
+        "bk_manual": "Manual",
+        "bk_now": "Back up now",
+        "bk_settings": "Backup settings",
+        "bk_old": "The last successful backup is older than {n} days.",
+        "bk_failed_location": "Failed",
+        "bk_ok_location": "Up to date",
+        "bk_kept": "{n} kept",
+        "bk_read_failed": "The backups could not be read: {error}",
+        "upd_heading": "Home Assistant, add-ons and devices",
+        "upd_device": "Device",
+        "mk_update_marketplace": "Update the Marketplace",
+        "upd_available_detail": "Available: {n} ({system} outside the Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "Up to date: {n}",
+        "tab_silent": "Silent devices",
+        "sl_silent": "Silent",
+        "sl_weak": "Weak signal",
+        "sl_tracked": "Devices followed",
+        "sl_ignored": "Ignored",
+        "sl_n_silent": "{n} silent",
+        "sl_n_weak": "{n} with a weak signal",
+        "sl_all_heard": "All heard",
+        "sl_followed": "{n} devices followed",
+        "sl_all": "All",
+        "sl_none": "Every device followed was heard from recently, with a good signal.",
+        "sl_heard": "heard {when}",
+        "sl_unavailable_since": "unavailable since {when}",
+        "sl_battery": "battery {n} %",
+        "sl_battery_unknown": "battery",
+        "sl_mains": "mains",
+        "sl_ignore": "Ignore",
+        "sl_hint": "Silent: nothing heard for more than {battery} h on a battery, {mains} h on mains. Weak signal: LQI below 50, RSSI below −80 dBm.",
+        "sl_ignored_done": "Ignored: {name}",
+        "sl_view_list": "List",
+        "sl_view_zigbee": "Zigbee network",
+        "sl_view_zwave": "Z-Wave network",
+        "sl_view_matter": "Matter network",
+        "sl_net_reload": "Read again",
+        "sl_net_loading": "Reading the network…",
+        "sl_net_scanning": "Zigbee2MQTT is scanning its network, this can take a minute or two…",
+        "sl_net_failed": "Couldn't read the network: {error}",
+        "sl_net_timeout": "Zigbee2MQTT didn't answer on {topic}.",
+        "sl_net_heard": "{n} heard",
+        "sl_net_only": "Silent only",
+        "sl_net_matter_hint": "Matter gives no neighbour table: each device is shown under its network (Thread, Wi-Fi, Ethernet), the routers first, the devices of a bridge under it.",
+        "sl_net_zwave_hint": "Z-Wave gives each device's last working route: its link points to the last repeater on that route, the dotted links follow the routes between repeaters; the signal is the RSSI (dBm).",
+        "sl_role_hub": "Network",
+        "sl_role_coordinator": "Coordinator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Bridge",
+        "sl_role_end": "End device",
+        "sl_net_legend": "Each link points to the parent: green strong, amber medium, red weak, thicker when stronger; dashed: an end device; dotted: the mesh between routers",
+        "sl_net_map": "Network map",
+        "sl_net_empty": "No device found on this network.",
+        "sl_net_via": "via {name}",
+        "sl_net_wifi": "Matter over Wi-Fi",
+        "sl_net_ethernet": "Matter over Ethernet",
+        "sl_net_other": "Other Matter devices",
+        "sl_net_tree": "List by router",
+        "sl_net_fit": "Fit to screen",
+        "sl_net_labels": "Names",
+        "sl_net_search": "Search",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Role",
+        "sl_net_status": "Status",
+        "sl_net_parent": "Parent",
+        "sl_net_model": "Model",
+        "sl_net_area": "Area",
+        "tab_logs": "Logs",
+        "lg_n_errors": "{n} errors",
+        "lg_n_warnings": "{n} warnings",
+        "lg_frequent": "Frequent",
+        "lg_no_errors": "No errors",
+        "lg_no_frequent": "No frequent errors",
+        "lg_n_occasional": "{n} occasional errors",
+        "lg_errors": "Errors",
+        "lg_warnings": "Warnings",
+        "lg_integrations": "Integrations",
+        "lg_ignored": "Ignored",
+        "lg_level": "Level",
+        "lg_period": "Period",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Since start",
+        "lg_clear": "Clear the log",
+        "lg_clear_confirm": "Clear Home Assistant's log? The messages kept since it started are removed.",
+        "lg_full": "Full log",
+        "lg_reload": "Reload",
+        "lg_traceback": "Traceback",
+        "lg_none": "No warning nor error in this period.",
+        "lg_no_entry": "No entry of this integration to reload.",
+        "tab_database": "Database",
+        "db_size": "Size",
+        "db_limit": "Warns beyond {n} GiB",
+        "db_no_size": "Size unknown for this engine",
+        "db_days": "{n} days",
+        "db_retention": "Retention",
+        "db_no_auto_purge": "Retention, no auto purge",
+        "db_states_day": "States in 24 h",
+        "db_engine": "Engine",
+        "db_repack": "Purge and repack",
+        "db_repack_confirm": "Remove the history older than {n} days and repack the database? The database is busy while it runs.",
+        "db_over": "Beyond {n} GiB",
+        "db_recount": "Count again",
+        "db_excluded": "Excluded",
+        "db_purge": "Purge their history",
+        "db_purge_confirm": "Remove the whole history of the {n} entities chosen? It cannot be undone.",
+        "db_exclude": "To stop recording them, add to configuration.yaml:",
+        "db_copy": "Copy",
+        "db_copied": "Copied",
+        "db_adv_title": "Advised configuration",
+        "db_adv_sub": "−{pct} % of the states a day · {n} entities → {lines} lines",
+        "db_adv_pick": "Tick the integrations to leave out of the recorder.",
+        "db_adv_none": "Nothing to advise: no integration writes many states that nobody reads.",
+        "db_adv_whole": "Whole domain",
+        "db_adv_entities": "{n} entities",
+        "db_adv_lines": "{g} wildcards + {e} entities",
+        "db_adv_day": "{n} states a day",
+        "db_adv_noisy": "Display only",
+        "db_adv_stats": "Mostly statistics",
+        "db_adv_kept": "+{n} kept",
+        "db_adv_kept_title": "Also leave out the {n} entities kept for their history or their statistics",
+        "db_adv_replace": "Replace the exclude: section of recorder: in configuration.yaml with:",
+        "db_adv_add": "configuration.yaml could not be read: add these lines to the exclude: section of recorder:, with the ones already there:",
+        "db_pick_hint": "Choose devices, or unfold one to choose some of its entities, to purge their history or to leave them out of the recorder.",
+        "db_none": "No state recorded in 24 hours.",
+        "db_top": "Devices that write the most (24 h)",
+        "db_counted": "counted {when}",
+        "db_n_states": "{n} states in 24 h",
+        "db_entities_one": "1 entity",
+        "db_entities_many": "{n} entities",
+        "db_excluded_some": "{n} excluded",
+        "db_more_one": "1 more entity",
+        "db_more": "{n} more entities",
+        "db_unfold": "Its entities",
+        "db_no_device": "No device",
+        "db_growth": "Growth in {n} days",
+        "db_growth_title": "Change of the size, from the daily means the recorder keeps of the size sensor (30 days drawn)",
+        "db_free": "Freed by a repack",
+        "db_free_title": "Free space inside the database, given back by “Purge and repack”",
+        "db_tables": "Tables",
+        "db_rows": "{n} rows",
+        "db_rows_one": "1 row",
+        "tab_security": "Security",
+        "sc_refused": "Refused logins",
+        "sc_refused_day": "Refused logins · 24 h",
+        "sc_admins_no_mfa": "Admins without 2FA",
+        "sc_n_of": "{n} of {total}",
+        "sc_tokens": "Long-lived tokens",
+        "sc_tokens_unused": "{n} unused",
+        "sc_no_external": "No external URL",
+        "sc_scanned": "scanned {when}",
+        "sc_scan": "Scan now",
+        "sc_internet": "Internet",
+        "sc_local": "Local network",
+        "sc_attempts": "×{n}",
+        "sc_last": "last {when}",
+        "sc_banned": "Banned",
+        "sc_ignore": "Ignore",
+        "sc_unignore": "Stop ignoring",
+        "sc_ignored": "Ignored",
+        "sc_days7": "7 days",
+        "sc_none_refused": "No refused login in 7 days.",
+        "sc_ban_on": "Automatic ban on: an IP is banned after {n} failures (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatic ban off (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP banned in ip_bans.yaml.",
+        "sc_bans_untracked": "IP bans not tracked.",
+        "sc_accounts": "Accounts",
+        "sc_owner": "Owner",
+        "sc_admin": "Administrator",
+        "sc_user": "User",
+        "sc_local_only": "local login only",
+        "sc_active_when": "active {when}",
+        "sc_never_active": "never active",
+        "sc_sessions": "sessions: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "No 2FA",
+        "sc_local_pill": "Local",
+        "sc_disabled": "Disabled",
+        "sc_created": "created {when}",
+        "sc_used": "used {when}",
+        "sc_used_from": "used {when} from {ip}",
+        "sc_never_used": "never used",
+        "sc_unused": "Unused",
+        "sc_revoke": "Revoke",
+        "sc_revoke_confirm": "Revoke the token “{name}”? Whatever uses it can no longer connect.",
+        "sc_tokens_note": "Only long-lived tokens are listed; the sessions of apps and browsers are counted per account.",
+        "sc_exposure": "Exposure",
+        "sc_https_ok": "External URL over HTTPS",
+        "sc_https_no": "External URL without HTTPS",
+        "sc_proxy": "Trusted proxies",
+        "sc_no_proxy": "No trusted proxy",
+        "sc_ip_ban": "IP ban",
+        "sc_on_n": "on · {n} attempts",
+        "sc_off": "off",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "connected",
+        "sc_not_connected": "not connected",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "To check",
+        "sc_addons": "Add-ons",
+        "sc_addons_ok": "{total} · {ok} without remark",
+        "sc_unprotected": "Not protected",
+        "sc_full_access": "Full access",
+        "sc_host_network": "Host network",
+        "sc_protection_off": "protection mode off",
+        "sc_full_access_s": "full hardware access",
+        "sc_host_network_s": "host network access",
+        "sc_rating": "security rating {n}/8",
+        "sc_config": "Configuration",
+        "sc_in_clear": "Credential in clear",
+        "sc_line": "line {n}",
+        "sc_config_note": "Values are never shown: only the file, the line and the key. Move them to secrets.yaml.",
+        "sc_config_none": "No credential in clear in the YAML files.",
+        "sc_n_refused": "{n} refused logins",
+        "sc_n_points": "{n} points to check",
+        "sc_all_good": "Nothing to report",
+        "sc_n_unprotected": "{n} add-ons not protected",
+        "sc_n_no_mfa": "{n} admins without 2FA",
+        "sc_n_in_clear": "{n} credentials in clear",
+        "sc_n_unused": "{n} unused tokens",
+        "card_admin_only": "System Hub: for administrators only",
+        "card_module": "Module",
+        "card_module_off": "System Hub: turn the {module} module on to show this card",
+        "card_groups": "Groups",
+        "card_hide_ok": "Hide what is fine",
+        "card_show_title": "Show title",
+        "card_show_subtitle": "Show subtitle",
+        "card_illustration": "Illustration",
+        "card_illustration_theme": "Illustration theme",
+        "card_theme_auto": "Automatic (follows the theme)",
+        "card_theme_day": "Day",
+        "card_theme_night": "Night",
+        "card_zoom": "Detail button",
+        "card_zoom_in": "Show details",
+        "card_zoom_out": "Back to the compact view",
+        "sc_allowed": "Allowed",
+        "sc_allow": "Allow",
+        "sc_disallow": "Withdraw",
+        "mk_backing_up": "Backing up Home Assistant…",
+        "mk_installing": "Installing {n} / {total}: {name}",
+        "mk_queued": "Waiting",
+        "sc_outbound": "Outbound connections",
+        "sc_ob_hosts": "Hosts contacted · 7 days",
+        "sc_ob_new_n": "{n} new",
+        "sc_ob_new": "New",
+        "sc_ob_all": "All",
+        "sc_ob_custom_only": "Custom only",
+        "sc_ob_all_known": "Mark all as known",
+        "sc_ob_known": "Known",
+        "sc_ob_fold": "Hide the hosts of {name}",
+        "sc_ob_unfold": "Show the hosts of {name}",
+        "sc_ob_group_sub": "{hosts} hosts · {n} connections · last {when}",
+        "sc_ob_custom": "Custom",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "{n} connections",
+        "sc_ob_first": "first contact {when}",
+        "sc_ob_learning": "Learning until {when}: the hosts seen until then count as known.",
+        "sc_ob_note": "Connections opened by Home Assistant Core, by the integration that asks; kept 7 days (add-ons and the Supervisor are not seen). Tracking cost so far: {ms} ms for {n} connections.",
+        "sc_ob_summary": "{integrations} integrations · {hosts} hosts",
+        "sc_ob_off": "Not tracked. Turn it on in Settings → Security; while off, nothing is hooked and nothing is spent.",
+        "sc_ob_none": "No connection seen yet.",
+        "sc_n_outbound_new": "{n} new outbound hosts",
+        "sc_ob_unattributed": "Unattributed",
+        "sc_ob_partial": "aiohttp's resolver could not be hooked: most HTTP connections are missed.",
+        "sub_security": "Logins",
+        "sub_security_accounts": "Accounts",
+        "sub_security_system": "Add-ons & config",
+        "sub_security_outbound": "Outbound",
+        "purge": "Purge",
+        "tab_purge": "Purge",
+        "pg_folders": "Folders",
+        "pg_to_delete": "Files older than {n} days",
+        "pg_reclaim": "Space to free",
+        "pg_last": "Last purge",
+        "pg_last_done": "{n} files deleted, {size} freed",
+        "pg_never": "Not run yet",
+        "pg_now": "Purge now",
+        "pg_confirm": "Delete {n} files ({size}) not modified for {days} days? This can't be undone.",
+        "pg_errors": "{n} files could not be deleted in the last purge",
+        "pg_files": "{n} files, {size}",
+        "pg_oldest": "oldest {when}",
+        "pg_n_old": "{n} to delete · {size}",
+        "pg_nothing": "Nothing to delete",
+        "pg_missing": "Folder not found: nothing to purge yet",
+        "pg_missing_short": "Not found",
+        "pg_left_out": "Left out",
+        "pg_refused_root": "The configuration folder (or a folder holding it) is never purged",
+        "pg_refused_protected": "Hidden folder or one of Home Assistant's own: never purged",
+        "pg_refused_outside": "Outside the configuration folder",
+        "pg_n_left_out": "{n} folders left out",
+        "pg_rule": "Every night: files older than {n} days",
+        "pg_none": "No folder set: add one with Configure.",
+        "pk_title": "Choose the folders to purge",
+        "pk_sub": "Only folders inside /config",
+        "pk_back": "Back",
+        "pk_up": "Parent folder",
+        "pk_search": "Search",
+        "pk_name": "Name",
+        "pk_content": "Content",
+        "pk_modified": "Modified",
+        "pk_protected": "Protected",
+        "pk_empty": "No sub-folder here",
+        "pk_old": "{n} older than {days} d",
+        "pk_use": "Use {n} folders",
+        "pk_open": "Open",
+        "pk_many": "{n}+ files",
+        "pg_choose": "Choose folders",
+        "pg_remove": "Remove",
+        "pk_this": "Select this folder",
+        "panel_outdated": "System Hub was updated to {version} while this page was open: reload it to use the new panel.",
+        "panel_reload": "Reload the page",
+        "sl_view_bluetooth": "Bluetooth network",
+        "sl_net_bluetooth_hint": "Bluetooth has no mesh: each device hangs from the scanner Home Assistant uses for it, the dotted lines go to the other scanners that hear it; a proxy reaches Home Assistant over the network.",
+        "sl_role_adapter": "Bluetooth adapter",
+        "sl_role_proxy": "Bluetooth proxy",
+        "sl_role_device": "Device",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Each link points to the scanner Home Assistant uses: green above −70 dBm, amber to −80, red below, thicker when stronger; dotted: the other scanners that hear the device",
+        "sl_net_scanners": "{n} scanners",
+        "sl_net_unknown": "{n} unknown advertisers",
+        "sl_net_slots": "{used}/{total} slots",
+        "sl_net_active": "active",
+        "sl_net_passive": "passive",
+        "sl_net_connected": "connected",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Scanner",
+        "sl_net_grid": "Who hears whom",
+        "sl_net_grid_last": "Last heard",
+        "sl_net_grid_hint": "RSSI in dBm: green above −70, amber to −80, red below; outlined: the scanner Home Assistant uses.",
+        "sc_ack": "Acknowledge",
+        "sc_unack": "Cancel acknowledgement",
+        "sc_acked": "Acknowledged"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Built-in rechargeable"
+      }
+    }
+  }
+}

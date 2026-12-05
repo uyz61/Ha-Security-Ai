@@ -1,0 +1,76 @@
+name: "HA System Hub AI"
+version: "1.0.0"
+slug: "ha_system_hub"
+description: "Home Assistant System Hub izleme konsolu ve Gemini AI destekli arıza teşhis, akıllı bildirim ve çözüm rehberi eklentisi."
+url: "https://github.com/uyz61/Ha-Security-Ai"
+arch:
+  - amd64
+  - aarch64
+  - armv7
+  - armhf
+startup: application
+boot: auto
+init: false
+host_network: false
+homeassistant_api: true
+hassio_api: true
+ingress: true
+ingress_port: 8099
+watchdog: "http://[HOST]:8099/health"
+panel_icon: mdi:heart-pulse
+panel_title: "System Hub AI"
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: "Yerel ağdan web paneline doğrudan erişim portu (yalnızca Ingress için boş bırakın)"
+map:
+  - data:rw
+  - config:ro
+options:
+  language: "tr"
+  auto_diagnose_on_fault: true
+  gemini_api_key: ""
+  ha_url: ""
+  ha_token: ""
+  ha_notify_service: "notify.mobile_app"
+  trusted_proxies:
+    - "172.30.32.0/23"
+    - "172.30.33.0/24"
+    - "172.16.0.0/12"
+    - "10.0.0.0/8"
+    - "192.168.0.0/16"
+    - "127.0.0.1/32"
+    - "::1/128"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "173.245.48.0/20"
+    - "103.21.244.0/22"
+    - "103.22.200.0/22"
+    - "103.31.4.0/22"
+    - "141.101.64.0/18"
+    - "108.162.192.0/18"
+    - "190.93.240.0/20"
+    - "188.114.96.0/20"
+    - "197.234.240.0/22"
+    - "198.41.128.0/17"
+    - "162.158.0.0/15"
+    - "104.16.0.0/13"
+    - "104.24.0.0/14"
+    - "172.64.0.0/13"
+    - "131.0.72.0/22"
+    - "2400:cb00::/32"
+    - "2606:4700::/32"
+    - "2803:f800::/32"
+    - "2405:b500::/32"
+    - "2405:8100::/32"
+    - "2a06:98c0::/29"
+    - "2c0f:f248::/32"
+schema:
+  language: list(tr|en)
+  auto_diagnose_on_fault: bool
+  gemini_api_key: str?
+  ha_url: str?
+  ha_token: str?
+  ha_notify_service: str?
+  trusted_proxies:
+    - str

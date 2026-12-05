@@ -1,0 +1,36 @@
+name: Build HA System Hub AI Add-on
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "ha_system_hub/**"
+
+jobs:
+  build:
+    name: Build Add-on Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build HA System Hub AI (Test / Local Build)
+        uses: home-assistant/builder@2025.03.0
+        with:
+          args: |
+            --all
+            --target ha_system_hub
+            --test
+            --docker-hub ghcr.io/${{ github.repository_owner }}

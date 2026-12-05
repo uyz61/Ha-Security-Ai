@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Wybierz moduły do włączenia. Każdy moduł konfiguruje się w opcjach. Aby używać tylko kart Lovelace, wyłącz wszystkie moduły: karty udostępnia System Hub, więc pozostaw go dodanego.",
+        "data": {
+          "containers": "Containers",
+          "database": "Baza danych",
+          "security": "Bezpieczeństwo",
+          "logs": "Dzienniki",
+          "watchdog": "Strażnik",
+          "marketplace": "Aktualizacje",
+          "backups": "Kopie zapasowe",
+          "silent": "Ciche urządzenia",
+          "batteries": "Baterie",
+          "git_sync": "Wersjonowanie",
+          "orphans": "Porządki",
+          "automations": "Automatyzacje",
+          "purge": "Czyszczenie"
+        },
+        "data_description": {
+          "containers": "Monitoruje Home Assistant Core, Supervisor i dodatki: stan, wersję, CPU i pamięć. Tylko monitorowanie: nic nie jest restartowane.",
+          "database": "Baza rejestratora: rozmiar, przechowywanie, encje, które zapisują najwięcej; wyczyść ich historię, wyklucz je, wyczyść i skompaktuj. Brak własnych encji.",
+          "security": "Odrzucone logowania (przechowywane 7 dni, powiadamiane z Internetu), konta i 2FA, tokeny długoterminowe do unieważnienia, ekspozycja, dodatki i dane logowania zapisane jawnym tekstem w plikach YAML. Brak własnych encji.",
+          "logs": "Dziennik Home Assistant pogrupowany według integracji: błędy i ostrzeżenia, ile razy wystąpiły, ślad stosu; przeładowanie integracji, ignorowanie komunikatu. Bez własnych encji.",
+          "watchdog": "Ponownie wczytuje integracje, których wszystkie encje są niedostępne.",
+          "marketplace": "Sprawdza aktualizacje wszystkich repozytoriów pobranych przez Marketplace, po stronie serwera. Sam Marketplace sprawdza repozytoria niestandardowe tylko co 48 godzin.",
+          "backups": "Śledzi kopie zapasowe Home Assistant: ostatnią udaną, następną, każdą lokalizację i ostatnie 30 dni. Bez własnych encji.",
+          "silent": "Obserwuje urządzenia ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome i deCONZ: te, które przestały się odzywać, i słabe sygnały. Bez własnych encji.",
+          "batteries": "Dwa razy dziennie powiadamia o urządzeniach, których bateria pozostaje słaba.",
+          "git_sync": "Folder Home Assistant wersjonowany w Git i wypychany do remote (GitHub, Gitea…).",
+          "orphans": "Wyświetla encje, których ich integracja już nie dostarcza, aby można je było usunąć zbiorczo.",
+          "automations": "Pokazuje nieudane automatyzacje i niedostępne encje zgłaszane przez integrację Automation Monitor (instalowaną osobno). Bez własnych encji.",
+          "purge": "Co noc usuwa pliki niezmieniane od określonej liczby dni w wybranych folderach (domyślnie mcp_backups: kopie konfiguracji serwera MCP). Wyłączone, dopóki nie zostanie włączone."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Repozytorium Git",
+        "description": "Folder Home Assistant wersjonowany w Git i wypychany do remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Ścieżka repozytorium",
+          "remote": "Remote",
+          "branch": "Gałąź",
+          "ssh_key": "Prywatny klucz SSH",
+          "author_name": "Imię i nazwisko autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Folder zawierający katalog .git, zwykle /config.",
+          "remote": "Remote Git, do którego wykonywany jest push, zwykle origin.",
+          "branch": "Docelowa gałąź na remote. Pozostaw puste, aby wypchnąć bieżącą gałąź.",
+          "ssh_key": "Klucz prywatny używany do push. Utwórz go akcją generate_ssh_key, a następnie dodaj klucz publiczny jako deploy key z prawem zapisu.",
+          "author_name": "Opcjonalne, zastępuje user.name / user.email repozytorium.",
+          "author_email": "Opcjonalne, zastępuje user.name / user.email repozytorium."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor jest niedostępny: wymagany jest Home Assistant OS lub instalacja Supervised.",
+      "marketplace_not_loaded": "Marketplace nie jest załadowany.",
+      "not_a_repository": "Ten folder nie jest repozytorium Git.",
+      "unknown_remote": "Ten remote nie istnieje w repozytorium.",
+      "invalid_branch": "Git nie akceptuje tej nazwy gałęzi.",
+      "author_required": "Git nie wie, kto podpisuje tu commity: podaj e-mail (oraz imię i nazwisko) autora.",
+      "backup_not_loaded": "Integracja Backup nie jest załadowana."
+    },
+    "abort": {
+      "already_configured": "System Hub jest już skonfigurowany.",
+      "single_instance_allowed": "System Hub jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje System Hub",
+        "menu_options": {
+          "modules": "Moduły",
+          "containers": "Containers",
+          "database": "Baza danych",
+          "security": "Bezpieczeństwo",
+          "logs": "Dzienniki",
+          "watchdog": "Strażnik",
+          "watchdog_add_power_cycle": "Strażnik: Dodaj restart przez gniazdko",
+          "watchdog_remove_power_cycle": "Strażnik: Usuń restarty przez gniazdko",
+          "marketplace": "Aktualizacje",
+          "backups": "Kopie zapasowe",
+          "silent": "Ciche urządzenia",
+          "batteries": "Baterie",
+          "git_sync_repository": "Wersjonowanie: Ustawienia repozytorium",
+          "git_sync": "Wersjonowanie",
+          "batteries_types": "Baterie: typy baterii",
+          "batteries_import": "Baterie: import z Battery Monitor",
+          "orphans": "Porządki",
+          "system": "System: progi",
+          "automations": "Automatyzacje",
+          "git_sync_add_repository": "Wersjonowanie: Dodaj repozytorium",
+          "git_sync_other": "Wersjonowanie: Inne repozytorium",
+          "git_sync_remove_repository": "Wersjonowanie: Usuń repozytoria",
+          "purge": "Czyszczenie"
+        }
+      },
+      "modules": {
+        "title": "Moduły",
+        "description": "Włącz lub wyłącz moduły. Wyłączony moduł przestaje wykonywać sprawdzenia, a jego encje są usuwane; jego ustawienia zostają zachowane.",
+        "data": {
+          "containers": "Containers",
+          "database": "Baza danych",
+          "security": "Bezpieczeństwo",
+          "logs": "Dzienniki",
+          "watchdog": "Strażnik",
+          "marketplace": "Aktualizacje",
+          "backups": "Kopie zapasowe",
+          "silent": "Ciche urządzenia",
+          "batteries": "Baterie",
+          "git_sync": "Wersjonowanie",
+          "automations": "Automatyzacje",
+          "purge": "Czyszczenie"
+        },
+        "data_description": {
+          "containers": "Monitoruje Home Assistant Core, Supervisor i dodatki: stan, wersję, CPU i pamięć. Tylko monitorowanie: nic nie jest restartowane.",
+          "database": "Baza rejestratora: rozmiar, przechowywanie, encje, które zapisują najwięcej; wyczyść ich historię, wyklucz je, wyczyść i skompaktuj. Brak własnych encji.",
+          "security": "Odrzucone logowania (przechowywane 7 dni, powiadamiane z Internetu), konta i 2FA, tokeny długoterminowe do unieważnienia, ekspozycja, dodatki i dane logowania zapisane jawnym tekstem w plikach YAML. Brak własnych encji.",
+          "logs": "Dziennik Home Assistant pogrupowany według integracji: błędy i ostrzeżenia, ile razy wystąpiły, ślad stosu; przeładowanie integracji, ignorowanie komunikatu. Bez własnych encji.",
+          "watchdog": "Ponownie wczytuje integracje, których wszystkie encje są niedostępne.",
+          "marketplace": "Sprawdza aktualizacje wszystkich repozytoriów pobranych przez Marketplace, po stronie serwera. Sam Marketplace sprawdza repozytoria niestandardowe tylko co 48 godzin.",
+          "backups": "Śledzi kopie zapasowe Home Assistant: ostatnią udaną, następną, każdą lokalizację i ostatnie 30 dni. Bez własnych encji.",
+          "silent": "Obserwuje urządzenia ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome i deCONZ: te, które przestały się odzywać, i słabe sygnały. Bez własnych encji.",
+          "batteries": "Dwa razy dziennie powiadamia o urządzeniach, których bateria pozostaje słaba.",
+          "git_sync": "Folder Home Assistant wersjonowany w Git i wypychany do remote (GitHub, Gitea…).",
+          "automations": "Pokazuje nieudane automatyzacje i niedostępne encje zgłaszane przez integrację Automation Monitor (instalowaną osobno). Bez własnych encji.",
+          "purge": "Co noc usuwa pliki niezmieniane od określonej liczby dni w wybranych folderach (domyślnie mcp_backups: kopie konfiguracji serwera MCP). Wyłączone, dopóki nie zostanie włączone."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Interwał odświeżania",
+          "notify": "Powiadamiaj",
+          "notify_services": "Akcje powiadomień",
+          "stoppable_processes": "Procesy, które mogą być zatrzymane"
+        },
+        "data_description": {
+          "scan_interval": "Sekundy między dwoma odczytami z Supervisora.",
+          "notify": "Powiadamiaj, gdy kontener, który powinien działać (dodatek uruchamiany przy starcie), zatrzyma się i gdy wróci.",
+          "notify_services": "Wysyłaj też każde powiadomienie za pomocą tych akcji (notify.mobile_app_…). Trwałe powiadomienie jest tworzone zawsze.",
+          "stoppable_processes": "Procesy System Monitor, które mogą być zatrzymane: nie są liczone jako problem na karcie Status, wyświetlane na szaro."
+        }
+      },
+      "database": {
+        "title": "Baza danych",
+        "data": {
+          "max_size": "Rozmiar wywołujący ostrzeżenie"
+        },
+        "data_description": {
+          "max_size": "Powyżej tego rozmiaru karta Status pokazuje ostrzeżenie (tylko SQLite)."
+        }
+      },
+      "security": {
+        "title": "Bezpieczeństwo",
+        "data": {
+          "notify": "Powiadamiaj o odrzuconych logowaniach z Internetu",
+          "notify_services": "Akcje powiadomień",
+          "token_unused_days": "Token nieużywany po",
+          "ignored_ips": "Ignorowane adresy",
+          "allowed_addons": "Dodatki dozwolone bez ochrony",
+          "track_bans": "Śledź blokady IP",
+          "outbound": "Śledź połączenia wychodzące"
+        },
+        "data_description": {
+          "notify": "Trwałe powiadomienie, najwyżej raz na godzinę na adres; adresy lokalne nigdy nie są powiadamiane.",
+          "notify_services": "Wysyłane też do tych akcji powiadomień.",
+          "token_unused_days": "Token długoterminowy nieużywany od tylu dni jest oznaczany.",
+          "ignored_ips": "Ich odrzucone logowania są oznaczane jako ignorowane i nigdy nie są powiadamiane.",
+          "allowed_addons": "Dodatki, które mogą działać z wyłączonym trybem chronionym (np. terminal SSH): nadal na liście, ale nie są już problemem.",
+          "track_bans": "Adresy zablokowane przez Home Assistant (ip_bans.yaml): wymienione w Logowaniach i liczone jako problem przez 24 h. Wyłączone: blokady nie są ani zapisywane, ani pokazywane.",
+          "outbound": "Hosty, z którymi łączy się Home Assistant Core, według integracji; nowy jest zgłaszany. Wyłączone: nic nie jest przechwytywane, brak kosztów."
+        }
+      },
+      "logs": {
+        "title": "Dzienniki",
+        "data": {
+          "error_threshold": "Błędy oznaczające problem",
+          "ignored_messages": "Ignorowane komunikaty"
+        },
+        "data_description": {
+          "error_threshold": "Liczba błędów jednej integracji w 24 godziny, od której karta Status pokazuje problem.",
+          "ignored_messages": "Zignorowane w karcie Dzienniki (logger|początek komunikatu): usuń, aby znów go widzieć."
+        }
+      },
+      "watchdog": {
+        "title": "Strażnik",
+        "data": {
+          "scan_interval": "Interwał sprawdzania",
+          "grace_period": "Okres karencji",
+          "grace_overrides": "Okres karencji dla integracji",
+          "max_reloads": "Ponowne wczytania z rzędu",
+          "ignored_integrations": "Ignorowane integracje",
+          "notify_services": "Akcje powiadomień",
+          "ignored_entries": "Ignorowane wpisy",
+          "pause_entity": "Encja pauzy"
+        },
+        "data_description": {
+          "scan_interval": "Liczba minut między dwoma sprawdzeniami.",
+          "grace_period": "Liczba minut, przez które wszystkie encje integracji muszą być niedostępne, zanim zostanie ona ponownie wczytana. Przez ten czas po uruchomieniu Home Assistant nic nie jest ponownie wczytywane.",
+          "grace_overrides": "Jedna linia na integrację: domena: minuty (zha: 30). Zastępuje okres karencji tej integracji i odstępy między jej przeładowaniami; po uruchomieniu globalny okres karencji nadal obowiązuje wszystkie.",
+          "max_reloads": "Liczba ponownych wczytań integracji, która pozostaje niedostępna, zanim zostanie porzucona do czasu jej przywrócenia. Odstęp między dwoma ponownymi wczytaniami za każdym razem się podwaja: okres karencji, 2 × okres karencji…",
+          "ignored_integrations": "Integracje, które nigdy nie są ponownie wczytywane. Wpisz domenę, aby dodać integrację, która nie jest jeszcze skonfigurowana.",
+          "notify_services": "Wysyłaj też każde powiadomienie za pomocą tych akcji (notify.mobile_app_…). Trwałe powiadomienie jest tworzone zawsze.",
+          "ignored_entries": "Pojedyncze wpisy integracji nigdy nie przeładowywane; pozostałe wpisy ich integracji są nadal pilnowane (np. jedna z kilku kamer).",
+          "pause_entity": "Gdy ta encja jest włączona (input_boolean na czas konserwacji, harmonogram na noc…), nic nie jest przeładowywane; sprawdzenia nadal wymieniają niedostępne integracje."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Restart urządzenia przez jego gniazdko",
+        "description": "Gdy wszystkie encje urządzenia pozostają niedostępne, inteligentne gniazdko, które je zasila, jest wyłączane i ponownie włączane. Te same limity co przy przeładowaniach: przeładowania z rzędu, podwajające się opóźnienie, encja pauzy, nic w okresie karencji po starcie.",
+        "data": {
+          "device_id": "Urządzenie",
+          "switch": "Inteligentne gniazdko",
+          "delay": "Niedostępne przez",
+          "off_time": "Wyłączone przez"
+        },
+        "data_description": {
+          "device_id": "Urządzenie do zrestartowania: wszystkie jego włączone encje muszą być niedostępne.",
+          "switch": "Przełącznik, który je zasila. Wyłączany tylko, gdy jest włączony: wyłączone lub niedostępne gniazdko pozostaje nietknięte.",
+          "delay": "Minuty, przez które wszystkie encje urządzenia muszą być niedostępne, zanim jego gniazdko zostanie wyłączone. Opóźnienie między dwoma restartami za każdym razem się podwaja.",
+          "off_time": "Sekundy, przez które gniazdko pozostaje wyłączone przed ponownym włączeniem."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Usuń restarty przez gniazdko",
+        "data": {
+          "power_cycles": "Restarty przez gniazdko"
+        },
+        "data_description": {
+          "power_cycles": "Restarty przez gniazdko do usunięcia."
+        }
+      },
+      "marketplace": {
+        "title": "Aktualizacje",
+        "data": {
+          "scan_interval": "Częstotliwość sprawdzania",
+          "backup_before_install": "Kopia zapasowa przed instalacją aktualizacji"
+        },
+        "data_description": {
+          "scan_interval": "Liczba godzin między dwoma automatycznymi sprawdzeniami. 0 wyłącza automatyczne sprawdzanie: użyj przycisku lub akcji.",
+          "backup_before_install": "Przed Aktualizuj wszystko (lub akcją bez backup) utwórz automatyczną kopię zapasową Home Assistant, z jej ustawieniami w Ustawienia > System > Kopie zapasowe; jeśli się nie powiedzie, nic nie zostanie zainstalowane."
+        }
+      },
+      "backups": {
+        "title": "Kopie zapasowe",
+        "data": {
+          "max_age": "Ostrzegaj po"
+        },
+        "data_description": {
+          "max_age": "Liczba dni bez udanej automatycznej kopii, po której karta Status ostrzega."
+        }
+      },
+      "silent": {
+        "title": "Ciche urządzenia",
+        "data": {
+          "integrations": "Obserwowane integracje",
+          "battery_hours": "Ciche po, na baterii",
+          "mains_hours": "Ciche po, z sieci",
+          "ignored_devices": "Ignorowane urządzenia"
+        },
+        "data_description": {
+          "integrations": "Urządzenia z encją tych integracji (mqtt dla Zigbee2MQTT).",
+          "battery_hours": "Urządzenie z encją baterii, które przez ten czas nic nie zgłasza.",
+          "mains_hours": "Każde inne urządzenie, które przez ten czas nic nie zgłasza.",
+          "ignored_devices": "Pominięte w karcie i w karcie Status."
+        }
+      },
+      "batteries": {
+        "title": "Baterie",
+        "data": {
+          "threshold": "Próg słabej baterii",
+          "duration": "Słaba co najmniej przez",
+          "morning_time": "Powiadomienie poranne",
+          "evening_time": "Powiadomienie wieczorne",
+          "notify_services": "Akcje powiadomień",
+          "ignored_entities": "Ignorowane baterie",
+          "ignored_integrations": "Ignorowane integracje",
+          "hide_ok": "Ukryj baterie w dobrym stanie"
+        },
+        "data_description": {
+          "threshold": "Poniżej tego poziomu bateria jest słaba.",
+          "duration": "Liczba godzin, przez które bateria musi pozostawać poniżej progu, zanim zostanie zgłoszona (0: przy następnym powiadomieniu).",
+          "morning_time": "Pierwsze z dwóch codziennych powiadomień.",
+          "evening_time": "Drugie z dwóch codziennych powiadomień.",
+          "notify_services": "Wysyłaj powiadomienia za pomocą tych akcji (notify.mobile_app_…). Powiadomienie trwałe jest zawsze tworzone.",
+          "ignored_entities": "Baterie, które nigdy nie są monitorowane.",
+          "ignored_integrations": "Integracje, których baterie nigdy nie są monitorowane (domyślnie telefony i tablety aplikacji mobilnej). Wpisz domenę, aby dodać integrację, która nie jest jeszcze skonfigurowana.",
+          "hide_ok": "Widoczne pozostają tylko baterie poniżej progu lub niedostępne"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Ustawienia repozytorium",
+        "data": {
+          "repo_path": "Ścieżka repozytorium",
+          "remote": "Remote",
+          "branch": "Gałąź",
+          "ssh_key": "Prywatny klucz SSH",
+          "author_name": "Imię i nazwisko autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Folder zawierający katalog .git, zwykle /config.",
+          "remote": "Remote Git, do którego wykonywany jest push, zwykle origin.",
+          "branch": "Docelowa gałąź na remote. Pozostaw puste, aby wypchnąć bieżącą gałąź.",
+          "ssh_key": "Klucz prywatny używany do push. Utwórz go akcją generate_ssh_key, a następnie dodaj klucz publiczny jako deploy key z prawem zapisu.",
+          "author_name": "Opcjonalne, zastępuje user.name / user.email repozytorium.",
+          "author_email": "Opcjonalne, zastępuje user.name / user.email repozytorium."
+        }
+      },
+      "git_sync": {
+        "title": "Wersjonowanie",
+        "description": "Wiadomość commita, harmonogramy, powiadomienia i eksport dashboardów.",
+        "data": {
+          "ai_task_entity": "Encja zadania AI",
+          "commit_language": "Język wiadomości commita",
+          "commit_interval": "Interwał automatycznego commita",
+          "status_interval": "Interwał odświeżania stanu",
+          "fetch_interval": "Interwał sprawdzania remote",
+          "pull_before_push": "Pull przed push",
+          "allow_sensitive": "Zezwalaj na śledzone pliki wrażliwe",
+          "notify_service": "Akcja powiadomienia",
+          "notify_image": "URL obrazu powiadomienia",
+          "export_enabled": "Codzienny eksport dashboardów",
+          "export_time": "Godzina eksportu",
+          "export_dir": "Folder eksportu",
+          "export_format": "Format eksportu",
+          "export_before_commit": "Eksportuj dashboardy przed każdym commitem",
+          "commit_before_update": "Commit przed aktualizacjami"
+        },
+        "data_description": {
+          "ai_task_entity": "Generuje wiadomość Conventional Commits na podstawie diffa. Bez niej używana jest wiadomość ogólna.",
+          "commit_interval": "Commit i push co N minut, gdy są zmiany. 0 wyłącza.",
+          "fetch_interval": "Fetch z remote co N minut, aby widzieć commity wypchnięte z innego miejsca (w tyle, rozbieżność). 0 wyłącza; fetch i tak jest wykonywany przed każdym push.",
+          "pull_before_push": "Gdy remote ma nowe commity, przed push wykonywany jest na nich rebase (git pull --rebase --autostash). Przy konflikcie rebase jest przerywany, nic nie jest wypychane, a naprawa wyjaśnia, co zrobić.",
+          "allow_sensitive": "Commituje zmiany plików wrażliwych już śledzonych przez Git (secrets.yaml, .storage, klucze, baza danych, logi). Nowe pliki wrażliwe są zawsze odrzucane.",
+          "notify_service": "Na przykład notify.mobile_app_telefon. Pozostaw puste, aby wyłączyć.",
+          "notify_image": "Bezwzględny adres URL HTTPS (wymagany przez iOS).",
+          "export_format": "JSON kopiuje pliki .storage bez zmian; YAML zachowuje tylko konfigurację dashboardu, czytelniejszą w diffach.",
+          "export_dir": "W folderze konfiguracji (ścieżka względna zaczyna się w nim) lub w folderze z allowlist_external_dirs.",
+          "commit_before_update": "Gdy instalowana jest aktualizacja (Home Assistant, dodatek, integracja), najpierw zatwierdź i wypchnij konfigurację, aby mieć commit, do którego można wrócić. Jeden commit dla aktualizacji instalowanych razem."
+        }
+      },
+      "batteries_types": {
+        "title": "Typy baterii",
+        "description": "Typy ustawione tutaj mają pierwszeństwo przed typami z Battery Notes. Odznacz typ, aby go usunąć, lub ustaw kolejny poniżej.",
+        "data": {
+          "set": "Ustawione typy",
+          "battery": "Bateria",
+          "type": "Typ",
+          "quantity": "Liczba baterii",
+          "whole_model": "Dla wszystkich urządzeń tego modelu"
+        },
+        "data_description": {
+          "set": "Odznacz typ, aby go usunąć.",
+          "type": "Wybierz lub wpisz (CR2450, 2× AA…).",
+          "whole_model": "Ten sam typ dla wszystkich urządzeń modelu tej baterii."
+        }
+      },
+      "batteries_import": {
+        "title": "Import z Battery Monitor",
+        "description": "Znaleziono w Battery Monitor: {settings} ustawień, {types} typów baterii ustawionych w jego kartach i {stock} typów baterii zapasowych. Zatwierdź, aby przenieść je do System Hub: jego ustawienia zastąpią ustawienia modułu Baterie, a typy baterii już ustawione tutaj zostaną zachowane."
+      },
+      "orphans": {
+        "title": "Porządki",
+        "data": {
+          "scan_interval": "Interwał skanowania",
+          "grace_period": "Okres karencji po uruchomieniu",
+          "stale_hours": "Nieaktualna po",
+          "include_unknown": "Uwzględniaj nieznane encje",
+          "ignored_integrations": "Ignorowane integracje",
+          "ignored_entities": "Ignorowane encje"
+        },
+        "data_description": {
+          "scan_interval": "Minuty między dwoma skanowaniami. Rejestr encji jest też skanowany kilka sekund po każdej zmianie.",
+          "grace_period": "Minuty od uruchomienia Home Assistant do pierwszego skanowania, gdy integracje konfigurują swoje encje.",
+          "stale_hours": "Liczba godzin, przez które encja nadal dostarczana przez swoją integrację musi być niedostępna (lub nieznana), aby została wyświetlona. 0 wyświetla tylko encje, które nie są już dostarczane.",
+          "include_unknown": "Wyświetlaj też encje nieznane przez ten sam czas. Przyciski, sceny i zdarzenia, z natury nieznane, nigdy nie są wyświetlane.",
+          "ignored_integrations": "Integracje, których encje nigdy nie są wyświetlane. Wpisz domenę, aby dodać integrację, której nie ma na liście.",
+          "ignored_entities": "Encje (ID encji) i urządzenia (ID urządzeń), które nigdy nie są wyświetlane. Karta dodaje je tutaj przyciskiem Ignoruj."
+        }
+      },
+      "system": {
+        "title": "System: progi",
+        "description": "Karta System barwi wartość na pomarańczowo od pierwszego progu i na czerwono od drugiego.",
+        "data": {
+          "cpu_warning": "CPU: pomarańczowy od",
+          "cpu_critical": "CPU: czerwony od",
+          "ram_warning": "RAM: pomarańczowy od",
+          "ram_critical": "RAM: czerwony od",
+          "disk_warning": "Dysk: pomarańczowy od",
+          "disk_critical": "Dysk: czerwony od",
+          "temperature_warning": "Temperatura: pomarańczowy od",
+          "temperature_critical": "Temperatura: czerwony od",
+          "swap_warning": "Swap: pomarańczowy od",
+          "swap_critical": "Swap: czerwony od"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatyzacje",
+        "data": {
+          "exclude_devices": "Ignorowane urządzenia",
+          "exclude_entities": "Ignorowane encje"
+        },
+        "data_description": {
+          "exclude_devices": "Ich niedostępne powiązane encje i przypisane do nich nieudane automatyzacje są pomijane na listach, w licznikach i statusie.",
+          "exclude_entities": "Identyfikatory encji lub wzorce z * i ?: pasujące automatyzacje i encje są pomijane na listach, w licznikach i statusie"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Dodaj repozytorium",
+        "data": {
+          "repo_path": "Ścieżka repozytorium",
+          "remote": "Remote",
+          "branch": "Gałąź",
+          "ssh_key": "Prywatny klucz SSH",
+          "author_name": "Imię i nazwisko autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Folder zawierający katalog .git, zwykle /config.",
+          "remote": "Remote Git, do którego wykonywany jest push, zwykle origin.",
+          "branch": "Docelowa gałąź na remote. Pozostaw puste, aby wypchnąć bieżącą gałąź.",
+          "ssh_key": "Klucz prywatny używany do push. Utwórz go akcją generate_ssh_key, a następnie dodaj klucz publiczny jako deploy key z prawem zapisu.",
+          "author_name": "Opcjonalne, zastępuje user.name / user.email repozytorium.",
+          "author_email": "Opcjonalne, zastępuje user.name / user.email repozytorium."
+        }
+      },
+      "git_sync_other": {
+        "title": "Inne repozytorium",
+        "data": {
+          "repo_id": "Repozytorium"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Ustawienia repozytorium",
+        "description": "Repozytorium {repository}",
+        "data": {
+          "repo_path": "Ścieżka repozytorium",
+          "remote": "Remote",
+          "branch": "Gałąź",
+          "ssh_key": "Prywatny klucz SSH",
+          "author_name": "Imię i nazwisko autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Folder zawierający katalog .git, zwykle /config.",
+          "remote": "Remote Git, do którego wykonywany jest push, zwykle origin.",
+          "branch": "Docelowa gałąź na remote. Pozostaw puste, aby wypchnąć bieżącą gałąź.",
+          "ssh_key": "Klucz prywatny używany do push. Utwórz go akcją generate_ssh_key, a następnie dodaj klucz publiczny jako deploy key z prawem zapisu.",
+          "author_name": "Opcjonalne, zastępuje user.name / user.email repozytorium.",
+          "author_email": "Opcjonalne, zastępuje user.name / user.email repozytorium."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Wersjonowanie",
+        "description": "Repozytorium {repository}",
+        "data": {
+          "ai_task_entity": "Encja zadania AI",
+          "commit_language": "Język wiadomości commita",
+          "commit_interval": "Interwał automatycznego commita",
+          "status_interval": "Interwał odświeżania stanu",
+          "fetch_interval": "Interwał sprawdzania remote",
+          "pull_before_push": "Pull przed push",
+          "allow_sensitive": "Zezwalaj na śledzone pliki wrażliwe",
+          "notify_service": "Akcja powiadomienia",
+          "notify_image": "URL obrazu powiadomienia",
+          "export_enabled": "Codzienny eksport dashboardów",
+          "export_time": "Godzina eksportu",
+          "export_dir": "Folder eksportu",
+          "export_format": "Format eksportu",
+          "export_before_commit": "Eksportuj dashboardy przed każdym commitem",
+          "commit_before_update": "Commit przed aktualizacjami"
+        },
+        "data_description": {
+          "ai_task_entity": "Generuje wiadomość Conventional Commits na podstawie diffa. Bez niej używana jest wiadomość ogólna.",
+          "commit_interval": "Commit i push co N minut, gdy są zmiany. 0 wyłącza.",
+          "fetch_interval": "Fetch z remote co N minut, aby widzieć commity wypchnięte z innego miejsca (w tyle, rozbieżność). 0 wyłącza; fetch i tak jest wykonywany przed każdym push.",
+          "pull_before_push": "Gdy remote ma nowe commity, przed push wykonywany jest na nich rebase (git pull --rebase --autostash). Przy konflikcie rebase jest przerywany, nic nie jest wypychane, a naprawa wyjaśnia, co zrobić.",
+          "allow_sensitive": "Commituje zmiany plików wrażliwych już śledzonych przez Git (secrets.yaml, .storage, klucze, baza danych, logi). Nowe pliki wrażliwe są zawsze odrzucane.",
+          "notify_service": "Na przykład notify.mobile_app_telefon. Pozostaw puste, aby wyłączyć.",
+          "notify_image": "Bezwzględny adres URL HTTPS (wymagany przez iOS).",
+          "export_format": "JSON kopiuje pliki .storage bez zmian; YAML zachowuje tylko konfigurację dashboardu, czytelniejszą w diffach.",
+          "export_dir": "W folderze konfiguracji (ścieżka względna zaczyna się w nim) lub w folderze z allowlist_external_dirs.",
+          "commit_before_update": "Gdy instalowana jest aktualizacja (Home Assistant, dodatek, integracja), najpierw zatwierdź i wypchnij konfigurację, aby mieć commit, do którego można wrócić. Jeden commit dla aktualizacji instalowanych razem."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Usuń repozytoria",
+        "description": "Ich encje, urządzenie, naprawy i zapisany stan są usuwane; same repozytoria pozostają bez zmian.",
+        "data": {
+          "git_sync_repositories": "Repozytoria do usunięcia"
+        }
+      },
+      "purge": {
+        "title": "Czyszczenie",
+        "description": "Tylko foldery wewnątrz folderu konfiguracji. Puste podfoldery są usuwane, nigdy wybrany folder.",
+        "data": {
+          "directories": "Foldery",
+          "max_age": "Usuwaj pliki starsze niż"
+        },
+        "data_description": {
+          "directories": "Każdy czyszczony folder, względem folderu konfiguracji, np. mcp_backups. Opróżnij listę, aby niczego nie czyścić.",
+          "max_age": "Dni bez zmian, po których plik jest usuwany, co noc oraz przyciskiem Wyczyść teraz."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Każda linia musi mieć postać domena: minuty, od 1 do 1440 (zha: 30).",
+      "device_already_cycled": "To urządzenie ma już restart przez gniazdko: najpierw go usuń.",
+      "switch_on_device": "Gniazdko nie może być encją samego urządzenia: byłoby niedostępne razem z nim.",
+      "device_without_entities": "To urządzenie nie ma poza gniazdkiem żadnej encji do obserwowania.",
+      "marketplace_not_loaded": "Marketplace nie jest załadowany.",
+      "supervisor_not_available": "Supervisor jest niedostępny: wymagany jest Home Assistant OS lub instalacja Supervised.",
+      "not_a_repository": "Ten folder nie jest repozytorium Git.",
+      "unknown_remote": "Ten remote nie istnieje w repozytorium.",
+      "invalid_branch": "Git nie akceptuje tej nazwy gałęzi.",
+      "author_required": "Git nie wie, kto podpisuje tu commity: podaj e-mail (oraz imię i nazwisko) autora.",
+      "unknown_notify_service": "Ta akcja powiadomienia nie istnieje.",
+      "export_dir_not_allowed": "Folder musi znajdować się w folderze konfiguracji lub w folderze z allowlist_external_dirs, poza folderami ukrytymi, takimi jak .storage.",
+      "battery_required": "Wybierz baterię.",
+      "type_required": "Wybierz lub wpisz typ.",
+      "no_model": "Urządzenie tej baterii nie ma modelu: ustaw typ dla samej baterii.",
+      "critical_below_warning": "Próg czerwony musi być wyższy niż pomarańczowy.",
+      "repository_exists": "To repozytorium jest już skonfigurowane.",
+      "backup_not_loaded": "Integracja Backup nie jest załadowana.",
+      "purge_refused": "Tych folderów nie można czyścić: {refused}. Akceptowane są tylko foldery wewnątrz folderu konfiguracji, z wyjątkiem ukrytych (.storage…) i własnych folderów Home Assistant (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Nic do zaimportowania z Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Strażnik"
+    },
+    "marketplace": {
+      "name": "System Hub Aktualizacje"
+    },
+    "batteries": {
+      "name": "System Hub Baterie"
+    },
+    "git_sync": {
+      "name": "System Hub Wersjonowanie"
+    },
+    "orphans": {
+      "name": "System Hub Porządki"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Wersjonowanie ({repository})"
+    },
+    "database": {
+      "name": "System Hub Baza danych"
+    },
+    "purge": {
+      "name": "System Hub Czyszczenie"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Sprawdź teraz"
+      },
+      "marketplace_check_updates": {
+        "name": "Sprawdź aktualizacje"
+      },
+      "batteries_notify_now": {
+        "name": "Powiadom teraz"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit i push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Eksportuj dashboardy"
+      },
+      "orphans_scan": {
+        "name": "Skanuj teraz"
+      },
+      "purge_now": {
+        "name": "Wyczyść teraz"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Działające kontenery",
+        "state_attributes": {
+          "total": {
+            "name": "Razem"
+          },
+          "error": {
+            "name": "Błąd"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Zatrzymane kontenery",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Ostatnia aktualizacja"
+      },
+      "watchdog_unavailable": {
+        "name": "Niedostępne integracje",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integracje"
+          },
+          "ignored": {
+            "name": "Ignorowane"
+          },
+          "max_reloads": {
+            "name": "Maksymalna liczba ponownych wczytań"
+          },
+          "paused": {
+            "name": "Wstrzymano"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Ostatnie ponowne wczytanie",
+        "state_attributes": {
+          "domain": {
+            "name": "Domena"
+          },
+          "title": {
+            "name": "Tytuł"
+          },
+          "entry_id": {
+            "name": "ID wpisu"
+          },
+          "success": {
+            "name": "Powodzenie"
+          },
+          "reloads": {
+            "name": "Ponowne wczytania"
+          },
+          "history": {
+            "name": "Historia"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Ostatnie sprawdzenie"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Przeładowania w 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Nieudane"
+          },
+          "integrations": {
+            "name": "Integracje"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Status",
+        "state": {
+          "idle": "Bezczynny",
+          "running": "Sprawdzanie",
+          "error": "Błąd"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Sprawdzone"
+          },
+          "total": {
+            "name": "Repozytoria"
+          },
+          "updates": {
+            "name": "Dostępne aktualizacje"
+          },
+          "failed": {
+            "name": "Nieudane"
+          },
+          "error": {
+            "name": "Błąd"
+          },
+          "checking": {
+            "name": "W trakcie sprawdzania"
+          },
+          "installing": {
+            "name": "W trakcie instalacji"
+          },
+          "install_total": {
+            "name": "Aktualizacje do zainstalowania"
+          },
+          "backing_up": {
+            "name": "Tworzenie kopii zapasowej"
+          },
+          "install_failed": {
+            "name": "Nie udało się zainstalować"
+          },
+          "github_connected": {
+            "name": "GitHub połączony"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Ostatnie sprawdzenie",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Częstotliwość sprawdzania"
+          },
+          "next_check": {
+            "name": "Następne sprawdzenie"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Słabe baterie",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Niedostępne"
+          },
+          "due": {
+            "name": "Do zgłoszenia"
+          },
+          "threshold": {
+            "name": "Próg"
+          },
+          "duration": {
+            "name": "Czas trwania"
+          },
+          "batteries": {
+            "name": "Baterie"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Ostatnie powiadomienie",
+        "state_attributes": {
+          "notified": {
+            "name": "Zgłoszone baterie"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Następna wymiana",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Encja"
+          },
+          "name": {
+            "name": "Bateria"
+          },
+          "level": {
+            "name": "Poziom"
+          },
+          "days_left": {
+            "name": "Pozostałe dni"
+          },
+          "forecast_at": {
+            "name": "Prognoza zmierzona"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Zapasowe baterie",
+        "state_attributes": {
+          "stock": {
+            "name": "Na stanie"
+          },
+          "needed": {
+            "name": "Potrzebne"
+          },
+          "short": {
+            "name": "Brakuje"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Stan",
+        "state": {
+          "clean": "Aktualne",
+          "dirty": "Oczekujące zmiany",
+          "ahead": "Oczekuje na push",
+          "error": "Błąd",
+          "behind": "W tyle za remote",
+          "diverged": "Rozbieżność"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Gałąź"
+          },
+          "upstream": {
+            "name": "Gałąź zdalna"
+          },
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "ahead": {
+            "name": "Commity do przodu"
+          },
+          "behind": {
+            "name": "Commity w tyle"
+          },
+          "changed_count": {
+            "name": "Zmienione pliki"
+          },
+          "changed_files": {
+            "name": "Lista zmienionych plików"
+          },
+          "last_error": {
+            "name": "Ostatni błąd"
+          },
+          "ai_task": {
+            "name": "Zadanie AI"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Zmienione pliki"
+      },
+      "git_sync_last_commit": {
+        "name": "Ostatni commit",
+        "state_attributes": {
+          "message": {
+            "name": "Wiadomość"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Skrócony commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Ostatni push",
+        "state_attributes": {
+          "message": {
+            "name": "Wiadomość"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Ostatni eksport dashboardów",
+        "state_attributes": {
+          "files": {
+            "name": "Wyeksportowane pliki"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Gałąź",
+        "state_attributes": {
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "upstream": {
+            "name": "Gałąź zdalna"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Osierocone encje",
+        "state_attributes": {
+          "entities": {
+            "name": "Encje"
+          },
+          "counts": {
+            "name": "Liczniki"
+          },
+          "removed": {
+            "name": "Usunięte"
+          },
+          "stale_hours": {
+            "name": "Nieaktualna po"
+          },
+          "include_unknown": {
+            "name": "Uwzględniaj nieznane"
+          },
+          "ignored_integrations": {
+            "name": "Ignorowane integracje"
+          },
+          "ignored_entities": {
+            "name": "Ignorowane encje"
+          },
+          "devices": {
+            "name": "Urządzenia"
+          },
+          "truncated": {
+            "name": "Poza listą"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Ostatnie skanowanie"
+      },
+      "database_size": {
+        "name": "Rozmiar bazy danych",
+        "state_attributes": {
+          "engine": {
+            "name": "Silnik"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Ostatnie czyszczenie"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Odśwież kontenery",
+      "description": "Odczytuje teraz Home Assistant Core, Supervisor i dodatki z Supervisora."
+    },
+    "watchdog_check": {
+      "name": "Sprawdź integracje",
+      "description": "Wyszukuje integracje, których wszystkie encje są niedostępne, i ponownie wczytuje te, których okres karencji minął."
+    },
+    "watchdog_reset": {
+      "name": "Zresetuj integrację",
+      "description": "Zapomina ponowne wczytania integracji (porzuconej lub nie) i od razu wczytuje ją ponownie.",
+      "fields": {
+        "entry_id": {
+          "name": "Wpis integracji",
+          "description": "Wpis integracji do zresetowania i ponownego wczytania."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Sprawdź aktualizacje",
+      "description": "Sprawdza aktualizacje wszystkich repozytoriów pobranych przez Marketplace. Działa w tle, chyba że ustawiono Czekaj.",
+      "fields": {
+        "wait": {
+          "name": "Czekaj",
+          "description": "Czekaj, aż wszystkie repozytoria zostaną sprawdzone, zanim akcja się zakończy; akcja kończy się wtedy błędem, jeśli sprawdzanie się nie powiodło lub nie udało się sprawdzić repozytorium."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Sprawdź aktualizacje repozytorium",
+      "description": "Sprawdza aktualizacje repozytoriów powiązanych z tymi encjami aktualizacji Marketplace i czeka na wynik.",
+      "fields": {
+        "entity_id": {
+          "name": "Encje aktualizacji",
+          "description": "Encje aktualizacji Marketplace repozytoriów do sprawdzenia."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Zainstaluj aktualizacje",
+      "description": "Instaluje aktualizacje repozytoriów Marketplace, jedną po drugiej, w tle, chyba że ustawiono Czekaj. Tylko administratorzy.",
+      "fields": {
+        "entity_id": {
+          "name": "Encje aktualizacji",
+          "description": "Encje aktualizacji Marketplace do zaktualizowania; pozostaw puste dla wszystkich repozytoriów z aktualizacją."
+        },
+        "wait": {
+          "name": "Czekaj",
+          "description": "Czekaj, aż wszystkie aktualizacje zostaną zainstalowane, zanim akcja się zakończy; akcja kończy się wtedy błędem, jeśli nie udało się zainstalować aktualizacji."
+        },
+        "backup": {
+          "name": "Najpierw kopia zapasowa",
+          "description": "Utwórz automatyczną kopię zapasową Home Assistant przed instalacją; nic nie zostanie zainstalowane, jeśli się nie powiedzie. Zostaw puste, aby użyć opcji integracji."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Powiadom o słabych bateriach",
+      "description": "Wysyła powiadomienie od razu, ze wszystkimi bateriami poniżej progu lub niedostępnymi niezależnie od czasu trwania, albo wiadomość, że żadna nie wymaga uwagi."
+    },
+    "batteries_export": {
+      "name": "Eksportuj baterie do CSV",
+      "description": "Zapisuje każdą monitorowaną baterię (poziom, pomieszczenie, niski, niedostępna, do obsłużenia, od kiedy, rozładowanie na dzień, pozostałe dni, data wymiany) do pliku CSV.",
+      "fields": {
+        "path": {
+          "name": "Plik",
+          "description": "Ścieżka pliku CSV; system_hub_batteries.csv w folderze konfiguracji, gdy puste."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Ustaw zapasowe baterie",
+      "description": "Określa, ile zapasowych baterii danego typu masz; każda wykryta wymiana tego typu je odejmuje.",
+      "fields": {
+        "battery_type": {
+          "name": "Typ baterii",
+          "description": "Tak jak nazywa go Battery Notes, bez liczby: AA, CR2032…"
+        },
+        "count": {
+          "name": "Liczba",
+          "description": "Zapasowe baterie tego typu. Zostaw puste, aby przestać go liczyć."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit i push",
+      "description": "Dodaje wszystkie zmiany do indeksu, wykonuje commit z wiadomością wygenerowaną przez AI (lub podaną) i wypycha do remote.",
+      "fields": {
+        "message": {
+          "name": "Wiadomość",
+          "description": "Wiadomość commita. Generowana przez zadanie AI, gdy pusta."
+        },
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Eksportuj dashboardy",
+      "description": "Kopiuje dashboardy Lovelace z .storage do folderu eksportu.",
+      "fields": {
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Wygeneruj klucz SSH",
+      "description": "Tworzy parę kluczy SSH, jeśli jej brak, i zwraca klucz publiczny do dodania jako deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Wygeneruj wiadomość commita",
+      "description": "Pisze za pomocą zadania AI wiadomość commita dla bieżących zmian, bez wykonywania commita. Zwraca null, gdy nic się nie zmieniło.",
+      "fields": {
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Pobierz zmiany",
+      "description": "Zwraca zmiany, które zawierałby commit, plik po pliku, tak jak pokazuje je widok różnic karty.",
+      "fields": {
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Pobiera zdalne repozytorium i dołącza jego nowe commity: przewinięcie do przodu albo lokalne commity przeniesione na wierzch (tylko przy czystym drzewie roboczym). Konflikt przerywa rebase.",
+      "fields": {
+        "repository": {
+          "name": "Repozytorium",
+          "description": "Ścieżka (lub id) repozytorium. Bez niej: commit i push, pull oraz eksport działają na wszystkich repozytoriach, pozostałe akcje na pierwszym."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Skanuj w poszukiwaniu osieroconych encji",
+      "description": "Przeszukuje rejestr encji w poszukiwaniu encji, których ich integracja już nie dostarcza."
+    },
+    "orphans_remove": {
+      "name": "Usuń osierocone encje",
+      "description": "Usuwa z rejestru encji encje wyświetlone przez ostatnie skanowanie.",
+      "fields": {
+        "entities": {
+          "name": "Encje",
+          "description": "Identyfikatory encji do usunięcia. Każda musi znajdować się na liście osieroconych encji."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignoruj encje",
+      "description": "Dodaje encje lub urządzenia do ignorowanych: nie są już wyświetlane.",
+      "fields": {
+        "entities": {
+          "name": "Encje",
+          "description": "Identyfikatory encji do zignorowania."
+        },
+        "devices": {
+          "name": "Urządzenia",
+          "description": "ID urządzeń do zignorowania (osierocone urządzenia)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Usuń osierocone urządzenia",
+      "description": "Usuwa urządzenia, których wszystkie wpisy integracji zostały usunięte, razem z ich encjami. Tylko urządzenia z listy ostatniego skanowania.",
+      "fields": {
+        "devices": {
+          "name": "Urządzenia",
+          "description": "Identyfikatory urządzeń z atrybutu devices czujnika sierot. Pozostaw puste dla wszystkich osieroconych urządzeń z ostatniego skanowania."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Wyczyść pliki",
+      "description": "Usuwa pliki starsze niż ustawiony wiek w folderach modułu Czyszczenie. Zwraca, co zostało usunięte.",
+      "fields": {
+        "dry_run": {
+          "name": "Próba",
+          "description": "Tylko pokazuje, co zostałoby usunięte, niczego nie usuwając."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Kontener zatrzymany",
+    "containers_down": "{name} powinien działać, ale ma stan {state}.",
+    "containers_back_title": "Kontener wrócił",
+    "containers_back": "{name} znowu działa.",
+    "watchdog_reloaded_title": "Integracja ponownie wczytana",
+    "watchdog_reloaded": "{title} ({domain}) została ponownie wczytana: wszystkie jej encje były niedostępne od {since}. Ponowne wczytanie {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Nie udało się ponownie wczytać integracji",
+    "watchdog_reload_failed": "Nie udało się ponownie wczytać {title} ({domain}): wszystkie jej encje były niedostępne od {since}. Ponowne wczytanie {attempt}/{max}, sprawdź logi.",
+    "watchdog_gave_up_title": "Integracja nadal niedostępna",
+    "watchdog_gave_up": "{title} ({domain}) jest nadal niedostępna. Liczba ponownych wczytań: {attempt}. Nie zostanie ponownie wczytana, dopóki jedna z jej encji nie będzie dostępna.",
+    "watchdog_power_cycled_title": "Urządzenie zrestartowane",
+    "watchdog_power_cycled": "{title} zostało zrestartowane przez {switch}: wszystkie jego encje były niedostępne od {since}. Restart {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Restart urządzenia nie powiódł się",
+    "watchdog_power_cycle_failed": "Nie udało się zrestartować {title} przez {switch}: wszystkie jego encje były niedostępne od {since}. Restart {attempt}/{max}, zobacz logi.",
+    "watchdog_power_cycle_gave_up_title": "Urządzenie nadal niedostępne",
+    "watchdog_power_cycle_gave_up": "{title} jest nadal niedostępne po {attempt} restartach. {switch} nie zostanie ponownie wyłączone, dopóki któraś z jego encji nie będzie dostępna.",
+    "security_refused_title": "Odrzucono logowanie z Internetu",
+    "security_refused": "Home Assistant odrzucił logowanie z {ip} (żądanie: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub nie jest załadowany."
+    },
+    "module_disabled": {
+      "message": "Moduł {module} jest wyłączony w opcjach System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Brak wpisu integracji {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "Nie udało się ponownie wczytać {title}, sprawdź logi. Licznik ponownych wczytań został zresetowany: System Hub zaczyna od nowa."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace nie jest załadowany."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Ta wersja Marketplace nie jest obsługiwana (brak {path}); zgłoś problem na {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace jest wyłączony ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace jest wyłączony."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} nie jest encją aktualizacji Marketplace."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} nie jest repozytorium pobranym przez Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Nie udało się sprawdzić: {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Sprawdzanie zostało anulowane (System Hub został przeładowany lub usunięty)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Pełne sprawdzanie nie powiodło się: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Aktualizacje są już instalowane."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Trwa instalowanie aktualizacji: sprawdź aktualizacje po jego zakończeniu."
+    },
+    "marketplace_install_failed": {
+      "message": "Nie udało się zainstalować: {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Instalacje zostały anulowane (System Hub został przeładowany lub usunięty)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Za mało pozostałych żądań GitHub, aby sprawdzić wszystkie repozytoria (pozostało {remaining}, potrzeba {needed}): sprawdzenie zostanie powtórzone po zresetowaniu limitu o {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Nie udało się odczytać kontenerów z Supervisora: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 słaba bateria"
+    },
+    "batteries_title_many": {
+      "message": "Słabe baterie: {count}"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: słaba{type}"
+    },
+    "batteries_none_title": {
+      "message": "Brak baterii do sprawdzenia"
+    },
+    "batteries_none": {
+      "message": "Wszystkie baterie są powyżej {threshold} % i są dostępne."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: niedostępna{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 bateria do sprawdzenia"
+    },
+    "batteries_check_many": {
+      "message": "Baterie do sprawdzenia: {count}"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} jest poza dozwolonymi folderami (folder konfiguracji lub allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} nie jest plikiem CSV (.csv): eksport zapisuje tylko pliki CSV."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} znajduje się w ukrytym folderze (np. .storage): eksport tam nie zapisuje."
+    },
+    "batteries_spares_short": {
+      "message": "Zapasowe baterie do kupienia: {spares}"
+    },
+    "no_ai_task": {
+      "message": "W opcjach Wersjonowanie nie ustawiono encji zadania AI."
+    },
+    "ai_task_failed": {
+      "message": "Zadanie AI nie zwróciło wiadomości commita."
+    },
+    "diverged": {
+      "message": "Lokalna gałąź i {remote} rozeszły się ({ahead} commitów lokalnych, {behind} commitów zdalnych): nic nie zostało zcommitowane ani wypchnięte. Zobacz Ustawienia → Naprawy."
+    },
+    "behind_remote": {
+      "message": "{remote} ma {behind} nowych commitów, a Pull przed push jest wyłączony: nic nie zostało zcommitowane ani wypchnięte. Zobacz Ustawienia → Naprawy."
+    },
+    "rebase_conflict": {
+      "message": "Commit jest w konflikcie z nowymi commitami {upstream}: rebase został przerwany i nic nie zostało wypchnięte. Zobacz Ustawienia → Naprawy."
+    },
+    "sensitive_files": {
+      "message": "Odrzucono: zmiany obejmują pliki wrażliwe ({files}), które nie są ani commitowane, ani wysyłane do AI task. Dodaj je do .gitignore albo zezwól na śledzone w opcjach Wersjonowanie."
+    },
+    "export_dir_not_allowed": {
+      "message": "Folder eksportu {path} jest poza folderem konfiguracji i allowlist_external_dirs: wybierz inny w opcjach Wersjonowanie."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant wciąż się uruchamia: skanuj ponownie, gdy będzie gotowy."
+    },
+    "orphans_no_entities": {
+      "message": "Brak encji do usunięcia."
+    },
+    "orphans_too_many": {
+      "message": "Maksymalnie {max} encji naraz."
+    },
+    "orphans_not_orphan": {
+      "message": "Nie ma na liście osieroconych encji: {entities}. Przeskanuj ponownie i spróbuj jeszcze raz."
+    },
+    "orphans_not_registered": {
+      "message": "Nie ma w rejestrze encji: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Nie podano urządzenia."
+    },
+    "orphans_not_orphan_device": {
+      "message": "To nie są osierocone urządzenia (najpierw przeskanuj): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Brak w rejestrze urządzeń: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Nieznane repozytorium {repository}. Skonfigurowane repozytoria: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} jest nadal niedostępna",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) jest nadal niedostępna. Liczba ponownych wczytań przez System Hub: {attempt}. Nie zostanie ponownie wczytana, dopóki jedna z jej encji nie będzie dostępna.\n\nSprawdź urządzenie lub usługę, z którą się łączy, oraz logi. Ten problem zniknie, gdy integracja zacznie znów działać.\n\nZatwierdź, aby spróbować ponownie teraz: System Hub zapomina ponowne wczytania i wczytuje integrację ponownie."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub nie jest wczytany.",
+          "reload_started": "Ponowne wczytywanie **{title}**: licznik ponownych wczytań został zresetowany, a System Hub zaczyna od nowa. Ten problem zniknie, gdy tylko wczytywanie się rozpocznie; błąd znajdziesz w logach."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Wersjonowanie nie może wypchnąć {repo}",
+      "description": "Gałąź ma {ahead} lokalnych commitów, których nie ma na {upstream}, a {upstream} ma {behind} commitów, których nie ma tutaj. Wersjonowanie sam nie scala rozbieżnych historii, więc nic nie jest wypychane.\n\nAby to rozwiązać, otwórz terminal w {repo} i uruchom:\n\n```\ngit pull --rebase\n```\n\nRozwiąż ewentualne konflikty (edytuj pliki, `git add`, potem `git rebase --continue`), a następnie ponownie naciśnij **Commit i push**. Ta naprawa zniknie po następnym udanym push."
+    },
+    "behind_remote": {
+      "title": "Wersjonowanie nie może wypchnąć {repo}",
+      "description": "{upstream} ma {behind} commitów, których nie ma tutaj, a **Pull przed push** jest wyłączony w opcjach Wersjonowanie, więc nic nie jest wypychane. Włącz go albo uruchom `git pull --rebase` w terminalu w {repo}. Ta naprawa zniknie po następnym udanym push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore w {repo} nie wyklucza sekretów",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dodaj brakujące wiersze do .gitignore",
+            "description": "Bez tych wierszy Wersjonowanie zcommitowałby i wypchnął hasła, tokeny i magazyn uwierzytelniania Home Assistant:\n\n{lines}\n\nZatwierdź, aby dopisać je do {repo}/.gitignore. Plik już śledzony pozostaje śledzony: usuń go z repozytorium poleceniem `git rm -r --cached secrets.yaml .storage` (pliki zostają na dysku)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Repozytorium Wersjonowanie nie jest załadowane."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "Karty System Hub do zmiany w {path}",
+      "description": "System Hub 2.0 ma jedną kartę i jedną mini kartę; `module:` wybiera, co pokazują. {count} kart w {path} nadal używa typu, który już nie istnieje, a System Hub nie przepisuje pliku YAML. Zmień je tak (opcje się nie zmieniają):\n\n{types}\n\nTa naprawa zniknie przy następnym uruchomieniu, gdy żadna nie zostanie."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (surowa kopia)",
+        "yaml": "YAML (tylko konfiguracja)",
+        "both": "JSON i YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Angielski",
+        "fr": "Francuski",
+        "de": "Niemiecki",
+        "es": "Hiszpański",
+        "sr": "Serbski (cyrylica)",
+        "sr-latn": "Serbski (łacińskie)",
+        "it": "Włoski",
+        "nl": "Niderlandzki",
+        "pt": "Portugalski (Portugalia)",
+        "pl": "Polski",
+        "ro": "Rumuński",
+        "da": "Duński",
+        "sv": "Szwedzki",
+        "bg": "Bułgarski",
+        "ru": "Rosyjski",
+        "uk": "Ukraiński",
+        "hu": "Węgierski",
+        "sk": "Słowacki",
+        "cs": "Czeski",
+        "sl": "Słoweński",
+        "lv": "Łotewski",
+        "el": "Grecki"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "System",
+        "settings": "Ustawienia",
+        "loading": "Ładowanie…",
+        "not_loaded": "System Hub nie jest załadowany.",
+        "load_failed": "Nie udało się załadować: {error}",
+        "refresh": "Odśwież",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatura",
+        "load": "Obciążenie (1, 5, 15 min)",
+        "uptime": "Działa od",
+        "disks": "Dyski",
+        "download": "Pobieranie",
+        "upload": "Wysyłanie",
+        "no_system": "Brak czujników System Monitor: dodaj integrację System Monitor, aby zobaczyć tu system.",
+        "running": "Działa",
+        "stopped": "Zatrzymany",
+        "down": "Powinien działać",
+        "update": "Aktualizacja {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Dodatek",
+        "no_containers": "Nie odczytano jeszcze żadnego kontenera.",
+        "all_available": "Wszystkie integracje są dostępne.",
+        "unavailable_since": "Niedostępna od {date}",
+        "gave_up": "Porzucona",
+        "try_again": "Spróbuj ponownie",
+        "history": "Ostatnie przeładowania",
+        "no_history": "Brak przeładowań.",
+        "paused": "Wstrzymany",
+        "updates": "Dostępne aktualizacje",
+        "no_updates": "Wszystko jest aktualne.",
+        "progress": "Sprawdzono {done} z {total}",
+        "install_all": "Zaktualizuj wszystko",
+        "ha_reload": "Przeładuj konfigurację",
+        "ha_restart": "Uruchom ponownie Home Assistant",
+        "ha_reload_title": "Przeładować konfigurację?",
+        "ha_reload_text": "Cała konfiguracja YAML, którą Home Assistant potrafi przeładować (automatyzacje, skrypty, sceny, szablony, grupy…), zostanie wczytana ponownie, bez restartu.",
+        "ha_restart_title": "Uruchomić ponownie Home Assistant?",
+        "ha_restart_text": "Home Assistant zatrzyma się i uruchomi ponownie: przez chwilę będzie niedostępny, a jego automatyzacje w tym czasie nie działają.",
+        "ha_checking": "Sprawdzanie konfiguracji…",
+        "ha_valid": "Konfiguracja jest poprawna.",
+        "ha_invalid": "Konfiguracja jest niepoprawna: popraw ją przed ponownym uruchomieniem.",
+        "ha_restarting": "Home Assistant uruchamia się ponownie…",
+        "ha_reboot": "Uruchom ponownie hosta",
+        "ha_reboot_title": "Uruchomić ponownie hosta?",
+        "ha_reboot_text": "Komputer, na którym działa Home Assistant, uruchamia się ponownie wraz z Home Assistant i wszystkimi dodatkami: wszystko jest niedostępne przez kilka minut.",
+        "ha_rebooting": "Host uruchamia się ponownie…",
+        "sc_file_editor": "Edytor plików",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Ustawienia",
+        "sc_integrations": "Integracje",
+        "sc_logs": "Logi",
+        "sc_developer_tools": "Narzędzia deweloperskie",
+        "confirm_install": "Zainstalować teraz wszystkie aktualizacje?",
+        "cancel": "Anuluj",
+        "last_check": "Ostatnie sprawdzenie",
+        "next_check": "Następne sprawdzenie",
+        "never": "Nigdy",
+        "low": "Słabe baterie",
+        "unavailable": "Niedostępne",
+        "all_good": "Wszystkie baterie są powyżej {threshold} %.",
+        "changed": "Zmienione pliki",
+        "clean": "Nic do zatwierdzenia.",
+        "message": "Opis commita (opcjonalnie)",
+        "generate": "Napisz z AI",
+        "ahead": "{n} do wypchnięcia",
+        "behind": "{n} do pobrania",
+        "modules": "Moduły",
+        "modules_hint": "Wyłączony moduł przestaje wykonywać sprawdzenia, a jego encje są usuwane; jego ustawienia zostają zachowane.",
+        "save": "Zapisz",
+        "saved": "Zapisano",
+        "configure": "Ustawienia modułów",
+        "git_needs_repo": "Najpierw skonfiguruj repozytorium: jego formularz otworzy się poniżej.",
+        "done": "Gotowe",
+        "failed": "Błąd: {error}",
+        "by_level": "Według poziomu",
+        "by_room": "Pomieszczenia",
+        "by_type": "Typy baterii",
+        "by_forecast": "Według daty wymiany",
+        "no_area": "Bez pomieszczenia",
+        "unknown_type": "Nieznany typ",
+        "rechargeable": "Wbudowany akumulator",
+        "fc_now": "Do wymiany teraz",
+        "fc_month": "W ciągu 30 dni",
+        "fc_quarter": "W ciągu 3 miesięcy",
+        "fc_later": "Później",
+        "fc_none": "Brak prognozy",
+        "forecast": "≈ pozostało {d}",
+        "days": "{n} d",
+        "replace_on": "około {date}",
+        "drain": "−{n} % dziennie",
+        "diff": "Zobacz zmiany",
+        "diff_title": "Zmiany na ‘{branch}’",
+        "diff_loading": "Wczytywanie zmian…",
+        "diff_empty": "Brak zmian do pokazania",
+        "diff_binary": "Plik binarny",
+        "diff_truncated": "Diff ucięty tutaj: pozostałe wiersze: {n}",
+        "diff_more_files": "Niepokazane pliki: {n}",
+        "diff_added": "Dodano",
+        "diff_modified": "Zmieniono",
+        "diff_deleted": "Usunięto",
+        "diff_renamed": "Zmieniono nazwę",
+        "diff_mode": "Zmieniono tryb",
+        "diff_close": "Zamknij",
+        "diff_files_one": "{n} plik",
+        "diff_files_many": "Pliki: {n}",
+        "diff_lines_added": "Dodane wiersze",
+        "diff_lines_deleted": "Usunięte wiersze",
+        "chart_system": "CPU, RAM i temperatura",
+        "chart_network": "Sieć",
+        "chart_disks": "Zajętość dysków",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "teraz",
+        "chart_empty": "Brak historii",
+        "disk": "Dysk",
+        "to_check": "Do sprawdzenia: {n}",
+        "count_one": "1 bateria",
+        "count_many": "Baterie: {n}",
+        "cells_one": "1 bateria",
+        "cells_many": "Baterie: {n}",
+        "to_replace": "Do wymiany",
+        "batt_fine": "W porządku",
+        "nothing_to_replace": "Nic do wymiany",
+        "next_replacement": "Następna wymiana",
+        "hours": "{n} h",
+        "low_for": "słaba od {d}",
+        "unavailable_for": "niedostępna od {d}",
+        "unknown_type_hint": "Ustaw w Konfiguruj → Baterie: typy baterii",
+        "checking": "Sprawdzanie repozytoriów…",
+        "remaining": "≈ pozostało {t}",
+        "failed_count": "Niepowodzenia: {n}",
+        "could_not_check": "Nie udało się sprawdzić",
+        "could_not_install": "Nie udało się zainstalować",
+        "not_checked": "Niesprawdzone repozytoria: {n} — żadne konto GitHub nie jest połączone z Marketplace",
+        "rate_limit": "GitHub: pozostało żądań: {n}",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Czas pracy",
+        "ip_address": "Adres IP",
+        "database": "Baza danych",
+        "disk_wear": "Zużycie dysku",
+        "last_backup": "Ostatnia kopia zapasowa",
+        "next_backup": "Następna kopia zapasowa",
+        "backing_up": "Tworzenie kopii…",
+        "backup_failed": "Ostatnia kopia zapasowa nie powiodła się",
+        "processes": "Procesy",
+        "power_cycles": "Restarty przez gniazdko",
+        "pc_line": "niedostępne {delay} min · wyłączone {off} s",
+        "pc_count": "restarty: {n}/{max}",
+        "pc_available": "Dostępne",
+        "pc_unavailable": "Niedostępne",
+        "plug_off": "Gniazdko wyłączone: nietknięte",
+        "plug_unavailable": "Gniazdko niedostępne",
+        "unknown_device": "Urządzenie usunięte",
+        "open_device": "Urządzenie",
+        "pc_none": "Brak restartów przez gniazdko: dodaj w Konfiguruj → Strażnik: dodaj restart przez gniazdko.",
+        "pc_configure": "Dodaj lub usuń w Konfiguruj",
+        "orph_reason_entry_removed": "Integracja usunięta",
+        "orph_reason_integration_missing": "Integracja niewczytana",
+        "orph_reason_not_provided": "Niedostarczona",
+        "orph_reason_unavailable": "Niedostępna",
+        "orph_reason_unknown": "Nieznana",
+        "orph_search": "Szukaj",
+        "orph_all_integrations": "Wszystkie integracje",
+        "orph_list_title": "Osierocone encje",
+        "orph_no_match": "Żadna encja nie pasuje do filtrów",
+        "orph_empty": "Każda encja jest dostarczana przez swoją integrację",
+        "orph_for": "od {d}",
+        "orph_disabled": "wyłączona",
+        "orph_select_all": "Zaznacz wyświetlane ({n})",
+        "orph_show_all": "Pokaż wszystkie ({n})",
+        "orph_selected_one": "{n} zaznaczona",
+        "orph_selected_many": "{n} zaznaczonych",
+        "orph_remove": "Usuń",
+        "orph_ignore": "Ignoruj",
+        "orph_clear": "Wyczyść zaznaczenie",
+        "orph_confirm_remove_one": "Usunąć {n} encję z rejestru encji?",
+        "orph_confirm_remove_many": "Usunąć {n} encji z rejestru encji?",
+        "orph_confirm_remove_text": "Ich historia pozostaje w bazie danych. Encja nadal dostarczana przez swoją integrację powróci, jeśli integracja utworzy ją ponownie.",
+        "orph_confirm_ignore_one": "Zignorować {n} encję?",
+        "orph_confirm_ignore_many": "Zignorować {n} encji?",
+        "orph_confirm_ignore_text": "Nie będą już wyświetlane. Usuń je z ignorowanych encji w opcjach integracji.",
+        "orph_used_by": "Używana przez {n}",
+        "orph_ref_automation": "Automatyzacja",
+        "orph_ref_script": "Skrypt",
+        "orph_ref_scene": "Scena",
+        "orph_ref_group": "Grupa",
+        "orph_ref_dashboard": "Dashboard",
+        "orph_confirm_used_one": "{n} zaznaczona encja jest nadal używana: to, co jej używa, może przestać działać.",
+        "orph_confirm_used_many": "{n} zaznaczonych encji jest nadal używanych: to, co ich używa, może przestać działać.",
+        "orph_remove_anyway": "Usuń mimo to",
+        "orph_and_more": "i {n} więcej",
+        "orph_removed_one": "Usunięto {n} encję",
+        "orph_removed_many": "Usunięto {n} encji",
+        "orph_devices_title": "Osierocone urządzenia",
+        "orph_devices_hint": "Ich integracja została usunięta: nic ich już nie dostarcza",
+        "orph_remove_devices": "Usuń urządzenia",
+        "orph_confirm_devices": "Usunąć osierocone urządzenia?",
+        "orph_confirm_devices_text": "Znikają z rejestru urządzeń razem z encjami. Ich historia zostaje w bazie danych.",
+        "orph_devices_removed": "Usunięte osierocone urządzenia: {n}",
+        "orph_confirm_ignore_devices": "Zignorować wybrane urządzenia?",
+        "orph_devices_ignored": "Zignorowane osierocone urządzenia: {n}",
+        "orph_kept": "Zachowane, już nie osierocone: {n}",
+        "orph_dev_entities": "Encje: {n}",
+        "orph_ignored_one": "Zignorowano {n} encję",
+        "orph_ignored_many": "Zignorowano {n} encji",
+        "orph_waiting": "Oczekiwanie na pierwsze skanowanie",
+        "orph_never_scanned": "Jeszcze nie przeskanowano",
+        "orph_stat_removed": "Usunięte",
+        "orph_stat_removed_hint": "Od uruchomienia Home Assistant",
+        "orph_stat_ignored": "Ignorowane",
+        "orph_all": "Wszystkie",
+        "orph_confirm_devices_used": "Urządzenia nadal używane przez automatyzacje lub skrypty: {n}. Mogą one przestać działać.",
+        "network_total": "Odebrane / wysłane",
+        "update_to": "Aktualizacja do {versions}",
+        "up_to_date": "Aktualne",
+        "export_csv": "Eksportuj CSV",
+        "spares": "Zapas",
+        "to_buy": "{n} do kupienia",
+        "set_stock": "Ustaw zapas",
+        "stock_type": "Typ baterii",
+        "stock_count": "Liczba",
+        "search_batteries": "Szukaj: nazwa, pokój, typ",
+        "no_match": "Żadna bateria nie pasuje",
+        "auto_failed": "Nieudane automatyzacje",
+        "auto_linked": "Niedostępne powiązane encje",
+        "auto_sensor_unavailable": "Czujnik niedostępny",
+        "auto_unavailable": "Sensory Automation Monitor są niedostępne.",
+        "auto_not_found": "Nie znaleziono Automation Monitor. Czy integracja Automation Monitor jest zainstalowana?",
+        "auto_all_ok": "Wszystko OK",
+        "auto_step": "Krok",
+        "auto_streak": "Błędy z rzędu: {n}",
+        "auto_used_by": "Używana przez",
+        "auto_trace": "Ślad",
+        "auto_edit": "Edytuj",
+        "auto_clear": "Wyczyść",
+        "auto_clear_all": "Wyczyść wszystko",
+        "auto_rebuild": "Odśwież",
+        "auto_rebuild_title": "Odbuduj listę encji używanych przez automatyzacje, skrypty i sceny",
+        "auto_confirm_clear": "Wyczyścić błąd {name}? Zostanie ponownie zgłoszony przy następnym błędzie.",
+        "auto_confirm_clear_all": "Wyczyścić wszystkie nieudane automatyzacje? Zostaną ponownie zgłoszone przy następnym błędzie.",
+        "auto_show_more": "Pokaż więcej ({n})",
+        "auto_show_less": "Pokaż mniej",
+        "auto_last_failure": "Ostatni błąd",
+        "unsaved": "Niezapisane zmiany",
+        "discard": "Odrzuć",
+        "containers": "Kontenery",
+        "mk_title": "Dostępne aktualizacje: {n}",
+        "mk_title_one": "Dostępna 1 aktualizacja",
+        "mk_checked": "Sprawdzono {when}",
+        "mk_next": "następne sprawdzenie {when}",
+        "mk_failed": "Nie udało się sprawdzić: {n}",
+        "mk_notes": "Informacje o wydaniu",
+        "mk_install": "Aktualizuj",
+        "mk_major": "główna",
+        "mk_minor": "drobna",
+        "mk_patch": "poprawka",
+        "gh_connected": "GitHub połączony",
+        "gh_not_connected": "Brak połączonego konta GitHub",
+        "gh_retry": "limit osiągnięty, kolejna próba {when}",
+        "tab_containers": "Kontenery i procesy",
+        "settings_system": "Progi System",
+        "settings_system_hint": "Kiedy CPU, RAM, dysk, temperatura i swap zmieniają kolor na pomarańczowy i czerwony",
+        "settings_unavailable": "Tych ustawień nie można tu pokazać: otwórz Konfiguruj",
+        "gh_requests": "Pozostało zapytań: {n}",
+        "tab_status": "Status",
+        "st_score": "kondycja / 100",
+        "st_point": "1 punkt do sprawdzenia",
+        "st_points": "Punkty do sprawdzenia: {n}",
+        "st_all_good": "Wszystko w porządku",
+        "st_priority": "Do załatwienia najpierw",
+        "st_priority_hint": "najpierw krytyczne",
+        "st_view": "Zobacz",
+        "st_n_bad": "Krytyczne: {n}",
+        "st_n_warn": "Do obserwacji: {n}",
+        "st_n_info": "Info: {n}",
+        "st_n_good": "OK: {n}",
+        "st_up": "czas pracy: {time}",
+        "st_normal": "Wszystko w normie",
+        "st_high": "Wysokie: {what}",
+        "st_stopped": "Zatrzymane: {n}",
+        "st_all_running": "Wszystko działa",
+        "st_available": "Dostępne: {n}",
+        "st_gave_up": "Porzucone: {n}",
+        "st_unavailable": "Niedostępne: {n}",
+        "st_failing": "Z błędami: {n}",
+        "st_linked": "Niedostępne powiązane encje: {n}",
+        "st_to_replace": "Do wymiany: {n}",
+        "st_changed": "Zmienione pliki: {n}",
+        "st_to_push": "Do wypchnięcia: {n}",
+        "st_error": "Ostatnia synchronizacja nie powiodła się",
+        "st_pushed": "wypchnięto {when}",
+        "st_entities": "Encje: {n}",
+        "st_devices": "Urządzenia: {n}",
+        "st_none": "Brak",
+        "st_scanned": "sprawdzono {when}",
+        "st_device": "Urządzenia: 1",
+        "modules_tabs": "Moduły i karty",
+        "modules_tabs_hint": "Ustaw kolejność grup przyciskami ↑ ↓, a modułów w grupie przeciągając ═; pierwsza karta otwiera się domyślnie.",
+        "settings_display": "Wyświetlanie",
+        "hide_header": "Ukryj górny pasek",
+        "hide_header_hint": "Pasek z tytułem i przyciskiem menu nad kartami; na telefonie przycisk menu przechodzi obok kart.",
+        "hide_header_off": "Nie",
+        "hide_header_all": "Dla wszystkich",
+        "hide_header_non_admin": "Dla nie-administratorów",
+        "hide_header_non_admin_note": "Panel jest na razie dostępny tylko dla administratorów: ten wybór zadziała, jeśli zostanie udostępniony innym użytkownikom.",
+        "shortcuts": "Skróty",
+        "shortcuts_hint": "Okrągłe ikony obok przycisków ponownego uruchamiania na karcie System; każda pojawia się tylko, gdy jej strona jest dostępna.",
+        "buttons": "Przyciski",
+        "buttons_hint": "Przeładuj konfigurację, Uruchom ponownie i Uruchom ponownie hosta na karcie System; każdy wyłączony jest ukryty.",
+        "enabled": "Włączone",
+        "disabled": "Wyłączone",
+        "tab_default": "domyślna",
+        "drag": "Przenieś",
+        "st_hint": "Stan instancji w skrócie",
+        "stopped_allowed": "Zatrzymany (dozwolone)",
+        "tab_system": "Zasoby",
+        "tab_watchdog": "Strażnik",
+        "tab_marketplace": "Aktualizacje",
+        "tab_orphans": "Porządki",
+        "tab_automations": "Automatyzacje",
+        "tab_batteries": "Baterie",
+        "tab_git_sync": "Wersjonowanie",
+        "group_reliability": "Niezawodność",
+        "group_maintenance": "Konserwacja",
+        "group_devices": "Urządzenia",
+        "move_up": "W górę",
+        "move_down": "W dół",
+        "upd_backup": "Utwórz kopię przed instalacją",
+        "upd_available": "Dostępne: {n}",
+        "upd_uptodate": "Aktualne: Home Assistant {system}, dodatki {addons}, urządzenia i usługi {devices}",
+        "upd_restart_core": "Uruchamia ponownie Home Assistant",
+        "upd_restart_supervisor": "Uruchamia ponownie Supervisor",
+        "upd_restart_os": "Uruchamia ponownie hosta",
+        "upd_confirm": "Zainstalować {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Zainstalować {n} aktualizacji jedna po drugiej?",
+        "upd_all_restart": "Home Assistant uruchomi się ponownie na końcu.",
+        "upd_all_os_later": "Home Assistant OS zostaje na później: zainstaluj go, gdy Home Assistant wróci.",
+        "tab_backups": "Kopie zapasowe",
+        "bk_ago": "Ostatnia kopia {when}",
+        "bk_none": "Brak kopii",
+        "bk_size": "Rozmiar ostatniej",
+        "bk_locations": "Lokalizacje",
+        "bk_locations_ok": "{ok} / {total} aktualne",
+        "bk_days": "Ostatnie 30 dni",
+        "bk_list": "Kopie zapasowe",
+        "bk_auto": "Automatyczna",
+        "bk_manual": "Ręczna",
+        "bk_now": "Utwórz kopię teraz",
+        "bk_settings": "Ustawienia kopii",
+        "bk_old": "Ostatnia udana kopia jest starsza niż {n} dni.",
+        "bk_failed_location": "Błąd",
+        "bk_ok_location": "Aktualna",
+        "bk_kept": "Zachowane: {n}",
+        "bk_read_failed": "Nie udało się odczytać kopii: {error}",
+        "upd_heading": "Home Assistant, dodatki i urządzenia",
+        "upd_device": "Urządzenie",
+        "mk_update_marketplace": "Aktualizuj Marketplace",
+        "upd_available_detail": "Dostępne: {n} ({system} spoza Marketplace, {marketplace} z Marketplace)",
+        "upd_uptodate_short": "Aktualne: {n}",
+        "tab_silent": "Ciche urządzenia",
+        "sl_silent": "Ciche",
+        "sl_weak": "Słaby sygnał",
+        "sl_tracked": "Obserwowane urządzenia",
+        "sl_ignored": "Ignorowane",
+        "sl_n_silent": "Ciche: {n}",
+        "sl_n_weak": "Ze słabym sygnałem: {n}",
+        "sl_all_heard": "Wszystkie słychać",
+        "sl_followed": "Obserwowane urządzenia: {n}",
+        "sl_all": "Wszystkie",
+        "sl_none": "Wszystkie obserwowane urządzenia odezwały się niedawno, z dobrym sygnałem.",
+        "sl_heard": "odezwało się {when}",
+        "sl_unavailable_since": "niedostępne od {when}",
+        "sl_battery": "bateria {n} %",
+        "sl_battery_unknown": "bateria",
+        "sl_mains": "sieć",
+        "sl_ignore": "Ignoruj",
+        "sl_hint": "Ciche: brak sygnału od ponad {battery} h na baterii, {mains} h z sieci. Słaby sygnał: LQI poniżej 50, RSSI poniżej −80 dBm.",
+        "sl_ignored_done": "Zignorowano: {name}",
+        "sl_view_list": "Lista",
+        "sl_view_zigbee": "Sieć Zigbee",
+        "sl_view_zwave": "Sieć Z-Wave",
+        "sl_view_matter": "Sieć Matter",
+        "sl_net_reload": "Odczytaj ponownie",
+        "sl_net_loading": "Odczyt sieci…",
+        "sl_net_scanning": "Zigbee2MQTT skanuje swoją sieć, może to potrwać minutę lub dwie…",
+        "sl_net_failed": "Nie udało się odczytać sieci: {error}",
+        "sl_net_timeout": "Zigbee2MQTT nie odpowiedział na {topic}.",
+        "sl_net_heard": "Słyszane: {n}",
+        "sl_net_only": "Tylko nieme",
+        "sl_net_matter_hint": "Matter nie podaje tablicy sąsiadów: każde urządzenie jest pod swoją siecią (Thread, Wi-Fi, Ethernet), najpierw routery, urządzenia mostka pod nim.",
+        "sl_net_zwave_hint": "Z-Wave podaje dla każdego urządzenia ostatnią działającą trasę: jego połączenie wskazuje ostatni wzmacniacz na tej trasie, kropkowane połączenia biegną trasami między wzmacniaczami; sygnał to RSSI (dBm).",
+        "sl_role_hub": "Sieć",
+        "sl_role_coordinator": "Koordynator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Mostek",
+        "sl_role_end": "Urządzenie końcowe",
+        "sl_net_legend": "Każde łącze wskazuje rodzica: zielone silne, bursztynowe średnie, czerwone słabe, grubsze gdy silniejsze; kreskowane: urządzenie końcowe; kropkowane: siatka między routerami",
+        "sl_net_map": "Mapa sieci",
+        "sl_net_empty": "Nie znaleziono urządzeń w tej sieci.",
+        "sl_net_via": "przez {name}",
+        "sl_net_wifi": "Matter przez Wi-Fi",
+        "sl_net_ethernet": "Matter przez Ethernet",
+        "sl_net_other": "Inne urządzenia Matter",
+        "sl_net_tree": "Lista według routerów",
+        "sl_net_fit": "Pokaż wszystko",
+        "sl_net_labels": "Nazwy",
+        "sl_net_search": "Szukaj",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Rola",
+        "sl_net_status": "Stan",
+        "sl_net_parent": "Rodzic",
+        "sl_net_model": "Model",
+        "sl_net_area": "Obszar",
+        "tab_logs": "Dzienniki",
+        "lg_n_errors": "Błędy: {n}",
+        "lg_n_warnings": "Ostrzeżenia: {n}",
+        "lg_frequent": "Częste",
+        "lg_no_errors": "Brak błędów",
+        "lg_no_frequent": "Brak częstych błędów",
+        "lg_n_occasional": "Sporadyczne błędy: {n}",
+        "lg_errors": "Błędy",
+        "lg_warnings": "Ostrzeżenia",
+        "lg_integrations": "Integracje",
+        "lg_ignored": "Ignorowane",
+        "lg_level": "Poziom",
+        "lg_period": "Okres",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Od uruchomienia",
+        "lg_clear": "Wyczyść dziennik",
+        "lg_clear_confirm": "Wyczyścić dziennik Home Assistant? Komunikaty zachowane od uruchomienia zostaną usunięte.",
+        "lg_full": "Pełny dziennik",
+        "lg_reload": "Przeładuj",
+        "lg_traceback": "Ślad stosu",
+        "lg_none": "Brak ostrzeżeń i błędów w tym okresie.",
+        "lg_no_entry": "Brak wpisu tej integracji do przeładowania.",
+        "tab_database": "Baza danych",
+        "db_size": "Rozmiar",
+        "db_limit": "Ostrzega powyżej {n} GiB",
+        "db_no_size": "Rozmiar nieznany dla tego silnika",
+        "db_days": "{n} dni",
+        "db_retention": "Przechowywanie",
+        "db_no_auto_purge": "Przechowywanie, bez automatycznego czyszczenia",
+        "db_states_day": "Stany w 24 h",
+        "db_engine": "Silnik",
+        "db_repack": "Wyczyść i skompaktuj",
+        "db_repack_confirm": "Usunąć historię starszą niż {n} dni i skompaktować bazę? Baza jest w tym czasie zajęta.",
+        "db_over": "Powyżej {n} GiB",
+        "db_recount": "Policz ponownie",
+        "db_excluded": "Wykluczona",
+        "db_purge": "Wyczyść ich historię",
+        "db_purge_confirm": "Usunąć całą historię {n} wybranych encji? Tego nie można cofnąć.",
+        "db_exclude": "Aby przestać je zapisywać, dodaj do configuration.yaml:",
+        "db_copy": "Kopiuj",
+        "db_copied": "Skopiowano",
+        "db_adv_title": "Zalecana konfiguracja",
+        "db_adv_sub": "−{pct} % stanów dziennie · {n} encji → {lines} wierszy",
+        "db_adv_pick": "Zaznacz integracje do wyłączenia z recordera.",
+        "db_adv_none": "Nic do zalecenia: żadna integracja nie zapisuje wielu stanów, których nikt nie czyta.",
+        "db_adv_whole": "Cała domena",
+        "db_adv_entities": "{n} encji",
+        "db_adv_lines": "{g} symboli wieloznacznych + {e} encji",
+        "db_adv_day": "{n} stanów dziennie",
+        "db_adv_noisy": "Tylko wyświetlanie",
+        "db_adv_stats": "Głównie statystyki",
+        "db_adv_kept": "+{n} zachowanych",
+        "db_adv_kept_title": "Wyłącz też {n} encji zachowanych ze względu na historię lub statystyki",
+        "db_adv_replace": "Zastąp sekcję exclude: w recorder: w pliku configuration.yaml przez:",
+        "db_adv_add": "Nie udało się odczytać configuration.yaml: dodaj te wiersze do sekcji exclude: w recorder:, obok już istniejących:",
+        "db_pick_hint": "Wybierz urządzenia lub rozwiń jedno, aby wybrać niektóre jego encje, by wyczyścić ich historię lub wykluczyć je z rejestratora.",
+        "db_none": "Brak stanów zapisanych w 24 godziny.",
+        "db_top": "Urządzenia, które zapisują najwięcej (24 h)",
+        "db_counted": "policzono {when}",
+        "db_n_states": "{n} stanów w 24 h",
+        "db_entities_one": "1 encja",
+        "db_entities_many": "{n} encji",
+        "db_excluded_some": "{n} wykluczonych",
+        "db_more_one": "jeszcze 1 encja",
+        "db_more": "jeszcze {n} encji",
+        "db_unfold": "Jego encje",
+        "db_no_device": "Bez urządzenia",
+        "db_growth": "Wzrost w {n} dni",
+        "db_growth_title": "Zmiana rozmiaru według średnich dziennych, które rejestrator przechowuje dla czujnika rozmiaru (wykres 30 dni)",
+        "db_free": "Zwolnione przez repack",
+        "db_free_title": "Wolne miejsce w bazie danych, odzyskiwane przez “Wyczyść i skompaktuj”",
+        "db_tables": "Tabele",
+        "db_rows": "{n} wierszy",
+        "db_rows_one": "1 wiersz",
+        "tab_security": "Bezpieczeństwo",
+        "sc_refused": "Odrzucone logowania",
+        "sc_refused_day": "Odrzucone logowania · 24 h",
+        "sc_admins_no_mfa": "Admini bez 2FA",
+        "sc_n_of": "{n} z {total}",
+        "sc_tokens": "Tokeny długoterminowe",
+        "sc_tokens_unused": "{n} nieużywane",
+        "sc_no_external": "Brak zewnętrznego URL",
+        "sc_scanned": "przeanalizowano {when}",
+        "sc_scan": "Analizuj teraz",
+        "sc_internet": "Internet",
+        "sc_local": "Sieć lokalna",
+        "sc_attempts": "×{n}",
+        "sc_last": "ostatnia {when}",
+        "sc_banned": "Zablokowany",
+        "sc_ignore": "Ignoruj",
+        "sc_unignore": "Przestań ignorować",
+        "sc_ignored": "Ignorowany",
+        "sc_days7": "7 dni",
+        "sc_none_refused": "Brak odrzuconych logowań od 7 dni.",
+        "sc_ban_on": "Automatyczna blokada włączona: IP jest blokowany po {n} błędach (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatyczna blokada wyłączona (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP zablokowanych w ip_bans.yaml.",
+        "sc_bans_untracked": "Blokady IP nie są śledzone.",
+        "sc_accounts": "Konta",
+        "sc_owner": "Właściciel",
+        "sc_admin": "Administrator",
+        "sc_user": "Użytkownik",
+        "sc_local_only": "tylko logowanie lokalne",
+        "sc_active_when": "aktywny {when}",
+        "sc_never_active": "nigdy aktywny",
+        "sc_sessions": "sesji: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Bez 2FA",
+        "sc_local_pill": "Lokalny",
+        "sc_disabled": "Wyłączony",
+        "sc_created": "utworzony {when}",
+        "sc_used": "użyty {when}",
+        "sc_used_from": "użyty {when} z {ip}",
+        "sc_never_used": "nigdy nieużyty",
+        "sc_unused": "Nieużywany",
+        "sc_revoke": "Unieważnij",
+        "sc_revoke_confirm": "Unieważnić token „{name}”? To, co go używa, nie będzie mogło się połączyć.",
+        "sc_tokens_note": "Wymienione są tylko tokeny długoterminowe; sesje aplikacji i przeglądarek są liczone na konto.",
+        "sc_exposure": "Ekspozycja",
+        "sc_https_ok": "Zewnętrzny URL przez HTTPS",
+        "sc_https_no": "Zewnętrzny URL bez HTTPS",
+        "sc_proxy": "Zaufane proxy",
+        "sc_no_proxy": "Brak zaufanego proxy",
+        "sc_ip_ban": "Blokada IP",
+        "sc_on_n": "włączona · {n} prób",
+        "sc_off": "wyłączona",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "połączono",
+        "sc_not_connected": "nie połączono",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Do sprawdzenia",
+        "sc_addons": "Dodatki",
+        "sc_addons_ok": "{total} · {ok} bez uwag",
+        "sc_unprotected": "Niechroniony",
+        "sc_full_access": "Pełny dostęp",
+        "sc_host_network": "Sieć hosta",
+        "sc_protection_off": "tryb chroniony wyłączony",
+        "sc_full_access_s": "pełny dostęp do sprzętu",
+        "sc_host_network_s": "dostęp do sieci hosta",
+        "sc_rating": "ocena bezpieczeństwa {n}/8",
+        "sc_config": "Konfiguracja",
+        "sc_in_clear": "Dane logowania jawnym tekstem",
+        "sc_line": "wiersz {n}",
+        "sc_config_note": "Wartości nigdy nie są pokazywane: tylko plik, wiersz i klucz. Przenieś je do secrets.yaml.",
+        "sc_config_none": "Brak danych logowania jawnym tekstem w plikach YAML.",
+        "sc_n_refused": "{n} odrzuconych logowań",
+        "sc_n_points": "{n} punktów do sprawdzenia",
+        "sc_all_good": "Nic do zgłoszenia",
+        "sc_n_unprotected": "{n} dodatków niechronionych",
+        "sc_n_no_mfa": "{n} adminów bez 2FA",
+        "sc_n_in_clear": "{n} danych logowania jawnym tekstem",
+        "sc_n_unused": "{n} nieużywanych tokenów",
+        "card_admin_only": "System Hub: tylko dla administratorów",
+        "card_module": "Moduł",
+        "card_module_off": "System Hub: włącz moduł {module}, aby wyświetlić tę kartę",
+        "card_groups": "Grupy",
+        "card_hide_ok": "Ukryj to, co w porządku",
+        "card_show_title": "Pokaż tytuł",
+        "card_show_subtitle": "Pokaż podtytuł",
+        "card_illustration": "Ilustracja",
+        "card_illustration_theme": "Motyw ilustracji",
+        "card_theme_auto": "Automatycznie (według motywu)",
+        "card_theme_day": "Dzień",
+        "card_theme_night": "Noc",
+        "card_zoom": "Przycisk szczegółów",
+        "card_zoom_in": "Pokaż szczegóły",
+        "card_zoom_out": "Wróć do widoku kompaktowego",
+        "sc_allowed": "Dozwolony",
+        "sc_allow": "Zezwól",
+        "sc_disallow": "Cofnij",
+        "mk_backing_up": "Tworzenie kopii zapasowej Home Assistant…",
+        "mk_installing": "Instalowanie {n} / {total}: {name}",
+        "mk_queued": "Oczekuje",
+        "sc_outbound": "Połączenia wychodzące",
+        "sc_ob_hosts": "Kontaktowane hosty · 7 dni",
+        "sc_ob_new_n": "nowe: {n}",
+        "sc_ob_new": "Nowy",
+        "sc_ob_all": "Wszystkie",
+        "sc_ob_custom_only": "Tylko niestandardowe",
+        "sc_ob_all_known": "Oznacz wszystkie jako znane",
+        "sc_ob_known": "Znany",
+        "sc_ob_fold": "Ukryj hosty {name}",
+        "sc_ob_unfold": "Pokaż hosty {name}",
+        "sc_ob_group_sub": "hosty: {hosts} · połączenia: {n} · ostatnie {when}",
+        "sc_ob_custom": "Niestandardowa",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "połączenia: {n}",
+        "sc_ob_first": "pierwszy kontakt {when}",
+        "sc_ob_learning": "Nauka do {when}: hosty widziane do tego czasu są uznawane za znane.",
+        "sc_ob_note": "Połączenia otwierane przez Home Assistant Core, przypisane do integracji, która o nie prosi; przechowywane 7 dni (dodatki i Supervisor nie są widoczne). Dotychczasowy koszt śledzenia: {ms} ms na {n} połączeń.",
+        "sc_ob_summary": "integracje: {integrations} · hosty: {hosts}",
+        "sc_ob_off": "Nie są śledzone. Włącz w Ustawienia → Bezpieczeństwo; wyłączone niczego nie przechwytuje i niczego nie zużywa.",
+        "sc_ob_none": "Nie widziano jeszcze żadnego połączenia.",
+        "sc_n_outbound_new": "nowe hosty wychodzące: {n}",
+        "sc_ob_unattributed": "Nieprzypisane",
+        "sc_ob_partial": "Nie udało się przechwycić resolvera aiohttp: większość połączeń HTTP jest pomijana.",
+        "sub_security": "Logowania",
+        "sub_security_accounts": "Konta",
+        "sub_security_system": "Dodatki i konfiguracja",
+        "sub_security_outbound": "Wychodzące",
+        "purge": "Czyszczenie",
+        "tab_purge": "Czyszczenie",
+        "pg_folders": "Foldery",
+        "pg_to_delete": "Pliki starsze niż {n} dni",
+        "pg_reclaim": "Miejsce do zwolnienia",
+        "pg_last": "Ostatnie czyszczenie",
+        "pg_last_done": "Usunięto {n} plików, zwolniono {size}",
+        "pg_never": "Jeszcze nie uruchomiono",
+        "pg_now": "Wyczyść teraz",
+        "pg_confirm": "Usunąć {n} plików ({size}) niezmienianych od {days} dni? Tego nie można cofnąć.",
+        "pg_errors": "Nie udało się usunąć {n} plików podczas ostatniego czyszczenia",
+        "pg_files": "{n} plików, {size}",
+        "pg_oldest": "najstarszy {when}",
+        "pg_n_old": "{n} do usunięcia · {size}",
+        "pg_nothing": "Nic do usunięcia",
+        "pg_missing": "Nie znaleziono folderu: na razie nic do czyszczenia",
+        "pg_missing_short": "Nie znaleziono",
+        "pg_left_out": "Pominięty",
+        "pg_refused_root": "Folder konfiguracji (ani folder, który go zawiera) nigdy nie jest czyszczony",
+        "pg_refused_protected": "Folder ukryty lub własny Home Assistant: nigdy nie jest czyszczony",
+        "pg_refused_outside": "Poza folderem konfiguracji",
+        "pg_n_left_out": "Pominięto {n} folderów",
+        "pg_rule": "Co noc: pliki starsze niż {n} dni",
+        "pg_none": "Brak folderu: dodaj go w Konfiguruj.",
+        "pk_title": "Wybierz foldery do czyszczenia",
+        "pk_sub": "Tylko foldery wewnątrz /config",
+        "pk_back": "Wstecz",
+        "pk_up": "Folder nadrzędny",
+        "pk_search": "Szukaj",
+        "pk_name": "Nazwa",
+        "pk_content": "Zawartość",
+        "pk_modified": "Zmieniono",
+        "pk_protected": "Chroniony",
+        "pk_empty": "Brak podfolderów",
+        "pk_old": "{n} starszych niż {days} d",
+        "pk_use": "Użyj folderów: {n}",
+        "pk_open": "Otwórz",
+        "pk_many": "{n}+ plików",
+        "pg_choose": "Wybierz foldery",
+        "pg_remove": "Usuń",
+        "pk_this": "Zaznacz ten folder",
+        "panel_outdated": "System Hub został zaktualizowany do {version}, gdy ta strona była otwarta: odśwież ją, aby użyć nowego panelu.",
+        "panel_reload": "Odśwież stronę",
+        "sl_view_bluetooth": "Sieć Bluetooth",
+        "sl_net_bluetooth_hint": "Bluetooth nie ma sieci mesh: każde urządzenie jest przypisane do skanera, którego Home Assistant dla niego używa, linie kropkowane prowadzą do innych skanerów, które je słyszą; proxy łączy się z Home Assistant przez sieć.",
+        "sl_role_adapter": "Adapter Bluetooth",
+        "sl_role_proxy": "Proxy Bluetooth",
+        "sl_role_device": "Urządzenie",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Każde połączenie wskazuje skaner używany przez Home Assistant: zielone powyżej −70 dBm, bursztynowe do −80, czerwone poniżej, grubsze gdy silniejsze; kropkowane: inne skanery, które słyszą urządzenie",
+        "sl_net_scanners": "Skanery: {n}",
+        "sl_net_unknown": "Nieznane nadajniki: {n}",
+        "sl_net_slots": "Sloty: {used}/{total}",
+        "sl_net_active": "aktywny",
+        "sl_net_passive": "pasywny",
+        "sl_net_connected": "połączone",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Skaner",
+        "sl_net_grid": "Kto słyszy kogo",
+        "sl_net_grid_last": "Ostatni sygnał",
+        "sl_net_grid_hint": "RSSI w dBm: zielone powyżej −70, bursztynowe do −80, czerwone poniżej; obramowane: skaner używany przez Home Assistant.",
+        "sc_ack": "Potwierdź",
+        "sc_unack": "Cofnij potwierdzenie",
+        "sc_acked": "Potwierdzone"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Wbudowany akumulator"
+      }
+    }
+  }
+}

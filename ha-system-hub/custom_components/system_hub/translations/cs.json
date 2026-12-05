@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Vyberte moduly, které chcete zapnout. Každý modul se nastavuje v možnostech. Chcete-li používat jen karty Lovelace, vypněte všechny moduly: karty poskytuje System Hub, proto jej ponechte přidaný.",
+        "data": {
+          "containers": "Containers",
+          "database": "Databáze",
+          "security": "Zabezpečení",
+          "logs": "Protokoly",
+          "watchdog": "Strážce",
+          "marketplace": "Aktualizace",
+          "backups": "Zálohy",
+          "silent": "Tichá zařízení",
+          "batteries": "Baterie",
+          "git_sync": "Verzování",
+          "orphans": "Úklid",
+          "automations": "Automatizace",
+          "purge": "Čištění"
+        },
+        "data_description": {
+          "containers": "Sleduje Home Assistant Core, Supervisor a doplňky: stav, verzi, CPU a paměť. Pouze sledování: nic se nerestartuje.",
+          "database": "Databáze zapisovače: velikost, uchování, entity, které zapisují nejvíc; vyčistit jejich historii, vyloučit je, vyčistit a zhutnit. Žádné vlastní entity.",
+          "security": "Odmítnutá přihlášení (uchovávaná 7 dní, oznamovaná z internetu), účty a 2FA, dlouhodobé tokeny k odvolání, vystavení, doplňky a přihlašovací údaje v čistém textu v souborech YAML. Žádné vlastní entity.",
+          "logs": "Protokol Home Assistantu seskupený podle integrací: chyby a upozornění, kolikrát přišly, výpis zásobníku; opětovné načtení integrace, ignorování zprávy. Bez vlastních entit.",
+          "watchdog": "Znovu načte integrace, jejichž všechny entity jsou nedostupné.",
+          "marketplace": "Na serveru kontroluje aktualizace všech repozitářů stažených přes Marketplace. Samotný Marketplace kontroluje vlastní repozitáře jen jednou za 48 hodin.",
+          "backups": "Sleduje zálohy Home Assistantu: poslední úspěšnou, další, každé umístění a posledních 30 dní. Bez vlastních entit.",
+          "silent": "Sleduje zařízení ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome a deCONZ: ta, která se už neozývají, a slabé signály. Bez vlastních entit.",
+          "batteries": "Dvakrát denně upozorní na zařízení, jejichž baterie zůstala slabá.",
+          "git_sync": "Složka Home Assistanta verzovaná v Gitu a odesílaná na remote (GitHub, Gitea…).",
+          "orphans": "Zobrazuje entity, které jejich integrace již neposkytuje, abyste je mohli hromadně odebrat.",
+          "automations": "Zobrazuje selhané automatizace a nedostupné entity hlášené integrací Automation Monitor (instaluje se zvlášť). Bez vlastních entit.",
+          "purge": "Každou noc maže soubory, které se nezměnily po určitý počet dní, ve zvolených složkách (výchozí mcp_backups: zálohy konfigurace serveru MCP). Vypnuto, dokud se nezapne."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Repozitář Git",
+        "description": "Složka Home Assistanta verzovaná v Gitu a odesílaná na remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Cesta k repozitáři",
+          "remote": "Remote",
+          "branch": "Větev",
+          "ssh_key": "Soukromý klíč SSH",
+          "author_name": "Jméno autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Složka obsahující adresář .git, obvykle /config.",
+          "remote": "Git remote, na který se provádí push, obvykle origin.",
+          "branch": "Cílová větev na remote. Ponechte prázdné pro odeslání aktuální větve.",
+          "ssh_key": "Soukromý klíč používaný pro push. Vytvořte ho akcí generate_ssh_key a poté přidejte veřejný klíč jako deploy key s právem zápisu.",
+          "author_name": "Volitelné, přepisuje git user.name / user.email repozitáře.",
+          "author_email": "Volitelné, přepisuje git user.name / user.email repozitáře."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor není k dispozici: je potřeba Home Assistant OS nebo instalace Supervised.",
+      "marketplace_not_loaded": "Marketplace není načten.",
+      "not_a_repository": "Tato složka není pracovní strom Gitu.",
+      "unknown_remote": "Tento remote v repozitáři neexistuje.",
+      "invalid_branch": "Git nepřijímá tento název větve.",
+      "author_required": "Git neví, kdo zde podepisuje commity: zadejte e-mail (a jméno) autora.",
+      "backup_not_loaded": "Integrace Backup není načtena."
+    },
+    "abort": {
+      "already_configured": "System Hub je již nakonfigurován.",
+      "single_instance_allowed": "System Hub je již nakonfigurován."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti System Hub",
+        "menu_options": {
+          "modules": "Moduly",
+          "containers": "Containers",
+          "database": "Databáze",
+          "security": "Zabezpečení",
+          "logs": "Protokoly",
+          "watchdog": "Strážce",
+          "watchdog_add_power_cycle": "Strážce: Přidat restart přes zásuvku",
+          "watchdog_remove_power_cycle": "Strážce: Odebrat restarty přes zásuvku",
+          "marketplace": "Aktualizace",
+          "backups": "Zálohy",
+          "silent": "Tichá zařízení",
+          "batteries": "Baterie",
+          "git_sync_repository": "Verzování: Nastavení repozitáře",
+          "git_sync": "Verzování",
+          "batteries_types": "Baterie: typy baterií",
+          "batteries_import": "Baterie: import z Battery Monitor",
+          "orphans": "Úklid",
+          "system": "Systém: prahy",
+          "automations": "Automatizace",
+          "git_sync_add_repository": "Verzování: Přidat repozitář",
+          "git_sync_other": "Verzování: Jiný repozitář",
+          "git_sync_remove_repository": "Verzování: Odebrat repozitáře",
+          "purge": "Čištění"
+        }
+      },
+      "modules": {
+        "title": "Moduly",
+        "description": "Zapněte nebo vypněte moduly. Vypnutý modul zastaví své kontroly a jeho entity jsou odstraněny; jeho nastavení zůstává zachováno.",
+        "data": {
+          "containers": "Containers",
+          "database": "Databáze",
+          "security": "Zabezpečení",
+          "logs": "Protokoly",
+          "watchdog": "Strážce",
+          "marketplace": "Aktualizace",
+          "backups": "Zálohy",
+          "silent": "Tichá zařízení",
+          "batteries": "Baterie",
+          "git_sync": "Verzování",
+          "automations": "Automatizace",
+          "purge": "Čištění"
+        },
+        "data_description": {
+          "containers": "Sleduje Home Assistant Core, Supervisor a doplňky: stav, verzi, CPU a paměť. Pouze sledování: nic se nerestartuje.",
+          "database": "Databáze zapisovače: velikost, uchování, entity, které zapisují nejvíc; vyčistit jejich historii, vyloučit je, vyčistit a zhutnit. Žádné vlastní entity.",
+          "security": "Odmítnutá přihlášení (uchovávaná 7 dní, oznamovaná z internetu), účty a 2FA, dlouhodobé tokeny k odvolání, vystavení, doplňky a přihlašovací údaje v čistém textu v souborech YAML. Žádné vlastní entity.",
+          "logs": "Protokol Home Assistantu seskupený podle integrací: chyby a upozornění, kolikrát přišly, výpis zásobníku; opětovné načtení integrace, ignorování zprávy. Bez vlastních entit.",
+          "watchdog": "Znovu načte integrace, jejichž všechny entity jsou nedostupné.",
+          "marketplace": "Na serveru kontroluje aktualizace všech repozitářů stažených přes Marketplace. Samotný Marketplace kontroluje vlastní repozitáře jen jednou za 48 hodin.",
+          "backups": "Sleduje zálohy Home Assistantu: poslední úspěšnou, další, každé umístění a posledních 30 dní. Bez vlastních entit.",
+          "silent": "Sleduje zařízení ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome a deCONZ: ta, která se už neozývají, a slabé signály. Bez vlastních entit.",
+          "batteries": "Dvakrát denně upozorní na zařízení, jejichž baterie zůstala slabá.",
+          "git_sync": "Složka Home Assistanta verzovaná v Gitu a odesílaná na remote (GitHub, Gitea…).",
+          "automations": "Zobrazuje selhané automatizace a nedostupné entity hlášené integrací Automation Monitor (instaluje se zvlášť). Bez vlastních entit.",
+          "purge": "Každou noc maže soubory, které se nezměnily po určitý počet dní, ve zvolených složkách (výchozí mcp_backups: zálohy konfigurace serveru MCP). Vypnuto, dokud se nezapne."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Interval obnovení",
+          "notify": "Upozornit",
+          "notify_services": "Akce oznámení",
+          "stoppable_processes": "Procesy, které mohou být zastavené"
+        },
+        "data_description": {
+          "scan_interval": "Sekundy mezi dvěma načteními ze Supervisoru.",
+          "notify": "Upozornit, když se kontejner, který by měl běžet (doplněk spouštěný při startu), zastaví, a když se vrátí.",
+          "notify_services": "Každé oznámení odeslat také pomocí těchto akcí (notify.mobile_app_…). Trvalé oznámení se vytvoří vždy.",
+          "stoppable_processes": "Procesy System Monitor, které mohou být zastavené: na kartě Stav se nepočítají jako problém, zobrazí se šedě."
+        }
+      },
+      "database": {
+        "title": "Databáze",
+        "data": {
+          "max_size": "Velikost pro upozornění"
+        },
+        "data_description": {
+          "max_size": "Nad touto velikostí karta Stav zobrazí upozornění (jen SQLite)."
+        }
+      },
+      "security": {
+        "title": "Zabezpečení",
+        "data": {
+          "notify": "Oznamovat odmítnutá přihlášení z internetu",
+          "notify_services": "Akce oznámení",
+          "token_unused_days": "Token nepoužívaný po",
+          "ignored_ips": "Ignorované adresy",
+          "allowed_addons": "Doplňky povolené bez ochrany",
+          "track_bans": "Sledovat blokování IP",
+          "outbound": "Sledovat odchozí připojení"
+        },
+        "data_description": {
+          "notify": "Trvalé oznámení, nejvýše jednou za hodinu na adresu; místní adresy se nikdy neoznamují.",
+          "notify_services": "Posílá se i těmto akcím oznámení.",
+          "token_unused_days": "Dlouhodobý token nepoužitý tolik dní se označí.",
+          "ignored_ips": "Jejich odmítnutá přihlášení se označí jako ignorovaná a nikdy se neoznamují.",
+          "allowed_addons": "Doplňky, které mohou běžet s vypnutým chráněným režimem (například terminál SSH): stále v seznamu, už nejsou problém.",
+          "track_bans": "Adresy zablokované Home Assistantem (ip_bans.yaml): uvedené v Přihlášeních a počítané jako problém 24 h. Vypnuto: blokování se nezaznamenává ani nezobrazuje.",
+          "outbound": "Hostitelé, které Home Assistant Core kontaktuje, podle integrace; nový je označen. Vypnuto: nic se nezachytává, žádné náklady."
+        }
+      },
+      "logs": {
+        "title": "Protokoly",
+        "data": {
+          "error_threshold": "Chyby, které jsou problém",
+          "ignored_messages": "Ignorované zprávy"
+        },
+        "data_description": {
+          "error_threshold": "Chyby jedné integrace za 24 hodin, od kterých karta Stav ukazuje problém.",
+          "ignored_messages": "Ignorované z karty Protokoly (logger|začátek zprávy): odeberte jednu, abyste ji znovu viděli."
+        }
+      },
+      "watchdog": {
+        "title": "Strážce",
+        "data": {
+          "scan_interval": "Interval kontroly",
+          "grace_period": "Ochranná lhůta",
+          "grace_overrides": "Ochranná lhůta pro integraci",
+          "max_reloads": "Opětovná načtení za sebou",
+          "ignored_integrations": "Ignorované integrace",
+          "notify_services": "Akce oznámení",
+          "ignored_entries": "Ignorované položky",
+          "pause_entity": "Entita pozastavení"
+        },
+        "data_description": {
+          "scan_interval": "Počet minut mezi dvěma kontrolami.",
+          "grace_period": "Počet minut, po které musí být všechny entity integrace nedostupné, než se znovu načte. Během této doby po spuštění Home Assistant se nic znovu nenačítá.",
+          "grace_overrides": "Jeden řádek na integraci: doména: minuty (zha: 30). Nahrazuje ochrannou lhůtu této integrace a čekání mezi jejími opětovnými načteními; po spuštění stále platí globální ochranná lhůta pro všechny.",
+          "max_reloads": "Počet opětovných načtení integrace, která zůstává nedostupná, než se vzdá až do jejího obnovení. Odstup mezi dvěma opětovnými načteními se pokaždé zdvojnásobí: ochranná lhůta, 2 × ochranná lhůta…",
+          "ignored_integrations": "Integrace, které se nikdy znovu nenačtou. Zadejte doménu, chcete-li přidat integraci, která ještě není nastavená.",
+          "notify_services": "Každé oznámení odeslat také pomocí těchto akcí (notify.mobile_app_…). Trvalé oznámení se vytvoří vždy.",
+          "ignored_entries": "Jednotlivé položky integrace, které se nikdy znovu nenačtou; ostatní položky jejich integrace zůstávají sledované (např. jedna z několika kamer).",
+          "pause_entity": "Dokud je tato entita zapnutá (input_boolean pro údržbu, plán na noc…), nic se nenačítá znovu; kontroly dál vypisují nedostupné integrace."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Restart zařízení přes jeho zásuvku",
+        "description": "Když všechny entity zařízení zůstávají nedostupné, chytrá zásuvka, která ho napájí, se vypne a poté znovu zapne. Stejné limity jako u opětovných načtení: načtení za sebou, zdvojnásobující se čekání, entita pozastavení, nic během ochranné lhůty po spuštění.",
+        "data": {
+          "device_id": "Zařízení",
+          "switch": "Chytrá zásuvka",
+          "delay": "Nedostupné po dobu",
+          "off_time": "Vypnutá na"
+        },
+        "data_description": {
+          "device_id": "Zařízení k restartu: všechny jeho povolené entity musí být nedostupné.",
+          "switch": "Spínač, který ho napájí. Vypne se, jen když je zapnutý: vypnutá nebo nedostupná zásuvka zůstane nedotčená.",
+          "delay": "Minuty, po které musí být všechny entity zařízení nedostupné, než se jeho zásuvka vypne. Čekání mezi dvěma restarty se pokaždé zdvojnásobí.",
+          "off_time": "Sekundy, po které zásuvka zůstane vypnutá, než se znovu zapne."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Odebrat restarty přes zásuvku",
+        "data": {
+          "power_cycles": "Restarty přes zásuvku"
+        },
+        "data_description": {
+          "power_cycles": "Restarty přes zásuvku k odebrání."
+        }
+      },
+      "marketplace": {
+        "title": "Aktualizace",
+        "data": {
+          "scan_interval": "Interval kontroly",
+          "backup_before_install": "Zálohovat před instalací aktualizací"
+        },
+        "data_description": {
+          "scan_interval": "Počet hodin mezi dvěma automatickými kontrolami. 0 vypne automatickou kontrolu: použijte tlačítko nebo akci.",
+          "backup_before_install": "Před Aktualizovat vše (nebo akcí bez backup) se vytvoří automatická záloha Home Assistant s nastavením z Nastavení > Systém > Zálohy; pokud selže, nic se nenainstaluje."
+        }
+      },
+      "backups": {
+        "title": "Zálohy",
+        "data": {
+          "max_age": "Upozornit po"
+        },
+        "data_description": {
+          "max_age": "Počet dní bez úspěšné automatické zálohy, než karta Stav upozorní."
+        }
+      },
+      "silent": {
+        "title": "Tichá zařízení",
+        "data": {
+          "integrations": "Sledované integrace",
+          "battery_hours": "Tiché po, na baterii",
+          "mains_hours": "Tiché po, ze sítě",
+          "ignored_devices": "Ignorovaná zařízení"
+        },
+        "data_description": {
+          "integrations": "Zařízení s entitou těchto integrací (mqtt pro Zigbee2MQTT).",
+          "battery_hours": "Zařízení s entitou baterie, které tak dlouho nic nehlásí.",
+          "mains_hours": "Jakékoli jiné zařízení, které tak dlouho nic nehlásí.",
+          "ignored_devices": "Vynechána z karty a z karty Stav."
+        }
+      },
+      "batteries": {
+        "title": "Baterie",
+        "data": {
+          "threshold": "Práh slabé baterie",
+          "duration": "Slabá alespoň",
+          "morning_time": "Ranní oznámení",
+          "evening_time": "Večerní oznámení",
+          "notify_services": "Akce oznámení",
+          "ignored_entities": "Ignorované baterie",
+          "ignored_integrations": "Ignorované integrace",
+          "hide_ok": "Skrýt baterie v pořádku"
+        },
+        "data_description": {
+          "threshold": "Pod touto úrovní je baterie slabá.",
+          "duration": "Počet hodin, po které musí baterie zůstat pod prahem, než na ni přijde upozornění (0: při příštím oznámení).",
+          "morning_time": "První ze dvou denních oznámení.",
+          "evening_time": "Druhé ze dvou denních oznámení.",
+          "notify_services": "Odesílat oznámení pomocí těchto akcí (notify.mobile_app_…). Trvalé oznámení se vytvoří vždy.",
+          "ignored_entities": "Baterie, které se nikdy nesledují.",
+          "ignored_integrations": "Integrace, jejichž baterie se nikdy nesledují (ve výchozím nastavení telefony a tablety mobilní aplikace). Zadejte doménu pro přidání integrace, která ještě není nastavena.",
+          "hide_ok": "Viditelné zůstanou jen baterie pod prahem nebo nedostupné"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Nastavení repozitáře",
+        "data": {
+          "repo_path": "Cesta k repozitáři",
+          "remote": "Remote",
+          "branch": "Větev",
+          "ssh_key": "Soukromý klíč SSH",
+          "author_name": "Jméno autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Složka obsahující adresář .git, obvykle /config.",
+          "remote": "Git remote, na který se provádí push, obvykle origin.",
+          "branch": "Cílová větev na remote. Ponechte prázdné pro odeslání aktuální větve.",
+          "ssh_key": "Soukromý klíč používaný pro push. Vytvořte ho akcí generate_ssh_key a poté přidejte veřejný klíč jako deploy key s právem zápisu.",
+          "author_name": "Volitelné, přepisuje git user.name / user.email repozitáře.",
+          "author_email": "Volitelné, přepisuje git user.name / user.email repozitáře."
+        }
+      },
+      "git_sync": {
+        "title": "Verzování",
+        "description": "Zpráva commitu, plány, oznámení a export dashboardů.",
+        "data": {
+          "ai_task_entity": "Entita úlohy AI",
+          "commit_language": "Jazyk zpráv commitů",
+          "commit_interval": "Interval automatického commitu",
+          "status_interval": "Interval obnovení stavu",
+          "fetch_interval": "Interval kontroly remote",
+          "pull_before_push": "Pull před push",
+          "allow_sensitive": "Povolit sledované citlivé soubory",
+          "notify_service": "Akce oznámení",
+          "notify_image": "URL obrázku oznámení",
+          "export_enabled": "Denní export dashboardů",
+          "export_time": "Čas exportu",
+          "export_dir": "Složka exportu",
+          "export_format": "Formát exportu",
+          "export_before_commit": "Exportovat dashboardy před každým commitem",
+          "commit_before_update": "Commit před aktualizacemi"
+        },
+        "data_description": {
+          "ai_task_entity": "Vygeneruje zprávu Conventional Commits z diffu. Bez ní se použije obecná zpráva.",
+          "commit_interval": "Commit a push každých N minut, pokud jsou změny. 0 vypíná.",
+          "fetch_interval": "Fetch z remote každých N minut, aby byly vidět commity odeslané odjinud (pozadu, rozcházení). 0 jej vypne; před každým push se fetch stejně provede.",
+          "pull_before_push": "Když má remote nové commity, před push se na ně provede rebase (git pull --rebase --autostash). Při konfliktu se rebase přeruší, nic se neodešle a oprava vysvětlí, co dělat.",
+          "allow_sensitive": "Commitovat změny citlivých souborů, které Git už sleduje (secrets.yaml, .storage, klíče, databáze, logy). Nové citlivé soubory jsou vždy odmítnuty.",
+          "notify_service": "Například notify.mobile_app_telefon. Ponechte prázdné pro vypnutí.",
+          "notify_image": "Absolutní URL HTTPS (vyžaduje iOS).",
+          "export_format": "JSON zkopíruje soubory .storage beze změny; YAML ponechá pouze konfiguraci dashboardu, která se v diffech snáze čte.",
+          "export_dir": "Ve složce konfigurace (relativní cesta začíná v ní) nebo ve složce z allowlist_external_dirs.",
+          "commit_before_update": "Když se instaluje aktualizace (Home Assistant, doplněk, integrace), nejprve se provede commit a push konfigurace, aby byl commit, ke kterému se lze vrátit. Jeden commit pro aktualizace instalované společně."
+        }
+      },
+      "batteries_types": {
+        "title": "Typy baterií",
+        "description": "Typy nastavené zde mají přednost před typy z Battery Notes. Zrušte označení typu pro jeho odebrání, nebo níže nastavte další.",
+        "data": {
+          "set": "Nastavené typy",
+          "battery": "Baterie",
+          "type": "Typ",
+          "quantity": "Počet baterií",
+          "whole_model": "Pro všechna zařízení jejího modelu"
+        },
+        "data_description": {
+          "set": "Zrušte označení typu pro jeho odebrání.",
+          "type": "Vyberte ho nebo zadejte (CR2450, 2× AA…).",
+          "whole_model": "Stejný typ pro všechna zařízení modelu této baterie."
+        }
+      },
+      "batteries_import": {
+        "title": "Import z Battery Monitor",
+        "description": "Nalezeno v Battery Monitor: nastavení: {settings}, typy baterií nastavené v jeho kartách: {types}, typy náhradních baterií: {stock}. Odesláním je převezmete do System Hub: jeho nastavení nahradí nastavení modulu Baterie a typy baterií již nastavené zde zůstanou zachovány."
+      },
+      "orphans": {
+        "title": "Úklid",
+        "data": {
+          "scan_interval": "Interval skenování",
+          "grace_period": "Čekací doba po spuštění",
+          "stale_hours": "Zastaralá po",
+          "include_unknown": "Zahrnout neznámé entity",
+          "ignored_integrations": "Ignorované integrace",
+          "ignored_entities": "Ignorované entity"
+        },
+        "data_description": {
+          "scan_interval": "Minuty mezi dvěma skenováními. Registr entit se skenuje také několik sekund po každé změně.",
+          "grace_period": "Minuty po spuštění Home Assistant před prvním skenováním, než integrace vytvoří své entity.",
+          "stale_hours": "Počet hodin, po které musí být entita stále poskytovaná svou integrací nedostupná (nebo neznámá), aby byla zobrazena. 0 zobrazí pouze entity, které se již neposkytují.",
+          "include_unknown": "Zobrazit také entity, které jsou stejně dlouho neznámé. Tlačítka, scény a události, které jsou ze své podstaty neznámé, se nikdy nezobrazují.",
+          "ignored_integrations": "Integrace, jejichž entity se nikdy nezobrazují. Zadejte doménu a přidejte integraci, která není v seznamu.",
+          "ignored_entities": "Entity (ID entit) a zařízení (ID zařízení), která se nikdy nezobrazují. Karta je sem přidává tlačítkem Ignorovat."
+        }
+      },
+      "system": {
+        "title": "Systém: prahy",
+        "description": "Karta Systém obarví hodnotu oranžově od prvního prahu a červeně od druhého.",
+        "data": {
+          "cpu_warning": "CPU: oranžová od",
+          "cpu_critical": "CPU: červená od",
+          "ram_warning": "RAM: oranžová od",
+          "ram_critical": "RAM: červená od",
+          "disk_warning": "Disk: oranžová od",
+          "disk_critical": "Disk: červená od",
+          "temperature_warning": "Teplota: oranžová od",
+          "temperature_critical": "Teplota: červená od",
+          "swap_warning": "Swap: oranžová od",
+          "swap_critical": "Swap: červená od"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatizace",
+        "data": {
+          "exclude_devices": "Ignorovaná zařízení",
+          "exclude_entities": "Ignorované entity"
+        },
+        "data_description": {
+          "exclude_devices": "Jejich nedostupné propojené entity a k nim přiřazené neúspěšné automatizace se vynechávají ze seznamů, počítadel a stavu.",
+          "exclude_entities": "ID entit nebo vzory s * a ?: odpovídající automatizace a entity jsou vynechány ze seznamů, počítadel a stavu"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Přidat repozitář",
+        "data": {
+          "repo_path": "Cesta k repozitáři",
+          "remote": "Remote",
+          "branch": "Větev",
+          "ssh_key": "Soukromý klíč SSH",
+          "author_name": "Jméno autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Složka obsahující adresář .git, obvykle /config.",
+          "remote": "Git remote, na který se provádí push, obvykle origin.",
+          "branch": "Cílová větev na remote. Ponechte prázdné pro odeslání aktuální větve.",
+          "ssh_key": "Soukromý klíč používaný pro push. Vytvořte ho akcí generate_ssh_key a poté přidejte veřejný klíč jako deploy key s právem zápisu.",
+          "author_name": "Volitelné, přepisuje git user.name / user.email repozitáře.",
+          "author_email": "Volitelné, přepisuje git user.name / user.email repozitáře."
+        }
+      },
+      "git_sync_other": {
+        "title": "Jiný repozitář",
+        "data": {
+          "repo_id": "Repozitář"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Nastavení repozitáře",
+        "description": "Repozitář {repository}",
+        "data": {
+          "repo_path": "Cesta k repozitáři",
+          "remote": "Remote",
+          "branch": "Větev",
+          "ssh_key": "Soukromý klíč SSH",
+          "author_name": "Jméno autora",
+          "author_email": "E-mail autora"
+        },
+        "data_description": {
+          "repo_path": "Složka obsahující adresář .git, obvykle /config.",
+          "remote": "Git remote, na který se provádí push, obvykle origin.",
+          "branch": "Cílová větev na remote. Ponechte prázdné pro odeslání aktuální větve.",
+          "ssh_key": "Soukromý klíč používaný pro push. Vytvořte ho akcí generate_ssh_key a poté přidejte veřejný klíč jako deploy key s právem zápisu.",
+          "author_name": "Volitelné, přepisuje git user.name / user.email repozitáře.",
+          "author_email": "Volitelné, přepisuje git user.name / user.email repozitáře."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Verzování",
+        "description": "Repozitář {repository}",
+        "data": {
+          "ai_task_entity": "Entita úlohy AI",
+          "commit_language": "Jazyk zpráv commitů",
+          "commit_interval": "Interval automatického commitu",
+          "status_interval": "Interval obnovení stavu",
+          "fetch_interval": "Interval kontroly remote",
+          "pull_before_push": "Pull před push",
+          "allow_sensitive": "Povolit sledované citlivé soubory",
+          "notify_service": "Akce oznámení",
+          "notify_image": "URL obrázku oznámení",
+          "export_enabled": "Denní export dashboardů",
+          "export_time": "Čas exportu",
+          "export_dir": "Složka exportu",
+          "export_format": "Formát exportu",
+          "export_before_commit": "Exportovat dashboardy před každým commitem",
+          "commit_before_update": "Commit před aktualizacemi"
+        },
+        "data_description": {
+          "ai_task_entity": "Vygeneruje zprávu Conventional Commits z diffu. Bez ní se použije obecná zpráva.",
+          "commit_interval": "Commit a push každých N minut, pokud jsou změny. 0 vypíná.",
+          "fetch_interval": "Fetch z remote každých N minut, aby byly vidět commity odeslané odjinud (pozadu, rozcházení). 0 jej vypne; před každým push se fetch stejně provede.",
+          "pull_before_push": "Když má remote nové commity, před push se na ně provede rebase (git pull --rebase --autostash). Při konfliktu se rebase přeruší, nic se neodešle a oprava vysvětlí, co dělat.",
+          "allow_sensitive": "Commitovat změny citlivých souborů, které Git už sleduje (secrets.yaml, .storage, klíče, databáze, logy). Nové citlivé soubory jsou vždy odmítnuty.",
+          "notify_service": "Například notify.mobile_app_telefon. Ponechte prázdné pro vypnutí.",
+          "notify_image": "Absolutní URL HTTPS (vyžaduje iOS).",
+          "export_format": "JSON zkopíruje soubory .storage beze změny; YAML ponechá pouze konfiguraci dashboardu, která se v diffech snáze čte.",
+          "export_dir": "Ve složce konfigurace (relativní cesta začíná v ní) nebo ve složce z allowlist_external_dirs.",
+          "commit_before_update": "Když se instaluje aktualizace (Home Assistant, doplněk, integrace), nejprve se provede commit a push konfigurace, aby byl commit, ke kterému se lze vrátit. Jeden commit pro aktualizace instalované společně."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Odebrat repozitáře",
+        "description": "Jejich entity, zařízení, opravy a uložený stav se odeberou; samotné repozitáře zůstanou beze změny.",
+        "data": {
+          "git_sync_repositories": "Repozitáře k odebrání"
+        }
+      },
+      "purge": {
+        "title": "Čištění",
+        "description": "Pouze složky uvnitř konfigurační složky. Podsložky, které zůstanou prázdné, se odstraní, zvolená složka nikdy.",
+        "data": {
+          "directories": "Složky",
+          "max_age": "Mazat soubory starší než"
+        },
+        "data_description": {
+          "directories": "Každá čištěná složka, relativně ke konfigurační složce, např. mcp_backups. Vyprázdněte seznam, aby se nic nečistilo.",
+          "max_age": "Dny bez změny, po kterých se soubor smaže, každou noc a tlačítkem Vyčistit nyní."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Každý řádek musí mít tvar doména: minuty, od 1 do 1440 (zha: 30).",
+      "device_already_cycled": "Toto zařízení už má restart přes zásuvku: nejprve ho odeberte.",
+      "switch_on_device": "Zásuvka nemůže být entitou samotného zařízení: byla by nedostupná spolu s ním.",
+      "device_without_entities": "Toto zařízení nemá kromě zásuvky žádnou entitu ke sledování.",
+      "marketplace_not_loaded": "Marketplace není načten.",
+      "supervisor_not_available": "Supervisor není k dispozici: je potřeba Home Assistant OS nebo instalace Supervised.",
+      "not_a_repository": "Tato složka není pracovní strom Gitu.",
+      "unknown_remote": "Tento remote v repozitáři neexistuje.",
+      "invalid_branch": "Git nepřijímá tento název větve.",
+      "author_required": "Git neví, kdo zde podepisuje commity: zadejte e-mail (a jméno) autora.",
+      "unknown_notify_service": "Tato akce oznámení neexistuje.",
+      "export_dir_not_allowed": "Složka musí být ve složce konfigurace nebo ve složce z allowlist_external_dirs, mimo skryté složky, jako je .storage.",
+      "battery_required": "Vyberte baterii.",
+      "type_required": "Vyberte nebo zadejte typ.",
+      "no_model": "Zařízení této baterie nemá model: nastavte typ pro samotnou baterii.",
+      "critical_below_warning": "Červený práh musí být nad oranžovým.",
+      "repository_exists": "Tento repozitář je již nastaven.",
+      "backup_not_loaded": "Integrace Backup není načtena.",
+      "purge_refused": "Tyto složky nelze čistit: {refused}. Přijímají se pouze složky uvnitř konfigurační složky, kromě skrytých (.storage…) a vlastních složek Home Assistant (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Z Battery Monitor není co importovat."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Strážce"
+    },
+    "marketplace": {
+      "name": "System Hub Aktualizace"
+    },
+    "batteries": {
+      "name": "System Hub Baterie"
+    },
+    "git_sync": {
+      "name": "System Hub Verzování"
+    },
+    "orphans": {
+      "name": "System Hub Úklid"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Verzování ({repository})"
+    },
+    "database": {
+      "name": "System Hub Databáze"
+    },
+    "purge": {
+      "name": "System Hub Čištění"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Zkontrolovat nyní"
+      },
+      "marketplace_check_updates": {
+        "name": "Zkontrolovat aktualizace"
+      },
+      "batteries_notify_now": {
+        "name": "Upozornit nyní"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit a push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Exportovat dashboardy"
+      },
+      "orphans_scan": {
+        "name": "Skenovat nyní"
+      },
+      "purge_now": {
+        "name": "Vyčistit nyní"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Běžící kontejnery",
+        "state_attributes": {
+          "total": {
+            "name": "Celkem"
+          },
+          "error": {
+            "name": "Chyba"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Zastavené kontejnery",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Poslední aktualizace"
+      },
+      "watchdog_unavailable": {
+        "name": "Nedostupné integrace",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrace"
+          },
+          "ignored": {
+            "name": "Ignorované"
+          },
+          "max_reloads": {
+            "name": "Max. opětovných načtení"
+          },
+          "paused": {
+            "name": "Pozastaveno"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Poslední opětovné načtení",
+        "state_attributes": {
+          "domain": {
+            "name": "Doména"
+          },
+          "title": {
+            "name": "Název"
+          },
+          "entry_id": {
+            "name": "ID záznamu"
+          },
+          "success": {
+            "name": "Úspěch"
+          },
+          "reloads": {
+            "name": "Opětovná načtení"
+          },
+          "history": {
+            "name": "Historie"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Poslední kontrola"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Znovunačtení za 24 h",
+        "state_attributes": {
+          "failed": {
+            "name": "Neúspěšná"
+          },
+          "integrations": {
+            "name": "Integrace"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Stav",
+        "state": {
+          "idle": "Nečinný",
+          "running": "Probíhá kontrola",
+          "error": "Chyba"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Zkontrolováno"
+          },
+          "total": {
+            "name": "Repozitáře"
+          },
+          "updates": {
+            "name": "Dostupné aktualizace"
+          },
+          "failed": {
+            "name": "Neúspěšné"
+          },
+          "error": {
+            "name": "Chyba"
+          },
+          "checking": {
+            "name": "Kontrolují se"
+          },
+          "installing": {
+            "name": "Instalují se"
+          },
+          "install_total": {
+            "name": "Aktualizace k instalaci"
+          },
+          "backing_up": {
+            "name": "Probíhá zálohování"
+          },
+          "install_failed": {
+            "name": "Nepodařilo se nainstalovat"
+          },
+          "github_connected": {
+            "name": "GitHub připojen"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Poslední kontrola",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Interval kontroly"
+          },
+          "next_check": {
+            "name": "Další kontrola"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Slabé baterie",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Nedostupné"
+          },
+          "due": {
+            "name": "K oznámení"
+          },
+          "threshold": {
+            "name": "Práh"
+          },
+          "duration": {
+            "name": "Doba trvání"
+          },
+          "batteries": {
+            "name": "Baterie"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Poslední oznámení",
+        "state_attributes": {
+          "notified": {
+            "name": "Oznámené baterie"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Další výměna",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entita"
+          },
+          "name": {
+            "name": "Baterie"
+          },
+          "level": {
+            "name": "Úroveň"
+          },
+          "days_left": {
+            "name": "Zbývající dny"
+          },
+          "forecast_at": {
+            "name": "Prognóza naměřena"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Náhradní baterie",
+        "state_attributes": {
+          "stock": {
+            "name": "Na skladě"
+          },
+          "needed": {
+            "name": "Potřeba"
+          },
+          "short": {
+            "name": "Chybí"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Stav",
+        "state": {
+          "clean": "Aktuální",
+          "dirty": "Čekající změny",
+          "ahead": "Čeká na push",
+          "error": "Chyba",
+          "behind": "Pozadu za remote",
+          "diverged": "Rozchází se"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Větev"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "ahead": {
+            "name": "Commity napřed"
+          },
+          "behind": {
+            "name": "Commity pozadu"
+          },
+          "changed_count": {
+            "name": "Změněné soubory"
+          },
+          "changed_files": {
+            "name": "Seznam změněných souborů"
+          },
+          "last_error": {
+            "name": "Poslední chyba"
+          },
+          "ai_task": {
+            "name": "Úloha AI"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Změněné soubory"
+      },
+      "git_sync_last_commit": {
+        "name": "Poslední commit",
+        "state_attributes": {
+          "message": {
+            "name": "Zpráva"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Krátký commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Poslední push",
+        "state_attributes": {
+          "message": {
+            "name": "Zpráva"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Poslední export dashboardů",
+        "state_attributes": {
+          "files": {
+            "name": "Exportované soubory"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Větev",
+        "state_attributes": {
+          "remote_url": {
+            "name": "URL remote"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Osiřelé entity",
+        "state_attributes": {
+          "entities": {
+            "name": "Entity"
+          },
+          "counts": {
+            "name": "Počty"
+          },
+          "removed": {
+            "name": "Odebrané"
+          },
+          "stale_hours": {
+            "name": "Zastaralá po"
+          },
+          "include_unknown": {
+            "name": "Zahrnout neznámé"
+          },
+          "ignored_integrations": {
+            "name": "Ignorované integrace"
+          },
+          "ignored_entities": {
+            "name": "Ignorované entity"
+          },
+          "devices": {
+            "name": "Zařízení"
+          },
+          "truncated": {
+            "name": "Mimo seznam"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Poslední skenování"
+      },
+      "database_size": {
+        "name": "Velikost databáze",
+        "state_attributes": {
+          "engine": {
+            "name": "Engine"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Poslední čištění"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Obnovit kontejnery",
+      "description": "Nyní načte Home Assistant Core, Supervisor a doplňky ze Supervisoru."
+    },
+    "watchdog_check": {
+      "name": "Zkontrolovat integrace",
+      "description": "Vyhledá integrace, jejichž všechny entity jsou nedostupné, a znovu načte ty, kterým uplynula ochranná lhůta."
+    },
+    "watchdog_reset": {
+      "name": "Resetovat integraci",
+      "description": "Zapomene opětovná načtení integrace (vzdané či ne) a hned ji znovu načte.",
+      "fields": {
+        "entry_id": {
+          "name": "Záznam integrace",
+          "description": "Záznam integrace, který se resetuje a znovu načte."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Zkontrolovat aktualizace",
+      "description": "Kontroluje aktualizace všech repozitářů stažených přes Marketplace. Běží na pozadí, pokud není nastaveno wait.",
+      "fields": {
+        "wait": {
+          "name": "Čekat",
+          "description": "Počkat, než budou zkontrolovány všechny repozitáře, a teprve pak akci ukončit; akce pak selže, pokud kontrola selhala nebo se některý repozitář nepodařilo zkontrolovat."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Zkontrolovat aktualizace repozitáře",
+      "description": "Kontroluje aktualizace repozitářů za těmito entitami aktualizace Marketplace a čeká na výsledek.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity aktualizace",
+          "description": "Entity aktualizace Marketplace repozitářů, které se mají zkontrolovat."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Nainstalovat aktualizace",
+      "description": "Instaluje aktualizace repozitářů Marketplace jednu po druhé, na pozadí, pokud není nastaveno wait. Pouze pro správce.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity aktualizace",
+          "description": "Entity aktualizace Marketplace, které se mají aktualizovat; ponechte prázdné pro všechny repozitáře s aktualizací."
+        },
+        "wait": {
+          "name": "Čekat",
+          "description": "Počkat, než budou nainstalovány všechny aktualizace, a teprve pak akci ukončit; akce pak selže, pokud se některou aktualizaci nepodařilo nainstalovat."
+        },
+        "backup": {
+          "name": "Nejprve záloha",
+          "description": "Vytvořit automatickou zálohu Home Assistant před instalací; pokud selže, nic se nenainstaluje. Ponechte prázdné, aby platila možnost integrace."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Upozornit na slabé baterie",
+      "description": "Okamžitě odešle oznámení se všemi bateriemi pod prahem nebo nedostupnými bez ohledu na dobu trvání, nebo zprávu, že žádná nevyžaduje pozornost."
+    },
+    "batteries_export": {
+      "name": "Exportovat baterie do CSV",
+      "description": "Zapíše každou sledovanou baterii (úroveň, místnost, slabá, nedostupná, k řešení, odkdy, vybíjení za den, zbývající dny, datum výměny) do souboru CSV.",
+      "fields": {
+        "path": {
+          "name": "Soubor",
+          "description": "Cesta k souboru CSV; system_hub_batteries.csv v konfigurační složce, pokud je prázdné."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Nastavit náhradní baterie",
+      "description": "Nastaví, kolik náhradních baterií daného typu máte; každá zjištěná výměna tohoto typu je odečte.",
+      "fields": {
+        "battery_type": {
+          "name": "Typ baterie",
+          "description": "Jak ho pojmenovává Battery Notes, bez počtu: AA, CR2032…"
+        },
+        "count": {
+          "name": "Počet",
+          "description": "Náhradní baterie tohoto typu. Ponechte prázdné, aby se přestal počítat."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit a push",
+      "description": "Přidá všechny změny do indexu, provede commit se zprávou vygenerovanou AI (nebo zadanou) a push na remote.",
+      "fields": {
+        "message": {
+          "name": "Zpráva",
+          "description": "Zpráva commitu. Pokud je prázdná, vygeneruje ji úloha AI."
+        },
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Exportovat dashboardy",
+      "description": "Zkopíruje dashboardy Lovelace z .storage do složky exportu.",
+      "fields": {
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Vygenerovat klíč SSH",
+      "description": "Vytvoří pár klíčů SSH, pokud chybí, a vrátí veřejný klíč k přidání jako deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Vygenerovat zprávu commitu",
+      "description": "Pomocí úlohy AI napíše zprávu commitu pro aktuální změny, aniž by provedla commit. Vrátí null, pokud se nic nezměnilo.",
+      "fields": {
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Získat změny",
+      "description": "Vrátí změny, které by commit obsahoval, soubor po souboru, tak jak je zobrazuje zobrazení rozdílů karty.",
+      "fields": {
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Načte vzdálený repozitář a převezme jeho nové commity: posun vpřed, nebo lokální commity přesunuté navrch (jen při čistém pracovním stromu). Konflikt přesun zruší.",
+      "fields": {
+        "repository": {
+          "name": "Repozitář",
+          "description": "Cesta (nebo id) repozitáře. Bez ní: commit a push, pull a export běží na všech repozitářích, ostatní akce na prvním."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Vyhledat osiřelé entity",
+      "description": "Vyhledá v registru entit entity, které jejich integrace již neposkytuje."
+    },
+    "orphans_remove": {
+      "name": "Odebrat osiřelé entity",
+      "description": "Odebere z registru entit entity zobrazené posledním skenováním.",
+      "fields": {
+        "entities": {
+          "name": "Entity",
+          "description": "ID entit k odebrání. Každá musí být v seznamu osiřelých entit."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignorovat entity",
+      "description": "Přidá entity nebo zařízení mezi ignorované: už se nezobrazují.",
+      "fields": {
+        "entities": {
+          "name": "Entity",
+          "description": "ID entit k ignorování."
+        },
+        "devices": {
+          "name": "Zařízení",
+          "description": "ID zařízení k ignorování (osiřelá zařízení)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Odebrat osiřelá zařízení",
+      "description": "Odebere zařízení, jejichž všechny položky integrace byly odebrány, i s jejich entitami. Pouze zařízení ze seznamu posledního skenování.",
+      "fields": {
+        "devices": {
+          "name": "Zařízení",
+          "description": "ID zařízení z atributu devices senzoru osiřelých. Ponechte prázdné pro všechna osiřelá zařízení z poslední kontroly."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Vyčistit soubory",
+      "description": "Smaže soubory starší než nastavené stáří ve složkách modulu Čištění. Vrací, co bylo smazáno.",
+      "fields": {
+        "dry_run": {
+          "name": "Zkušební běh",
+          "description": "Pouze sdělí, co by se smazalo, nic nesmaže."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Kontejner zastaven",
+    "containers_down": "{name} by měl běžet, ale je ve stavu {state}.",
+    "containers_back_title": "Kontejner opět běží",
+    "containers_back": "{name} opět běží.",
+    "watchdog_reloaded_title": "Integrace znovu načtena",
+    "watchdog_reloaded": "{title} ({domain}) byla znovu načtena: všechny její entity byly nedostupné od {since}. Opětovné načtení {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Opětovné načtení integrace selhalo",
+    "watchdog_reload_failed": "{title} ({domain}) se nepodařilo znovu načíst: všechny její entity byly nedostupné od {since}. Opětovné načtení {attempt}/{max}, viz protokoly.",
+    "watchdog_gave_up_title": "Integrace je stále nedostupná",
+    "watchdog_gave_up": "{title} ({domain}) je stále nedostupná. Počet opětovných načtení: {attempt}. Znovu se nenačte, dokud nebude některá z jejích entit dostupná.",
+    "watchdog_power_cycled_title": "Zařízení restartováno",
+    "watchdog_power_cycled": "{title} bylo restartováno přes {switch}: všechny jeho entity byly nedostupné od {since}. Restart {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Restart zařízení selhal",
+    "watchdog_power_cycle_failed": "{title} se nepodařilo restartovat přes {switch}: všechny jeho entity byly nedostupné od {since}. Restart {attempt}/{max}, viz protokoly.",
+    "watchdog_power_cycle_gave_up_title": "Zařízení je stále nedostupné",
+    "watchdog_power_cycle_gave_up": "{title} je stále nedostupné po restartech: {attempt}. {switch} se už nevypne, dokud nebude dostupná některá z jeho entit.",
+    "security_refused_title": "Odmítnuté přihlášení z internetu",
+    "security_refused": "Home Assistant odmítl přihlášení z {ip} (požadavek: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub není načten."
+    },
+    "module_disabled": {
+      "message": "Modul {module} je vypnutý v možnostech System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Žádný záznam integrace {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} se nepodařilo znovu načíst, viz protokoly. Její opětovná načtení byla resetována: System Hub začíná znovu."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace není načten."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Tato verze Marketplace není podporována (chybí {path}); otevřete prosím issue na {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace je zakázán ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace je zakázán."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} není entita aktualizace Marketplace."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} není repozitář stažený přes Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Nepodařilo se zkontrolovat {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Kontrola byla zrušena (System Hub byl znovu načten nebo odebrán)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Úplná kontrola selhala: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Aktualizace se již instalují."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Probíhá instalace aktualizací: zkontrolujte aktualizace, až bude dokončena."
+    },
+    "marketplace_install_failed": {
+      "message": "Nepodařilo se nainstalovat {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Instalace byly zrušeny (System Hub byl znovu načten nebo odebrán)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Nezbývá dost požadavků GitHub na kontrolu všech repozitářů (zbývá {remaining}, potřeba {needed}): kontrola proběhne znovu po vynulování limitu v {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Kontejnery se nepodařilo načíst ze Supervisoru: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 slabá baterie"
+    },
+    "batteries_title_many": {
+      "message": "Slabé baterie: {count}"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: slabá{type}"
+    },
+    "batteries_none_title": {
+      "message": "Žádná baterie ke kontrole"
+    },
+    "batteries_none": {
+      "message": "Všechny baterie jsou nad {threshold} % a dostupné."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: nedostupná{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 baterie ke kontrole"
+    },
+    "batteries_check_many": {
+      "message": "Baterie ke kontrole: {count}"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} je mimo povolené složky (konfigurační složka nebo allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} není soubor CSV (.csv): export zapisuje pouze soubory CSV."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} je ve skryté složce (například .storage): export tam nezapisuje."
+    },
+    "batteries_spares_short": {
+      "message": "Náhradní baterie ke koupi: {spares}"
+    },
+    "no_ai_task": {
+      "message": "V možnostech Verzování není nastavena entita úlohy AI."
+    },
+    "ai_task_failed": {
+      "message": "Úloha AI nevrátila žádnou zprávu commitu."
+    },
+    "diverged": {
+      "message": "Lokální větev a {remote} se rozešly ({ahead} lokálních commitů, {behind} vzdálených commitů): nic nebylo commitnuto ani odesláno. Viz Nastavení → Opravy."
+    },
+    "behind_remote": {
+      "message": "{remote} má {behind} nových commitů a Pull před push je vypnutý: nic nebylo commitnuto ani odesláno. Viz Nastavení → Opravy."
+    },
+    "rebase_conflict": {
+      "message": "Commit je v konfliktu s novými commity {upstream}: rebase byl přerušen a nic nebylo odesláno. Viz Nastavení → Opravy."
+    },
+    "sensitive_files": {
+      "message": "Odmítnuto: změny obsahují citlivé soubory ({files}), které se necommitují ani neposílají do AI task. Přidejte je do .gitignore nebo povolte sledované v možnostech Verzování."
+    },
+    "export_dir_not_allowed": {
+      "message": "Složka exportu {path} je mimo složku konfigurace a allowlist_external_dirs: vyberte jinou v možnostech Verzování."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant se stále spouští: po spuštění skenování spusťte znovu."
+    },
+    "orphans_no_entities": {
+      "message": "Žádná entita k odebrání."
+    },
+    "orphans_too_many": {
+      "message": "Najednou nejvýše {max} entit."
+    },
+    "orphans_not_orphan": {
+      "message": "Nejsou v seznamu osiřelých entit: {entities}. Skenujte znovu a zkuste to znovu."
+    },
+    "orphans_not_registered": {
+      "message": "Nejsou v registru entit: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Nebylo zadáno žádné zařízení."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Nejsou to osiřelá zařízení (nejprve skenujte): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Není v registru zařízení: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Neznámý repozitář {repository}. Nastavené repozitáře: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} je stále nedostupná",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) je stále nedostupná. Počet opětovných načtení pomocí System Hub: {attempt}. Znovu se nenačte, dokud nebude některá z jejích entit dostupná.\n\nZkontrolujte zařízení nebo službu, ke které se připojuje, a protokoly. Tento problém zmizí, jakmile se integrace zotaví.\n\nPotvrďte a zkuste to znovu hned: System Hub zapomene její opětovná načtení a znovu načte integraci."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub není načten.",
+          "reload_started": "Opětovné načtení **{title}** bylo spuštěno: její opětovná načtení byla resetována a System Hub začíná znovu. Tento problém zmizí, jakmile načítání začne; chyba bude v protokolech."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Verzování nemůže provést push {repo}",
+      "description": "Větev má {ahead} lokálních commitů, které nejsou na {upstream}, a {upstream} má {behind} commitů, které tu nejsou. Verzování sám neslučuje rozcházející se historie, proto se nic neodešle.\n\nPro vyřešení otevřete terminál v {repo} a spusťte:\n\n```\ngit pull --rebase\n```\n\nVyřešte případné konflikty (upravte soubory, `git add`, potom `git rebase --continue`) a pak znovu stiskněte **Commit a push**. Tato oprava zmizí při dalším úspěšném push."
+    },
+    "behind_remote": {
+      "title": "Verzování nemůže provést push {repo}",
+      "description": "{upstream} má {behind} commitů, které tu nejsou, a **Pull před push** je vypnutý v možnostech Verzování, proto se nic neodešle. Zapněte jej nebo spusťte `git pull --rebase` v terminálu v {repo}. Tato oprava zmizí při dalším úspěšném push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore v {repo} nevylučuje tajemství",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Přidat chybějící řádky do .gitignore",
+            "description": "Bez těchto řádků by Verzování commitnul a odeslal hesla, tokeny a úložiště ověřování Home Assistant:\n\n{lines}\n\nOdešlete pro jejich připojení do {repo}/.gitignore. Soubor, který se už sleduje, zůstane sledovaný: odstraňte jej z repozitáře příkazem `git rm -r --cached secrets.yaml .storage` (soubory zůstanou na disku)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Repozitář Verzování není načten."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "Karty System Hub ke změně v {path}",
+      "description": "System Hub 2.0 má jednu kartu a jednu mini kartu; `module:` vybírá, co zobrazují. {count} karet v {path} stále používá typ, který už neexistuje, a System Hub nepřepisuje soubory YAML. Změňte je takto (možnosti zůstávají stejné):\n\n{types}\n\nTato oprava zmizí při dalším spuštění, až žádná nezůstane."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (surová kopie)",
+        "yaml": "YAML (pouze konfigurace)",
+        "both": "JSON a YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Angličtina",
+        "fr": "Francouzština",
+        "de": "Němčina",
+        "es": "Španělština",
+        "sr": "Srbština (cyrilice)",
+        "sr-latn": "Srbština (latinka)",
+        "it": "Italština",
+        "nl": "Nizozemština",
+        "pt": "Portugalština (Portugalsko)",
+        "pl": "Polština",
+        "ro": "Rumunština",
+        "da": "Dánština",
+        "sv": "Švédština",
+        "bg": "Bulharština",
+        "ru": "Ruština",
+        "uk": "Ukrajinština",
+        "hu": "Maďarština",
+        "sk": "Slovenština",
+        "cs": "Čeština",
+        "sl": "Slovinština",
+        "lv": "Lotyština",
+        "el": "Řečtina"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "Systém",
+        "settings": "Nastavení",
+        "loading": "Načítání…",
+        "not_loaded": "System Hub není načten.",
+        "load_failed": "Nepodařilo se načíst: {error}",
+        "refresh": "Obnovit",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Teplota",
+        "load": "Zátěž (1, 5, 15 min)",
+        "uptime": "Běží od",
+        "disks": "Disky",
+        "download": "Příjem",
+        "upload": "Odesílání",
+        "no_system": "Žádný senzor System Monitor: přidejte integraci System Monitor, abyste zde viděli systém.",
+        "running": "Běží",
+        "stopped": "Zastaveno",
+        "down": "Měl by běžet",
+        "update": "Aktualizace {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Doplněk",
+        "no_containers": "Zatím nebyl načten žádný kontejner.",
+        "all_available": "Všechny integrace jsou dostupné.",
+        "unavailable_since": "Nedostupná od {date}",
+        "gave_up": "Vzdáno",
+        "try_again": "Zkusit znovu",
+        "history": "Poslední opětovná načtení",
+        "no_history": "Zatím žádné opětovné načtení.",
+        "paused": "Pozastaveno",
+        "updates": "Dostupné aktualizace",
+        "no_updates": "Vše je aktuální.",
+        "progress": "Zkontrolováno {done} z {total}",
+        "install_all": "Aktualizovat vše",
+        "ha_reload": "Znovu načíst konfiguraci",
+        "ha_restart": "Restartovat Home Assistant",
+        "ha_reload_title": "Znovu načíst konfiguraci?",
+        "ha_reload_text": "Veškerá konfigurace YAML, kterou Home Assistant umí znovu načíst (automatizace, skripty, scény, šablony, skupiny…), se načte znovu, bez restartu.",
+        "ha_restart_title": "Restartovat Home Assistant?",
+        "ha_restart_text": "Home Assistant se zastaví a znovu spustí: na chvíli bude nedostupný a jeho automatizace mezitím neběží.",
+        "ha_checking": "Kontrola konfigurace…",
+        "ha_valid": "Konfigurace je platná.",
+        "ha_invalid": "Konfigurace není platná: před restartem ji opravte.",
+        "ha_restarting": "Home Assistant se restartuje…",
+        "ha_reboot": "Restartovat hostitele",
+        "ha_reboot_title": "Restartovat hostitele?",
+        "ha_reboot_text": "Počítač, na kterém běží Home Assistant, se restartuje spolu s Home Assistant a všemi doplňky: vše je na několik minut nedostupné.",
+        "ha_rebooting": "Hostitel se restartuje…",
+        "sc_file_editor": "Editor souborů",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Nastavení",
+        "sc_integrations": "Integrace",
+        "sc_logs": "Záznamy",
+        "sc_developer_tools": "Vývojářské nástroje",
+        "confirm_install": "Nainstalovat nyní všechny aktualizace?",
+        "cancel": "Zrušit",
+        "last_check": "Poslední kontrola",
+        "next_check": "Další kontrola",
+        "never": "Nikdy",
+        "low": "Slabé baterie",
+        "unavailable": "Nedostupné",
+        "all_good": "Všechny baterie jsou nad {threshold} %.",
+        "changed": "Změněné soubory",
+        "clean": "Nic ke commitu.",
+        "message": "Zpráva commitu (volitelné)",
+        "generate": "Napsat s AI",
+        "ahead": "{n} k odeslání",
+        "behind": "{n} ke stažení",
+        "modules": "Moduly",
+        "modules_hint": "Vypnutý modul zastaví své kontroly a jeho entity jsou odstraněny; jeho nastavení zůstává zachováno.",
+        "save": "Uložit",
+        "saved": "Uloženo",
+        "configure": "Nastavení modulů",
+        "git_needs_repo": "Nejprve nastavte repozitář: jeho formulář se otevře níže.",
+        "done": "Hotovo",
+        "failed": "Selhalo: {error}",
+        "by_level": "Podle úrovně",
+        "by_room": "Podle místnosti",
+        "by_type": "Podle typu",
+        "by_forecast": "Podle data výměny",
+        "no_area": "Bez místnosti",
+        "unknown_type": "Neznámý typ",
+        "rechargeable": "Vestavěný akumulátor",
+        "fc_now": "Vyměnit teď",
+        "fc_month": "Do 30 dnů",
+        "fc_quarter": "Do 3 měsíců",
+        "fc_later": "Později",
+        "fc_none": "Zatím bez předpovědi",
+        "forecast": "≈ zbývá {d}",
+        "days": "{n} d",
+        "replace_on": "kolem {date}",
+        "drain": "−{n} % za den",
+        "diff": "Zobrazit změny",
+        "diff_title": "Změny na ‘{branch}’",
+        "diff_loading": "Načítání změn…",
+        "diff_empty": "Žádné změny k zobrazení",
+        "diff_binary": "Binární soubor",
+        "diff_truncated": "Diff zde zkrácen: dalších řádků: {n}",
+        "diff_more_files": "Nezobrazených souborů: {n}",
+        "diff_added": "Přidáno",
+        "diff_modified": "Změněno",
+        "diff_deleted": "Odstraněno",
+        "diff_renamed": "Přejmenováno",
+        "diff_mode": "Změněn režim",
+        "diff_close": "Zavřít",
+        "diff_files_one": "{n} soubor",
+        "diff_files_many": "Soubory: {n}",
+        "diff_lines_added": "Přidané řádky",
+        "diff_lines_deleted": "Odebrané řádky",
+        "chart_system": "CPU, RAM a teplota",
+        "chart_network": "Síť",
+        "chart_disks": "Obsazení disků",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "nyní",
+        "chart_empty": "Zatím bez historie",
+        "disk": "Disk",
+        "to_check": "Ke kontrole: {n}",
+        "count_one": "1 baterie",
+        "count_many": "Baterie: {n}",
+        "cells_one": "1 baterie",
+        "cells_many": "Baterie: {n}",
+        "to_replace": "K výměně",
+        "batt_fine": "V pořádku",
+        "nothing_to_replace": "Nic k výměně",
+        "next_replacement": "Další výměna",
+        "hours": "{n} h",
+        "low_for": "slabá již {d}",
+        "unavailable_for": "nedostupná již {d}",
+        "unknown_type_hint": "Nastavte ho v Konfigurovat → Baterie: typy baterií",
+        "checking": "Kontrolují se repozitáře…",
+        "remaining": "≈ zbývá {t}",
+        "failed_count": "Neúspěšné: {n}",
+        "could_not_check": "Nepodařilo se zkontrolovat",
+        "could_not_install": "Nepodařilo se nainstalovat",
+        "not_checked": "Nezkontrolované repozitáře: {n} — k Marketplace není připojen žádný účet GitHub",
+        "rate_limit": "GitHub: zbývající požadavky: {n}",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Doba provozu",
+        "ip_address": "IP adresa",
+        "database": "Databáze",
+        "disk_wear": "Opotřebení disku",
+        "last_backup": "Poslední záloha",
+        "next_backup": "Další záloha",
+        "backing_up": "Zálohuje se…",
+        "backup_failed": "Poslední záloha selhala",
+        "processes": "Procesy",
+        "power_cycles": "Restarty přes zásuvku",
+        "pc_line": "nedostupné {delay} min · vypnutá {off} s",
+        "pc_count": "restarty: {n}/{max}",
+        "pc_available": "Dostupné",
+        "pc_unavailable": "Nedostupné",
+        "plug_off": "Zásuvka vypnutá: nedotčená",
+        "plug_unavailable": "Zásuvka nedostupná",
+        "unknown_device": "Zařízení odebráno",
+        "open_device": "Zařízení",
+        "pc_none": "Zatím žádný restart přes zásuvku: přidejte ho v Konfigurovat → Strážce: přidat restart přes zásuvku.",
+        "pc_configure": "Přidat nebo odebrat v Konfigurovat",
+        "orph_reason_entry_removed": "Integrace odebrána",
+        "orph_reason_integration_missing": "Integrace nenačtena",
+        "orph_reason_not_provided": "Neposkytována",
+        "orph_reason_unavailable": "Nedostupná",
+        "orph_reason_unknown": "Neznámá",
+        "orph_search": "Hledat",
+        "orph_all_integrations": "Všechny integrace",
+        "orph_list_title": "Osiřelé entity",
+        "orph_no_match": "Filtrům neodpovídá žádná entita",
+        "orph_empty": "Každou entitu poskytuje její integrace",
+        "orph_for": "již {d}",
+        "orph_disabled": "zakázaná",
+        "orph_select_all": "Vybrat zobrazené ({n})",
+        "orph_show_all": "Zobrazit vše ({n})",
+        "orph_selected_one": "{n} vybraná",
+        "orph_selected_many": "{n} vybraných",
+        "orph_remove": "Odebrat",
+        "orph_ignore": "Ignorovat",
+        "orph_clear": "Zrušit výběr",
+        "orph_confirm_remove_one": "Odebrat {n} entitu z registru entit?",
+        "orph_confirm_remove_many": "Odebrat {n} entit z registru entit?",
+        "orph_confirm_remove_text": "Jejich historie zůstává v databázi. Entita, kterou její integrace stále poskytuje, se vrátí, pokud ji integrace znovu vytvoří.",
+        "orph_confirm_ignore_one": "Ignorovat {n} entitu?",
+        "orph_confirm_ignore_many": "Ignorovat {n} entit?",
+        "orph_confirm_ignore_text": "Již nebudou zobrazeny. Odeberte je z ignorovaných entit v možnostech integrace.",
+        "orph_used_by": "Používá ji: {n}",
+        "orph_ref_automation": "Automatizace",
+        "orph_ref_script": "Skript",
+        "orph_ref_scene": "Scéna",
+        "orph_ref_group": "Skupina",
+        "orph_ref_dashboard": "Ovládací panel",
+        "orph_confirm_used_one": "{n} vybraná entita se stále používá: to, co ji používá, může přestat fungovat.",
+        "orph_confirm_used_many": "{n} vybraných entit se stále používá: to, co je používá, může přestat fungovat.",
+        "orph_remove_anyway": "Přesto odebrat",
+        "orph_and_more": "a další ({n})",
+        "orph_removed_one": "Odebrána {n} entita",
+        "orph_removed_many": "Odebráno {n} entit",
+        "orph_devices_title": "Osiřelá zařízení",
+        "orph_devices_hint": "Jejich integrace byla odebrána: nic je už neposkytuje",
+        "orph_remove_devices": "Odebrat zařízení",
+        "orph_confirm_devices": "Odebrat osiřelá zařízení?",
+        "orph_confirm_devices_text": "Odejdou z registru zařízení i s entitami. Jejich historie zůstane v databázi.",
+        "orph_devices_removed": "Odebraná osiřelá zařízení: {n}",
+        "orph_confirm_ignore_devices": "Ignorovat vybraná zařízení?",
+        "orph_devices_ignored": "Ignorovaná osiřelá zařízení: {n}",
+        "orph_kept": "Ponecháno, už nejsou osiřelé: {n}",
+        "orph_dev_entities": "Entity: {n}",
+        "orph_ignored_one": "Ignorována {n} entita",
+        "orph_ignored_many": "Ignorováno {n} entit",
+        "orph_waiting": "Čeká se na první skenování",
+        "orph_never_scanned": "Zatím neskenováno",
+        "orph_stat_removed": "Odebrané",
+        "orph_stat_removed_hint": "Od spuštění Home Assistant",
+        "orph_stat_ignored": "Ignorované",
+        "orph_all": "Všechny",
+        "orph_confirm_devices_used": "Zařízení stále používaná automatizacemi nebo skripty: {n}. Ty mohou přestat fungovat.",
+        "network_total": "Přijato / odesláno",
+        "update_to": "Aktualizovat na {versions}",
+        "up_to_date": "Aktuální",
+        "export_csv": "Exportovat CSV",
+        "spares": "Zásoba",
+        "to_buy": "{n} koupit",
+        "set_stock": "Nastavit zásobu",
+        "stock_type": "Typ baterie",
+        "stock_count": "Počet",
+        "search_batteries": "Hledat: název, místnost, typ",
+        "no_match": "Žádná baterie neodpovídá",
+        "auto_failed": "Neúspěšné automatizace",
+        "auto_linked": "Nedostupné propojené entity",
+        "auto_sensor_unavailable": "Senzor nedostupný",
+        "auto_unavailable": "Senzory Automation Monitor jsou nedostupné.",
+        "auto_not_found": "Automation Monitor nebyl nalezen. Je integrace Automation Monitor nainstalována?",
+        "auto_all_ok": "Vše v pořádku",
+        "auto_step": "Krok",
+        "auto_streak": "Selhání za sebou: {n}",
+        "auto_used_by": "Použito v",
+        "auto_trace": "Trasování",
+        "auto_edit": "Upravit",
+        "auto_clear": "Vymazat",
+        "auto_clear_all": "Vymazat vše",
+        "auto_rebuild": "Obnovit",
+        "auto_rebuild_title": "Znovu sestavit seznam entit používaných automatizacemi, skripty a scénami",
+        "auto_confirm_clear": "Vymazat selhání {name}? Při dalším selhání bude znovu nahlášeno.",
+        "auto_confirm_clear_all": "Vymazat všechny neúspěšné automatizace? Při dalším selhání budou znovu nahlášeny.",
+        "auto_show_more": "Zobrazit další ({n})",
+        "auto_show_less": "Zobrazit méně",
+        "auto_last_failure": "Poslední selhání",
+        "unsaved": "Neuložené změny",
+        "discard": "Zahodit",
+        "containers": "Kontejnery",
+        "mk_title": "Dostupné aktualizace: {n}",
+        "mk_title_one": "Dostupná 1 aktualizace",
+        "mk_checked": "Zkontrolováno {when}",
+        "mk_next": "další kontrola {when}",
+        "mk_failed": "Nelze zkontrolovat: {n}",
+        "mk_notes": "Poznámky k vydání",
+        "mk_install": "Aktualizovat",
+        "mk_major": "hlavní",
+        "mk_minor": "vedlejší",
+        "mk_patch": "oprava",
+        "gh_connected": "GitHub připojen",
+        "gh_not_connected": "Žádný účet GitHub není připojen",
+        "gh_retry": "limit vyčerpán, další pokus {when}",
+        "tab_containers": "Kontejnery a procesy",
+        "settings_system": "Prahy System",
+        "settings_system_hint": "Kdy CPU, RAM, disk, teplota a swap zoranžoví a zčervenají",
+        "settings_unavailable": "Tato nastavení zde nelze zobrazit: otevřete Konfigurovat",
+        "gh_requests": "Zbývá požadavků: {n}",
+        "tab_status": "Stav",
+        "st_score": "zdraví / 100",
+        "st_point": "1 bod ke kontrole",
+        "st_points": "Bodů ke kontrole: {n}",
+        "st_all_good": "Vše v pořádku",
+        "st_priority": "Vyřešit nejdříve",
+        "st_priority_hint": "nejdříve kritické",
+        "st_view": "Zobrazit",
+        "st_n_bad": "Kritické: {n}",
+        "st_n_warn": "Ke sledování: {n}",
+        "st_n_info": "Info: {n}",
+        "st_n_good": "OK: {n}",
+        "st_up": "běží {time}",
+        "st_normal": "Vše normální",
+        "st_high": "Vysoké: {what}",
+        "st_stopped": "Zastaveno: {n}",
+        "st_all_running": "Vše běží",
+        "st_available": "Dostupné: {n}",
+        "st_gave_up": "Vzdané: {n}",
+        "st_unavailable": "Nedostupné: {n}",
+        "st_failing": "Selhávající: {n}",
+        "st_linked": "Nedostupné propojené entity: {n}",
+        "st_to_replace": "K výměně: {n}",
+        "st_changed": "Změněné soubory: {n}",
+        "st_to_push": "K odeslání: {n}",
+        "st_error": "Poslední synchronizace selhala",
+        "st_pushed": "odesláno {when}",
+        "st_entities": "Entity: {n}",
+        "st_devices": "Zařízení: {n}",
+        "st_none": "Žádné",
+        "st_scanned": "prověřeno {when}",
+        "st_device": "Zařízení: 1",
+        "modules_tabs": "Moduly a karty",
+        "modules_tabs_hint": "Skupiny seřaďte pomocí ↑ ↓ a moduly skupiny přetažením ═; první karta se otevře ve výchozím stavu.",
+        "settings_display": "Zobrazení",
+        "hide_header": "Skrýt horní lištu",
+        "hide_header_hint": "Lišta s názvem a tlačítkem nabídky nad kartami; na telefonu se tlačítko nabídky přesune vedle karet.",
+        "hide_header_off": "Ne",
+        "hide_header_all": "Pro všechny",
+        "hide_header_non_admin": "Pro neadministrátory",
+        "hide_header_non_admin_note": "Panel je zatím otevřený jen správcům: tato volba platí, pokud se otevře i jiným uživatelům.",
+        "shortcuts": "Zkratky",
+        "shortcuts_hint": "Kulaté ikony vedle tlačítek restartu na kartě Systém; každá se zobrazí, jen když je její stránka dostupná.",
+        "buttons": "Tlačítka",
+        "buttons_hint": "Znovu načíst konfiguraci, Restartovat a Restartovat hostitele na kartě Systém; každé vypnuté je skryté.",
+        "enabled": "Zapnuté",
+        "disabled": "Vypnuté",
+        "tab_default": "výchozí",
+        "drag": "Přesunout",
+        "st_hint": "Stav instance na první pohled",
+        "stopped_allowed": "Zastaveno (povoleno)",
+        "tab_system": "Prostředky",
+        "tab_watchdog": "Strážce",
+        "tab_marketplace": "Aktualizace",
+        "tab_orphans": "Úklid",
+        "tab_automations": "Automatizace",
+        "tab_batteries": "Baterie",
+        "tab_git_sync": "Verzování",
+        "group_reliability": "Spolehlivost",
+        "group_maintenance": "Údržba",
+        "group_devices": "Zařízení",
+        "move_up": "Posunout nahoru",
+        "move_down": "Posunout dolů",
+        "upd_backup": "Zálohovat před instalací",
+        "upd_available": "Dostupné: {n}",
+        "upd_uptodate": "Aktuální: Home Assistant {system}, doplňky {addons}, zařízení a služby {devices}",
+        "upd_restart_core": "Restartuje Home Assistant",
+        "upd_restart_supervisor": "Restartuje Supervisor",
+        "upd_restart_os": "Restartuje hostitele",
+        "upd_confirm": "Nainstalovat {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Nainstalovat {n} aktualizací jednu po druhé?",
+        "upd_all_restart": "Home Assistant se na konci restartuje.",
+        "upd_all_os_later": "Home Assistant OS zůstává na později: nainstalujte ho, až se Home Assistant vrátí.",
+        "tab_backups": "Zálohy",
+        "bk_ago": "Poslední záloha {when}",
+        "bk_none": "Zatím žádná záloha",
+        "bk_size": "Velikost poslední",
+        "bk_locations": "Umístění",
+        "bk_locations_ok": "{ok} / {total} aktuální",
+        "bk_days": "Posledních 30 dní",
+        "bk_list": "Zálohy",
+        "bk_auto": "Automatická",
+        "bk_manual": "Ruční",
+        "bk_now": "Zálohovat nyní",
+        "bk_settings": "Nastavení záloh",
+        "bk_old": "Poslední úspěšná záloha je starší než {n} dní.",
+        "bk_failed_location": "Selhala",
+        "bk_ok_location": "Aktuální",
+        "bk_kept": "Uchováno: {n}",
+        "bk_read_failed": "Zálohy se nepodařilo načíst: {error}",
+        "upd_heading": "Home Assistant, doplňky a zařízení",
+        "upd_device": "Zařízení",
+        "mk_update_marketplace": "Aktualizovat Marketplace",
+        "upd_available_detail": "Dostupné: {n} ({system} mimo Marketplace, {marketplace} z Marketplace)",
+        "upd_uptodate_short": "Aktuální: {n}",
+        "tab_silent": "Tichá zařízení",
+        "sl_silent": "Tichá",
+        "sl_weak": "Slabý signál",
+        "sl_tracked": "Sledovaná zařízení",
+        "sl_ignored": "Ignorovaná",
+        "sl_n_silent": "Tichá: {n}",
+        "sl_n_weak": "Se slabým signálem: {n}",
+        "sl_all_heard": "Všechna slyšet",
+        "sl_followed": "Sledovaná zařízení: {n}",
+        "sl_all": "Vše",
+        "sl_none": "Všechna sledovaná zařízení se nedávno ozvala, s dobrým signálem.",
+        "sl_heard": "ozvalo se {when}",
+        "sl_unavailable_since": "nedostupné od {when}",
+        "sl_battery": "baterie {n} %",
+        "sl_battery_unknown": "baterie",
+        "sl_mains": "síť",
+        "sl_ignore": "Ignorovat",
+        "sl_hint": "Tiché: nic nepřišlo déle než {battery} h na baterii, {mains} h ze sítě. Slabý signál: LQI pod 50, RSSI pod −80 dBm.",
+        "sl_ignored_done": "Ignorováno: {name}",
+        "sl_view_list": "Seznam",
+        "sl_view_zigbee": "Síť Zigbee",
+        "sl_view_zwave": "Síť Z-Wave",
+        "sl_view_matter": "Síť Matter",
+        "sl_net_reload": "Načíst znovu",
+        "sl_net_loading": "Načítání sítě…",
+        "sl_net_scanning": "Zigbee2MQTT prohledává svou síť, může to trvat minutu až dvě…",
+        "sl_net_failed": "Síť se nepodařilo načíst: {error}",
+        "sl_net_timeout": "Zigbee2MQTT neodpověděl na {topic}.",
+        "sl_net_heard": "Slyšeno: {n}",
+        "sl_net_only": "Jen němé",
+        "sl_net_matter_hint": "Matter neposkytuje tabulku sousedů: každé zařízení je pod svou sítí (Thread, Wi-Fi, Ethernet), nejdřív routery, zařízení mostu pod ním.",
+        "sl_net_zwave_hint": "Z-Wave poskytuje pro každé zařízení poslední funkční trasu: jeho spojení míří k poslednímu opakovači na této trase, tečkovaná spojení sledují trasy mezi opakovači; signál je RSSI (dBm).",
+        "sl_role_hub": "Síť",
+        "sl_role_coordinator": "Koordinátor",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Most",
+        "sl_role_end": "Koncové zařízení",
+        "sl_net_legend": "Každé spojení ukazuje k rodiči: zelená silné, jantarová střední, červená slabé, silnější je tlustší; čárkované: koncové zařízení; tečkované: mesh mezi routery",
+        "sl_net_map": "Mapa sítě",
+        "sl_net_empty": "V této síti nebylo nalezeno žádné zařízení.",
+        "sl_net_via": "přes {name}",
+        "sl_net_wifi": "Matter přes Wi-Fi",
+        "sl_net_ethernet": "Matter přes Ethernet",
+        "sl_net_other": "Další zařízení Matter",
+        "sl_net_tree": "Seznam podle routerů",
+        "sl_net_fit": "Zobrazit vše",
+        "sl_net_labels": "Názvy",
+        "sl_net_search": "Hledat",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Role",
+        "sl_net_status": "Stav",
+        "sl_net_parent": "Rodič",
+        "sl_net_model": "Model",
+        "sl_net_area": "Oblast",
+        "tab_logs": "Protokoly",
+        "lg_n_errors": "Chyby: {n}",
+        "lg_n_warnings": "Upozornění: {n}",
+        "lg_frequent": "Častá",
+        "lg_no_errors": "Žádné chyby",
+        "lg_no_frequent": "Žádné časté chyby",
+        "lg_n_occasional": "Občasné chyby: {n}",
+        "lg_errors": "Chyby",
+        "lg_warnings": "Upozornění",
+        "lg_integrations": "Integrace",
+        "lg_ignored": "Ignorované",
+        "lg_level": "Úroveň",
+        "lg_period": "Období",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Od spuštění",
+        "lg_clear": "Vymazat protokol",
+        "lg_clear_confirm": "Vymazat protokol Home Assistantu? Zprávy od spuštění budou smazány.",
+        "lg_full": "Celý protokol",
+        "lg_reload": "Znovu načíst",
+        "lg_traceback": "Výpis zásobníku",
+        "lg_none": "Žádné upozornění ani chyba v tomto období.",
+        "lg_no_entry": "Žádná položka této integrace k opětovnému načtení.",
+        "tab_database": "Databáze",
+        "db_size": "Velikost",
+        "db_limit": "Upozorní nad {n} GiB",
+        "db_no_size": "Velikost neznámá pro tento engine",
+        "db_days": "{n} dní",
+        "db_retention": "Uchování",
+        "db_no_auto_purge": "Uchování, bez automatického čištění",
+        "db_states_day": "Stavy za 24 h",
+        "db_engine": "Engine",
+        "db_repack": "Vyčistit a zhutnit",
+        "db_repack_confirm": "Odstranit historii starší než {n} dní a zhutnit databázi? Databáze je mezitím zaneprázdněná.",
+        "db_over": "Nad {n} GiB",
+        "db_recount": "Přepočítat",
+        "db_excluded": "Vyloučená",
+        "db_purge": "Vyčistit jejich historii",
+        "db_purge_confirm": "Odstranit celou historii {n} vybraných entit? Nelze vrátit.",
+        "db_exclude": "Chcete-li je přestat zaznamenávat, přidejte do configuration.yaml:",
+        "db_copy": "Kopírovat",
+        "db_copied": "Zkopírováno",
+        "db_adv_title": "Doporučená konfigurace",
+        "db_adv_sub": "−{pct} % stavů denně · {n} entit → {lines} řádků",
+        "db_adv_pick": "Zaškrtněte integrace, které se mají vynechat z recorderu.",
+        "db_adv_none": "Není co doporučit: žádná integrace nezapisuje mnoho stavů, které nikdo nečte.",
+        "db_adv_whole": "Celá doména",
+        "db_adv_entities": "{n} entit",
+        "db_adv_lines": "{g} zástupných znaků + {e} entit",
+        "db_adv_day": "{n} stavů denně",
+        "db_adv_noisy": "Pouze zobrazení",
+        "db_adv_stats": "Převážně statistiky",
+        "db_adv_kept": "+{n} ponecháno",
+        "db_adv_kept_title": "Vynechat i {n} entit ponechaných kvůli historii nebo statistikám",
+        "db_adv_replace": "Nahraďte sekci exclude: v recorder: v configuration.yaml tímto:",
+        "db_adv_add": "configuration.yaml se nepodařilo přečíst: přidejte tyto řádky do sekce exclude: v recorder: ke stávajícím:",
+        "db_pick_hint": "Vyberte zařízení, nebo jedno rozbalte a vyberte některé jeho entity, abyste smazali jejich historii nebo je vyloučili ze záznamníku.",
+        "db_none": "Žádný stav zaznamenaný za 24 hodin.",
+        "db_top": "Zařízení, která zapisují nejvíc (24 h)",
+        "db_counted": "spočítáno {when}",
+        "db_n_states": "{n} stavů za 24 h",
+        "db_entities_one": "1 entita",
+        "db_entities_many": "{n} entit",
+        "db_excluded_some": "vyloučeno: {n}",
+        "db_more_one": "další 1 entita",
+        "db_more": "dalších {n} entit",
+        "db_unfold": "Jeho entity",
+        "db_no_device": "Bez zařízení",
+        "db_growth": "Růst za {n} dní",
+        "db_growth_title": "Změna velikosti podle denních průměrů, které záznamník uchovává pro senzor velikosti (zobrazeno 30 dní)",
+        "db_free": "Uvolní repack",
+        "db_free_title": "Volné místo v databázi, které vrátí “Vyčistit a zhutnit”",
+        "db_tables": "Tabulky",
+        "db_rows": "{n} řádků",
+        "db_rows_one": "1 řádek",
+        "tab_security": "Zabezpečení",
+        "sc_refused": "Odmítnutá přihlášení",
+        "sc_refused_day": "Odmítnutá přihlášení · 24 h",
+        "sc_admins_no_mfa": "Admini bez 2FA",
+        "sc_n_of": "{n} z {total}",
+        "sc_tokens": "Dlouhodobé tokeny",
+        "sc_tokens_unused": "{n} nepoužívané",
+        "sc_no_external": "Žádná externí URL",
+        "sc_scanned": "zkontrolováno {when}",
+        "sc_scan": "Zkontrolovat nyní",
+        "sc_internet": "Internet",
+        "sc_local": "Místní síť",
+        "sc_attempts": "×{n}",
+        "sc_last": "poslední {when}",
+        "sc_banned": "Zablokovaná",
+        "sc_ignore": "Ignorovat",
+        "sc_unignore": "Přestat ignorovat",
+        "sc_ignored": "Ignorovaná",
+        "sc_days7": "7 dní",
+        "sc_none_refused": "Žádné odmítnuté přihlášení za 7 dní.",
+        "sc_ban_on": "Automatické blokování zapnuto: IP se zablokuje po {n} selháních (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatické blokování vypnuto (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP zablokováno v ip_bans.yaml.",
+        "sc_bans_untracked": "Blokování IP se nesleduje.",
+        "sc_accounts": "Účty",
+        "sc_owner": "Vlastník",
+        "sc_admin": "Správce",
+        "sc_user": "Uživatel",
+        "sc_local_only": "jen místní přihlášení",
+        "sc_active_when": "aktivní {when}",
+        "sc_never_active": "nikdy aktivní",
+        "sc_sessions": "relací: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Bez 2FA",
+        "sc_local_pill": "Místní",
+        "sc_disabled": "Vypnutý",
+        "sc_created": "vytvořen {when}",
+        "sc_used": "použit {when}",
+        "sc_used_from": "použit {when} z {ip}",
+        "sc_never_used": "nikdy nepoužit",
+        "sc_unused": "Nepoužívaný",
+        "sc_revoke": "Odvolat",
+        "sc_revoke_confirm": "Odvolat token „{name}“? To, co ho používá, se už nebude moci připojit.",
+        "sc_tokens_note": "Uvedeny jsou jen dlouhodobé tokeny; relace aplikací a prohlížečů se počítají na účet.",
+        "sc_exposure": "Vystavení",
+        "sc_https_ok": "Externí URL přes HTTPS",
+        "sc_https_no": "Externí URL bez HTTPS",
+        "sc_proxy": "Důvěryhodné proxy",
+        "sc_no_proxy": "Žádná důvěryhodná proxy",
+        "sc_ip_ban": "Blokování IP",
+        "sc_on_n": "zapnuto · {n} pokusů",
+        "sc_off": "vypnuto",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "připojeno",
+        "sc_not_connected": "nepřipojeno",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Ke kontrole",
+        "sc_addons": "Doplňky",
+        "sc_addons_ok": "{total} · {ok} bez poznámky",
+        "sc_unprotected": "Nechráněný",
+        "sc_full_access": "Plný přístup",
+        "sc_host_network": "Síť hostitele",
+        "sc_protection_off": "chráněný režim vypnut",
+        "sc_full_access_s": "plný přístup k hardwaru",
+        "sc_host_network_s": "přístup k síti hostitele",
+        "sc_rating": "bezpečnostní hodnocení {n}/8",
+        "sc_config": "Konfigurace",
+        "sc_in_clear": "Přihlašovací údaj v čistém textu",
+        "sc_line": "řádek {n}",
+        "sc_config_note": "Hodnoty se nikdy nezobrazují: jen soubor, řádek a klíč. Přesuňte je do secrets.yaml.",
+        "sc_config_none": "Žádné přihlašovací údaje v čistém textu v souborech YAML.",
+        "sc_n_refused": "{n} odmítnutých přihlášení",
+        "sc_n_points": "{n} bodů ke kontrole",
+        "sc_all_good": "Nic k hlášení",
+        "sc_n_unprotected": "{n} nechráněných doplňků",
+        "sc_n_no_mfa": "{n} adminů bez 2FA",
+        "sc_n_in_clear": "{n} údajů v čistém textu",
+        "sc_n_unused": "{n} nepoužívaných tokenů",
+        "card_admin_only": "System Hub: jen pro správce",
+        "card_module": "Modul",
+        "card_module_off": "System Hub: zapněte modul {module} pro zobrazení této karty",
+        "card_groups": "Skupiny",
+        "card_hide_ok": "Skrýt, co je v pořádku",
+        "card_show_title": "Zobrazit název",
+        "card_show_subtitle": "Zobrazit podnázev",
+        "card_illustration": "Ilustrace",
+        "card_illustration_theme": "Motiv ilustrace",
+        "card_theme_auto": "Automaticky (podle motivu)",
+        "card_theme_day": "Den",
+        "card_theme_night": "Noc",
+        "card_zoom": "Tlačítko podrobností",
+        "card_zoom_in": "Zobrazit podrobnosti",
+        "card_zoom_out": "Zpět na kompaktní zobrazení",
+        "sc_allowed": "Povolený",
+        "sc_allow": "Povolit",
+        "sc_disallow": "Odvolat",
+        "mk_backing_up": "Zálohování Home Assistant…",
+        "mk_installing": "Instalace {n} / {total}: {name}",
+        "mk_queued": "Čeká",
+        "sc_outbound": "Odchozí připojení",
+        "sc_ob_hosts": "Kontaktovaní hostitelé · 7 dní",
+        "sc_ob_new_n": "nové: {n}",
+        "sc_ob_new": "Nový",
+        "sc_ob_all": "Vše",
+        "sc_ob_custom_only": "Jen vlastní",
+        "sc_ob_all_known": "Označit vše jako známé",
+        "sc_ob_known": "Známý",
+        "sc_ob_fold": "Skrýt hostitele {name}",
+        "sc_ob_unfold": "Zobrazit hostitele {name}",
+        "sc_ob_group_sub": "hostitelé: {hosts} · připojení: {n} · poslední {when}",
+        "sc_ob_custom": "Vlastní",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "připojení: {n}",
+        "sc_ob_first": "první kontakt {when}",
+        "sc_ob_learning": "Učení do {when}: hostitelé viděni do té doby se považují za známé.",
+        "sc_ob_note": "Připojení otevřená Home Assistant Core, přiřazená integraci, která o ně žádá; uchovávána 7 dní (doplňky a Supervisor nejsou vidět). Dosavadní náklady sledování: {ms} ms na {n} připojení.",
+        "sc_ob_summary": "integrace: {integrations} · hostitelé: {hosts}",
+        "sc_ob_off": "Nesledováno. Zapněte v Nastavení → Zabezpečení; vypnuto nic nezachytává a nic nespotřebovává.",
+        "sc_ob_none": "Zatím nebylo zaznamenáno žádné připojení.",
+        "sc_n_outbound_new": "noví odchozí hostitelé: {n}",
+        "sc_ob_unattributed": "Nepřiřazené",
+        "sc_ob_partial": "Resolver aiohttp se nepodařilo zachytit: většina HTTP připojení uniká.",
+        "sub_security": "Přihlášení",
+        "sub_security_accounts": "Účty",
+        "sub_security_system": "Doplňky a konfigurace",
+        "sub_security_outbound": "Odchozí",
+        "purge": "Čištění",
+        "tab_purge": "Čištění",
+        "pg_folders": "Složky",
+        "pg_to_delete": "Soubory starší než {n} dní",
+        "pg_reclaim": "Místo k uvolnění",
+        "pg_last": "Poslední čištění",
+        "pg_last_done": "Smazáno {n} souborů, uvolněno {size}",
+        "pg_never": "Zatím nespuštěno",
+        "pg_now": "Vyčistit nyní",
+        "pg_confirm": "Smazat {n} souborů ({size}) beze změny {days} dní? Nelze vrátit zpět.",
+        "pg_errors": "Při posledním čištění nešlo smazat {n} souborů",
+        "pg_files": "{n} souborů, {size}",
+        "pg_oldest": "nejstarší {when}",
+        "pg_n_old": "{n} ke smazání · {size}",
+        "pg_nothing": "Nic ke smazání",
+        "pg_missing": "Složka nenalezena: zatím nic k čištění",
+        "pg_missing_short": "Nenalezeno",
+        "pg_left_out": "Vynecháno",
+        "pg_refused_root": "Konfigurační složka (ani složka, která ji obsahuje) se nikdy nečistí",
+        "pg_refused_protected": "Skrytá nebo vlastní složka Home Assistant: nikdy se nečistí",
+        "pg_refused_outside": "Mimo konfigurační složku",
+        "pg_n_left_out": "Vynecháno složek: {n}",
+        "pg_rule": "Každou noc: soubory starší než {n} dní",
+        "pg_none": "Žádná složka: přidejte ji přes Konfigurovat.",
+        "pk_title": "Vyberte složky k čištění",
+        "pk_sub": "Pouze složky uvnitř /config",
+        "pk_back": "Zpět",
+        "pk_up": "Nadřazená složka",
+        "pk_search": "Hledat",
+        "pk_name": "Název",
+        "pk_content": "Obsah",
+        "pk_modified": "Změněno",
+        "pk_protected": "Chráněno",
+        "pk_empty": "Žádné podsložky",
+        "pk_old": "{n} starších než {days} d",
+        "pk_use": "Použít složky: {n}",
+        "pk_open": "Otevřít",
+        "pk_many": "{n}+ souborů",
+        "pg_choose": "Vybrat složky",
+        "pg_remove": "Odebrat",
+        "pk_this": "Vybrat tuto složku",
+        "panel_outdated": "System Hub byl aktualizován na {version}, zatímco byla tato stránka otevřená: znovu ji načtěte, abyste použili nový panel.",
+        "panel_reload": "Znovu načíst stránku",
+        "sl_view_bluetooth": "Síť Bluetooth",
+        "sl_net_bluetooth_hint": "Bluetooth nemá síť mesh: každé zařízení patří ke skeneru, který pro něj Home Assistant používá, tečkované čáry vedou k ostatním skenerům, které ho slyší; proxy se k Home Assistantu připojuje přes síť.",
+        "sl_role_adapter": "Adaptér Bluetooth",
+        "sl_role_proxy": "Proxy Bluetooth",
+        "sl_role_device": "Zařízení",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Každé spojení směřuje ke skeneru, který používá Home Assistant: zelené nad −70 dBm, jantarové do −80, červené pod, silnější při silnějším signálu; tečkované: ostatní skenery, které zařízení slyší",
+        "sl_net_scanners": "Skenery: {n}",
+        "sl_net_unknown": "Neznámé vysílače: {n}",
+        "sl_net_slots": "Sloty: {used}/{total}",
+        "sl_net_active": "aktivní",
+        "sl_net_passive": "pasivní",
+        "sl_net_connected": "připojeno",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Skener",
+        "sl_net_grid": "Kdo koho slyší",
+        "sl_net_grid_last": "Naposledy slyšeno",
+        "sl_net_grid_hint": "RSSI v dBm: zelené nad −70, jantarové do −80, červené pod; orámované: skener, který používá Home Assistant.",
+        "sc_ack": "Potvrdit",
+        "sc_unack": "Zrušit potvrzení",
+        "sc_acked": "Potvrzeno"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Vestavěný akumulátor"
+      }
+    }
+  }
+}

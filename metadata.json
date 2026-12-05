@@ -1,0 +1,6 @@
+{
+  "name": "HA System Hub AI",
+  "description": "Home Assistant System Hub monitoring console enhanced with Gemini AI fault detection, automated alert notifications, and step-by-step resolution paths.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

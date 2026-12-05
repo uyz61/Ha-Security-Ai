@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+build/
+dist/
+server.js
+*.tsbuildinfo
+
+# Logs & coverage
+coverage/
+*.log
+npm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python cache (Home Assistant custom_components)
+__pycache__/
+*.py[cod]
+
+# Local workspace / agent artifacts
+.aistudio/
+.playwright-cli/
+public/assets/aistudio/

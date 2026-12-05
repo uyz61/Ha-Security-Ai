@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Izvēlieties ieslēdzamos moduļus. Katru moduli iestata opcijās. Lai izmantotu tikai Lovelace kartītes, izslēdziet visus moduļus: kartītes nodrošina System Hub, tāpēc paturiet to pievienotu.",
+        "data": {
+          "containers": "Containers",
+          "database": "Datubāze",
+          "security": "Drošība",
+          "logs": "Žurnāli",
+          "watchdog": "Sargs",
+          "marketplace": "Atjauninājumi",
+          "backups": "Dublējumi",
+          "silent": "Klusās ierīces",
+          "batteries": "Baterijas",
+          "git_sync": "Versiju pārvaldība",
+          "orphans": "Tīrīšana",
+          "automations": "Automatizācijas",
+          "purge": "Tīrīšana"
+        },
+        "data_description": {
+          "containers": "Uzrauga Home Assistant Core, Supervisor un papildinājumus: stāvokli, versiju, CPU un atmiņu. Tikai uzraudzība: nekas netiek restartēts.",
+          "database": "Ierakstītāja datubāze: izmērs, glabāšana, vienības, kas raksta visvairāk; dzēst to vēsturi, izslēgt tās, iztīrīt un saspiest. Nav savu vienību.",
+          "security": "Noraidītās pieteikšanās (glabātas 7 dienas, paziņojumi no interneta), konti un 2FA, atsaucami ilgtermiņa marķieri, pieejamība, papildinājumi un akreditācijas dati atklātā tekstā YAML failos. Nav savu vienību.",
+          "logs": "Home Assistant žurnāls pa integrācijām: kļūdas un brīdinājumi, cik reizes tie radās, izsaukumu kaudze; integrācijas pārlādēšana, ziņojuma ignorēšana. Bez savām entītijām.",
+          "watchdog": "Pārlādē integrācijas, kuru visas vienības nav pieejamas.",
+          "marketplace": "Serverī pārbauda atjauninājumus visiem ar Marketplace lejupielādētajiem repozitorijiem. Pats Marketplace pielāgotos repozitorijus pārbauda tikai reizi 48 stundās.",
+          "backups": "Seko Home Assistant dublējumiem: pēdējam veiksmīgajam, nākamajam, katrai atrašanās vietai un pēdējām 30 dienām. Bez savām entītijām.",
+          "silent": "Seko ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome un deCONZ ierīcēm: tām, kas vairs nesazinās, un vājajiem signāliem. Bez savām entītijām.",
+          "batteries": "Divreiz dienā paziņo par ierīcēm, kuru baterija joprojām ir izlādēta.",
+          "git_sync": "Home Assistant mape, kuras versijas pārvalda Git un kas tiek nosūtīta uz remote (GitHub, Gitea…).",
+          "orphans": "Parāda vienības, ko to integrācija vairs nenodrošina, lai tās varētu noņemt vienlaikus.",
+          "automations": "Rāda neizdevušās automatizācijas un nepieejamās entītijas, par kurām ziņo integrācija Automation Monitor (instalē atsevišķi). Bez savām entītijām.",
+          "purge": "Katru nakti izdzēš failus, kas noteiktu dienu skaitu nav mainīti, izvēlētajās mapēs (pēc noklusējuma mcp_backups: MCP servera konfigurācijas dublējumi). Izslēgts, līdz to ieslēdz."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Git repozitorijs",
+        "description": "Home Assistant mape, kuras versijas pārvalda Git un kas tiek nosūtīta uz remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Repozitorija ceļš",
+          "remote": "Remote",
+          "branch": "Zars",
+          "ssh_key": "Privātā SSH atslēga",
+          "author_name": "Autora vārds",
+          "author_email": "Autora e-pasts"
+        },
+        "data_description": {
+          "repo_path": "Mape, kurā ir direktorijs .git, parasti /config.",
+          "remote": "Git remote, uz kuru veikt push, parasti origin.",
+          "branch": "Mērķa zars remote pusē. Atstājiet tukšu, lai nosūtītu pašreizējo zaru.",
+          "ssh_key": "Privātā atslēga, ko izmanto push. Izveidojiet to ar darbību generate_ssh_key, pēc tam pievienojiet publisko atslēgu kā deploy key ar rakstīšanas tiesībām.",
+          "author_name": "Neobligāti, aizstāj repozitorija git user.name / user.email.",
+          "author_email": "Neobligāti, aizstāj repozitorija git user.name / user.email."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor nav pieejams: nepieciešama Home Assistant OS vai Supervised instalācija.",
+      "marketplace_not_loaded": "Marketplace nav ielādēts.",
+      "not_a_repository": "Šī mape nav Git darba koks.",
+      "unknown_remote": "Šāds remote repozitorijā nepastāv.",
+      "invalid_branch": "Git nepieņem šo zara nosaukumu.",
+      "author_required": "Git nezina, kas šeit paraksta commit: ievadiet autora e-pastu (un vārdu).",
+      "backup_not_loaded": "Backup integrācija nav ielādēta."
+    },
+    "abort": {
+      "already_configured": "System Hub jau ir konfigurēts.",
+      "single_instance_allowed": "System Hub jau ir konfigurēts."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "System Hub opcijas",
+        "menu_options": {
+          "modules": "Moduļi",
+          "containers": "Containers",
+          "database": "Datubāze",
+          "security": "Drošība",
+          "logs": "Žurnāli",
+          "watchdog": "Sargs",
+          "watchdog_add_power_cycle": "Sargs: Pievienot restartēšanu ar kontaktligzdu",
+          "watchdog_remove_power_cycle": "Sargs: Noņemt restartēšanas ar kontaktligzdu",
+          "marketplace": "Atjauninājumi",
+          "backups": "Dublējumi",
+          "silent": "Klusās ierīces",
+          "batteries": "Baterijas",
+          "git_sync_repository": "Versiju pārvaldība: Repozitorija iestatījumi",
+          "git_sync": "Versiju pārvaldība",
+          "batteries_types": "Baterijas: bateriju veidi",
+          "batteries_import": "Baterijas: importēt no Battery Monitor",
+          "orphans": "Tīrīšana",
+          "system": "Sistēma: sliekšņi",
+          "automations": "Automatizācijas",
+          "git_sync_add_repository": "Versiju pārvaldība: Pievienot repozitoriju",
+          "git_sync_other": "Versiju pārvaldība: Cits repozitorijs",
+          "git_sync_remove_repository": "Versiju pārvaldība: Noņemt repozitorijus",
+          "purge": "Tīrīšana"
+        }
+      },
+      "modules": {
+        "title": "Moduļi",
+        "description": "Ieslēdziet vai izslēdziet moduļus. Izslēgts modulis pārtrauc pārbaudes, un tā entītijas tiek noņemtas; tā iestatījumi tiek saglabāti.",
+        "data": {
+          "containers": "Containers",
+          "database": "Datubāze",
+          "security": "Drošība",
+          "logs": "Žurnāli",
+          "watchdog": "Sargs",
+          "marketplace": "Atjauninājumi",
+          "backups": "Dublējumi",
+          "silent": "Klusās ierīces",
+          "batteries": "Baterijas",
+          "git_sync": "Versiju pārvaldība",
+          "automations": "Automatizācijas",
+          "purge": "Tīrīšana"
+        },
+        "data_description": {
+          "containers": "Uzrauga Home Assistant Core, Supervisor un papildinājumus: stāvokli, versiju, CPU un atmiņu. Tikai uzraudzība: nekas netiek restartēts.",
+          "database": "Ierakstītāja datubāze: izmērs, glabāšana, vienības, kas raksta visvairāk; dzēst to vēsturi, izslēgt tās, iztīrīt un saspiest. Nav savu vienību.",
+          "security": "Noraidītās pieteikšanās (glabātas 7 dienas, paziņojumi no interneta), konti un 2FA, atsaucami ilgtermiņa marķieri, pieejamība, papildinājumi un akreditācijas dati atklātā tekstā YAML failos. Nav savu vienību.",
+          "logs": "Home Assistant žurnāls pa integrācijām: kļūdas un brīdinājumi, cik reizes tie radās, izsaukumu kaudze; integrācijas pārlādēšana, ziņojuma ignorēšana. Bez savām entītijām.",
+          "watchdog": "Pārlādē integrācijas, kuru visas vienības nav pieejamas.",
+          "marketplace": "Serverī pārbauda atjauninājumus visiem ar Marketplace lejupielādētajiem repozitorijiem. Pats Marketplace pielāgotos repozitorijus pārbauda tikai reizi 48 stundās.",
+          "backups": "Seko Home Assistant dublējumiem: pēdējam veiksmīgajam, nākamajam, katrai atrašanās vietai un pēdējām 30 dienām. Bez savām entītijām.",
+          "silent": "Seko ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome un deCONZ ierīcēm: tām, kas vairs nesazinās, un vājajiem signāliem. Bez savām entītijām.",
+          "batteries": "Divreiz dienā paziņo par ierīcēm, kuru baterija joprojām ir izlādēta.",
+          "git_sync": "Home Assistant mape, kuras versijas pārvalda Git un kas tiek nosūtīta uz remote (GitHub, Gitea…).",
+          "automations": "Rāda neizdevušās automatizācijas un nepieejamās entītijas, par kurām ziņo integrācija Automation Monitor (instalē atsevišķi). Bez savām entītijām.",
+          "purge": "Katru nakti izdzēš failus, kas noteiktu dienu skaitu nav mainīti, izvēlētajās mapēs (pēc noklusējuma mcp_backups: MCP servera konfigurācijas dublējumi). Izslēgts, līdz to ieslēdz."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Atjaunināšanas intervāls",
+          "notify": "Paziņot",
+          "notify_services": "Paziņojumu darbības",
+          "stoppable_processes": "Procesi, kas drīkst būt apturēti"
+        },
+        "data_description": {
+          "scan_interval": "Sekundes starp diviem Supervisor nolasījumiem.",
+          "notify": "Paziņot, kad konteiners, kam vajadzētu darboties (papildinājums, kas palaists ielādējot), apstājas, un kad tas atgriežas.",
+          "notify_services": "Sūtīt katru paziņojumu arī ar šīm darbībām (notify.mobile_app_…). Pastāvīgs paziņojums tiek izveidots vienmēr.",
+          "stoppable_processes": "System Monitor procesi, kas drīkst būt apturēti: cilnē Statuss netiek uzskatīti par problēmu, tiek rādīti pelēkā krāsā."
+        }
+      },
+      "database": {
+        "title": "Datubāze",
+        "data": {
+          "max_size": "Izmērs brīdinājumam"
+        },
+        "data_description": {
+          "max_size": "Virs šī izmēra cilne Statuss rāda brīdinājumu (tikai SQLite)."
+        }
+      },
+      "security": {
+        "title": "Drošība",
+        "data": {
+          "notify": "Paziņot par noraidītām pieteikšanās no interneta",
+          "notify_services": "Paziņojumu darbības",
+          "token_unused_days": "Marķieris neizmantots pēc",
+          "ignored_ips": "Ignorētās adreses",
+          "allowed_addons": "Bez aizsardzības atļautie papildinājumi",
+          "track_bans": "Sekot IP bloķēšanai",
+          "outbound": "Izsekot izejošos savienojumus"
+        },
+        "data_description": {
+          "notify": "Pastāvīgs paziņojums, ne biežāk kā reizi stundā katrai adresei; par lokālām adresēm paziņojumu nav.",
+          "notify_services": "Sūtīts arī šīm paziņojumu darbībām.",
+          "token_unused_days": "Ilgtermiņa marķieris, kas nav izmantots tik dienas, tiek atzīmēts.",
+          "ignored_ips": "To noraidītās pieteikšanās tiek atzīmētas kā ignorētas, bez paziņojumiem.",
+          "allowed_addons": "Papildinājumi, kas drīkst darboties ar izslēgtu aizsargāto režīmu (piemēram, SSH terminālis): joprojām sarakstā, bet vairs nav problēma.",
+          "track_bans": "Home Assistant bloķētās adreses (ip_bans.yaml): uzskaitītas sadaļā Pieteikšanās un 24 h skaitītas kā problēma. Izslēgts: bloķēšana netiek ne reģistrēta, ne rādīta.",
+          "outbound": "Resursdatori, ar kuriem sazinās Home Assistant Core, pa integrācijām; jauns tiek atzīmēts. Izslēgts: nekas netiek pārtverts, bez izmaksām."
+        }
+      },
+      "logs": {
+        "title": "Žurnāli",
+        "data": {
+          "error_threshold": "Kļūdas, kas ir problēma",
+          "ignored_messages": "Ignorētie ziņojumi"
+        },
+        "data_description": {
+          "error_threshold": "Vienas integrācijas kļūdas 24 stundās, no kurām cilne Statuss rāda problēmu.",
+          "ignored_messages": "Ignorēti no cilnes Žurnāli (logger|ziņojuma sākums): noņemiet vienu, lai to atkal redzētu."
+        }
+      },
+      "watchdog": {
+        "title": "Sargs",
+        "data": {
+          "scan_interval": "Pārbaudes intervāls",
+          "grace_period": "Nogaidīšanas laiks",
+          "grace_overrides": "Labvēlības periods katrai integrācijai",
+          "max_reloads": "Pārlādes pēc kārtas",
+          "ignored_integrations": "Ignorētās integrācijas",
+          "notify_services": "Paziņojumu darbības",
+          "ignored_entries": "Ignorētie ieraksti",
+          "pause_entity": "Pauzes entītija"
+        },
+        "data_description": {
+          "scan_interval": "Minūtes starp divām pārbaudēm.",
+          "grace_period": "Minūtes, cik ilgi visām integrācijas vienībām jābūt nepieejamām, pirms tā tiek pārlādēta. Šajā laikā pēc Home Assistant palaišanas nekas netiek pārlādēts.",
+          "grace_overrides": "Viena rinda katrai integrācijai: domēns: minūtes (zha: 30). Tas aizstāj šīs integrācijas labvēlības periodu un pauzes starp tās pārlādēm; pēc starta globālais labvēlības periods joprojām attiecas uz visām.",
+          "max_reloads": "Nepieejamas integrācijas pārlāžu skaits, pirms no tās tiek atteikts līdz tās atjaunošanai. Laiks starp divām pārlādēm katru reizi dubultojas: nogaidīšanas laiks, 2 × nogaidīšanas laiks…",
+          "ignored_integrations": "Integrācijas, kas nekad netiek pārlādētas. Ierakstiet domēnu, lai pievienotu integrāciju, kas vēl nav iestatīta.",
+          "notify_services": "Sūtīt katru paziņojumu arī ar šīm darbībām (notify.mobile_app_…). Pastāvīgs paziņojums tiek izveidots vienmēr.",
+          "ignored_entries": "Atsevišķi integrācijas ieraksti, kas nekad netiek pārlādēti; pārējie to integrācijas ieraksti joprojām tiek uzraudzīti (piem., viena no vairākām kamerām).",
+          "pause_entity": "Kamēr šī entītija ir ieslēgta (input_boolean apkopei, grafiks naktij…), nekas netiek pārlādēts; pārbaudes joprojām uzskaita nepieejamās integrācijas."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Restartēt ierīci ar tās kontaktligzdu",
+        "description": "Kad visas ierīces entītijas paliek nepieejamas, viedā kontaktligzda, kas to baro, tiek izslēgta un pēc tam atkal ieslēgta. Tie paši ierobežojumi kā pārlādēm: pārlādes pēc kārtas, gaidīšana, kas dubultojas, pauzes entītija, nekas labvēlības periodā pēc palaišanas.",
+        "data": {
+          "device_id": "Ierīce",
+          "switch": "Viedā kontaktligzda",
+          "delay": "Nepieejama",
+          "off_time": "Izslēgta uz"
+        },
+        "data_description": {
+          "device_id": "Restartējamā ierīce: visām tās iespējotajām entītijām jābūt nepieejamām.",
+          "switch": "Slēdzis, kas to baro. Tiek izslēgts tikai tad, ja ir ieslēgts: izslēgta vai nepieejama kontaktligzda netiek aiztikta.",
+          "delay": "Minūtes, cik ilgi visām ierīces entītijām jābūt nepieejamām, pirms tās kontaktligzda tiek izslēgta. Gaidīšana starp divām restartēšanām katru reizi dubultojas.",
+          "off_time": "Sekundes, cik ilgi kontaktligzda paliek izslēgta, pirms tiek atkal ieslēgta."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Noņemt restartēšanas ar kontaktligzdu",
+        "data": {
+          "power_cycles": "Restartēšanas ar kontaktligzdu"
+        },
+        "data_description": {
+          "power_cycles": "Noņemamās restartēšanas ar kontaktligzdu."
+        }
+      },
+      "marketplace": {
+        "title": "Atjauninājumi",
+        "data": {
+          "scan_interval": "Pārbaudes intervāls",
+          "backup_before_install": "Rezerves kopija pirms atjauninājumu instalēšanas"
+        },
+        "data_description": {
+          "scan_interval": "Stundas starp divām automātiskām pārbaudēm. 0 izslēdz automātisko pārbaudi: izmantojiet pogu vai darbību.",
+          "backup_before_install": "Pirms «Atjaunināt visu» (vai darbības bez backup) tiek izveidota Home Assistant automātiskā rezerves kopija ar iestatījumiem sadaļā Iestatījumi > Sistēma > Rezerves kopijas; ja tā neizdodas, nekas netiek instalēts."
+        }
+      },
+      "backups": {
+        "title": "Dublējumi",
+        "data": {
+          "max_age": "Brīdināt pēc"
+        },
+        "data_description": {
+          "max_age": "Dienas bez veiksmīga automātiska dublējuma, pirms cilne Statuss brīdina."
+        }
+      },
+      "silent": {
+        "title": "Klusās ierīces",
+        "data": {
+          "integrations": "Sekotās integrācijas",
+          "battery_hours": "Klusa pēc, ar bateriju",
+          "mains_hours": "Klusa pēc, no tīkla",
+          "ignored_devices": "Ignorētās ierīces"
+        },
+        "data_description": {
+          "integrations": "Ierīces ar šo integrāciju entītiju (Zigbee2MQTT — mqtt).",
+          "battery_hours": "Ierīce ar baterijas entītiju, kas tik ilgi neko neziņo.",
+          "mains_hours": "Jebkura cita ierīce, kas tik ilgi neko neziņo.",
+          "ignored_devices": "Izslēgtas no cilnes un cilnes Statuss."
+        }
+      },
+      "batteries": {
+        "title": "Baterijas",
+        "data": {
+          "threshold": "Izlādētas baterijas slieksnis",
+          "duration": "Izlādēta vismaz",
+          "morning_time": "Rīta paziņojums",
+          "evening_time": "Vakara paziņojums",
+          "notify_services": "Paziņošanas darbības",
+          "ignored_entities": "Ignorētās baterijas",
+          "ignored_integrations": "Ignorētās integrācijas",
+          "hide_ok": "Paslēpt baterijas, kas ir kārtībā"
+        },
+        "data_description": {
+          "threshold": "Zem šī līmeņa baterija ir izlādēta.",
+          "duration": "Stundas, cik ilgi baterijai jābūt zem sliekšņa, pirms par to tiek paziņots (0: nākamajā paziņojumā).",
+          "morning_time": "Pirmais no diviem ikdienas paziņojumiem.",
+          "evening_time": "Otrais no diviem ikdienas paziņojumiem.",
+          "notify_services": "Sūtīt paziņojumus ar šīm darbībām (notify.mobile_app_…). Pastāvīgs paziņojums tiek izveidots vienmēr.",
+          "ignored_entities": "Baterijas, kas nekad netiek uzraudzītas.",
+          "ignored_integrations": "Integrācijas, kuru baterijas nekad netiek uzraudzītas (pēc noklusējuma mobilās lietotnes tālruņi un planšetdatori). Ierakstiet domēnu, lai pievienotu vēl neiestatītu integrāciju.",
+          "hide_ok": "Redzamas paliek tikai baterijas zem sliekšņa vai nepieejamās"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Repozitorija iestatījumi",
+        "data": {
+          "repo_path": "Repozitorija ceļš",
+          "remote": "Remote",
+          "branch": "Zars",
+          "ssh_key": "Privātā SSH atslēga",
+          "author_name": "Autora vārds",
+          "author_email": "Autora e-pasts"
+        },
+        "data_description": {
+          "repo_path": "Mape, kurā ir direktorijs .git, parasti /config.",
+          "remote": "Git remote, uz kuru veikt push, parasti origin.",
+          "branch": "Mērķa zars remote pusē. Atstājiet tukšu, lai nosūtītu pašreizējo zaru.",
+          "ssh_key": "Privātā atslēga, ko izmanto push. Izveidojiet to ar darbību generate_ssh_key, pēc tam pievienojiet publisko atslēgu kā deploy key ar rakstīšanas tiesībām.",
+          "author_name": "Neobligāti, aizstāj repozitorija git user.name / user.email.",
+          "author_email": "Neobligāti, aizstāj repozitorija git user.name / user.email."
+        }
+      },
+      "git_sync": {
+        "title": "Versiju pārvaldība",
+        "description": "Commit ziņojums, grafiki, paziņojumi un paneļu eksports.",
+        "data": {
+          "ai_task_entity": "AI uzdevuma vienība",
+          "commit_language": "Commit ziņojumu valoda",
+          "commit_interval": "Automātiskā commit intervāls",
+          "status_interval": "Statusa atsvaidzes intervāls",
+          "fetch_interval": "Remote pārbaudes intervāls",
+          "pull_before_push": "Pull pirms push",
+          "allow_sensitive": "Atļaut izsekotos sensitīvos failus",
+          "notify_service": "Paziņojuma darbība",
+          "notify_image": "Paziņojuma attēla URL",
+          "export_enabled": "Ikdienas paneļu eksports",
+          "export_time": "Eksporta laiks",
+          "export_dir": "Eksporta mape",
+          "export_format": "Eksporta formāts",
+          "export_before_commit": "Eksportēt paneļus pirms katra commit",
+          "commit_before_update": "Commit pirms atjauninājumiem"
+        },
+        "data_description": {
+          "ai_task_entity": "Ģenerē Conventional Commits ziņojumu no diff. Bez tās tiek izmantots vispārīgs ziņojums.",
+          "commit_interval": "Commit un push ik pēc N minūtēm, ja ir izmaiņas. 0 to atspējo.",
+          "fetch_interval": "Fetch no remote ik pēc N minūtēm, lai redzētu no citurienes nosūtītos commit (atpaliek, atšķiras). 0 to izslēdz; pirms katra push fetch tiek veikts jebkurā gadījumā.",
+          "pull_before_push": "Ja remote ir jauni commit, pirms push uz tiem tiek veikts rebase (git pull --rebase --autostash). Konflikta gadījumā rebase tiek pārtraukts, nekas netiek nosūtīts, un labojums paskaidro, kas jādara.",
+          "allow_sensitive": "Veikt commit sensitīvo failu izmaiņām, kurus Git jau izseko (secrets.yaml, .storage, atslēgas, datubāze, žurnāli). Jauni sensitīvie faili vienmēr tiek noraidīti.",
+          "notify_service": "Piemēram, notify.mobile_app_telefons. Atstājiet tukšu, lai atspējotu.",
+          "notify_image": "Absolūts HTTPS URL (nepieciešams iOS).",
+          "export_format": "JSON kopē .storage failus bez izmaiņām; YAML saglabā tikai paneļa konfigurāciju, ko vieglāk lasīt diff.",
+          "export_dir": "Konfigurācijas mapē (relatīvs ceļš sākas tur) vai allowlist_external_dirs mapē.",
+          "commit_before_update": "Kad tiek instalēts atjauninājums (Home Assistant, papildinājums, integrācija), vispirms veikt konfigurācijas commit un push, lai būtu commit, pie kura atgriezties. Viens commit kopā instalētiem atjauninājumiem."
+        }
+      },
+      "batteries_types": {
+        "title": "Bateriju veidi",
+        "description": "Šeit iestatītajiem veidiem ir prioritāte pār Battery Notes veidiem. Noņemiet atzīmi no veida, lai to noņemtu, vai iestatiet vēl vienu zemāk.",
+        "data": {
+          "set": "Iestatītie veidi",
+          "battery": "Baterija",
+          "type": "Veids",
+          "quantity": "Bateriju skaits",
+          "whole_model": "Visām tā modeļa ierīcēm"
+        },
+        "data_description": {
+          "set": "Noņemiet atzīmi no veida, lai to noņemtu.",
+          "type": "Izvēlieties vai ierakstiet (CR2450, 2× AA…).",
+          "whole_model": "Tas pats veids visām šīs baterijas modeļa ierīcēm."
+        }
+      },
+      "batteries_import": {
+        "title": "Importēt no Battery Monitor",
+        "description": "Atrasts Battery Monitor: iestatījumi: {settings}, tā kartītēs iestatītie bateriju veidi: {types}, rezerves bateriju veidi: {stock}. Iesniedziet, lai tos pārņemtu System Hub: tā iestatījumi aizstāj moduļa Baterijas iestatījumus, bet šeit jau iestatītie bateriju veidi tiek saglabāti."
+      },
+      "orphans": {
+        "title": "Tīrīšana",
+        "data": {
+          "scan_interval": "Skenēšanas intervāls",
+          "grace_period": "Nogaidīšanas laiks pēc palaišanas",
+          "stale_hours": "Novecojusi pēc",
+          "include_unknown": "Iekļaut nezināmas vienības",
+          "ignored_integrations": "Ignorētās integrācijas",
+          "ignored_entities": "Ignorētās vienības"
+        },
+        "data_description": {
+          "scan_interval": "Minūtes starp divām skenēšanām. Vienību reģistrs tiek skenēts arī dažas sekundes pēc katras izmaiņas.",
+          "grace_period": "Minūtes pēc Home Assistant palaišanas līdz pirmajai skenēšanai, kamēr integrācijas izveido savas vienības.",
+          "stale_hours": "Stundas, cik ilgi vienībai, ko tās integrācija joprojām nodrošina, jābūt nepieejamai (vai nezināmai), lai tā tiktu parādīta. 0 parāda tikai vienības, kas vairs netiek nodrošinātas.",
+          "include_unknown": "Rādīt arī vienības, kas tikpat ilgi ir nezināmas. Pogas, ainas un notikumi, kas pēc būtības ir nezināmi, nekad netiek rādīti.",
+          "ignored_integrations": "Integrācijas, kuru vienības nekad netiek rādītas. Ievadiet domēnu, lai pievienotu integrāciju, kuras nav sarakstā.",
+          "ignored_entities": "Vienības (vienību ID) un ierīces (ierīču ID), kas nekad netiek uzskaitītas. Kartīte tās šeit pievieno ar pogu Ignorēt."
+        }
+      },
+      "system": {
+        "title": "Sistēma: sliekšņi",
+        "description": "Cilne Sistēma iekrāso vērtību oranžu no pirmā sliekšņa un sarkanu no otrā.",
+        "data": {
+          "cpu_warning": "CPU: oranžs no",
+          "cpu_critical": "CPU: sarkans no",
+          "ram_warning": "RAM: oranžs no",
+          "ram_critical": "RAM: sarkans no",
+          "disk_warning": "Disks: oranžs no",
+          "disk_critical": "Disks: sarkans no",
+          "temperature_warning": "Temperatūra: oranžs no",
+          "temperature_critical": "Temperatūra: sarkans no",
+          "swap_warning": "Swap: oranžs no",
+          "swap_critical": "Swap: sarkans no"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatizācijas",
+        "data": {
+          "exclude_devices": "Ignorētās ierīces",
+          "exclude_entities": "Ignorētās vienības"
+        },
+        "data_description": {
+          "exclude_devices": "To nepieejamās saistītās entītijas un tām piesaistītās neizdevušās automatizācijas tiek izlaistas no sarakstiem, skaitītājiem un statusa.",
+          "exclude_entities": "Vienību ID vai šabloni ar * un ?: atbilstošās automatizācijas un vienības netiek iekļautas sarakstos, skaitītājos un statusā"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Pievienot repozitoriju",
+        "data": {
+          "repo_path": "Repozitorija ceļš",
+          "remote": "Remote",
+          "branch": "Zars",
+          "ssh_key": "Privātā SSH atslēga",
+          "author_name": "Autora vārds",
+          "author_email": "Autora e-pasts"
+        },
+        "data_description": {
+          "repo_path": "Mape, kurā ir direktorijs .git, parasti /config.",
+          "remote": "Git remote, uz kuru veikt push, parasti origin.",
+          "branch": "Mērķa zars remote pusē. Atstājiet tukšu, lai nosūtītu pašreizējo zaru.",
+          "ssh_key": "Privātā atslēga, ko izmanto push. Izveidojiet to ar darbību generate_ssh_key, pēc tam pievienojiet publisko atslēgu kā deploy key ar rakstīšanas tiesībām.",
+          "author_name": "Neobligāti, aizstāj repozitorija git user.name / user.email.",
+          "author_email": "Neobligāti, aizstāj repozitorija git user.name / user.email."
+        }
+      },
+      "git_sync_other": {
+        "title": "Cits repozitorijs",
+        "data": {
+          "repo_id": "Repozitorijs"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Repozitorija iestatījumi",
+        "description": "Repozitorijs {repository}",
+        "data": {
+          "repo_path": "Repozitorija ceļš",
+          "remote": "Remote",
+          "branch": "Zars",
+          "ssh_key": "Privātā SSH atslēga",
+          "author_name": "Autora vārds",
+          "author_email": "Autora e-pasts"
+        },
+        "data_description": {
+          "repo_path": "Mape, kurā ir direktorijs .git, parasti /config.",
+          "remote": "Git remote, uz kuru veikt push, parasti origin.",
+          "branch": "Mērķa zars remote pusē. Atstājiet tukšu, lai nosūtītu pašreizējo zaru.",
+          "ssh_key": "Privātā atslēga, ko izmanto push. Izveidojiet to ar darbību generate_ssh_key, pēc tam pievienojiet publisko atslēgu kā deploy key ar rakstīšanas tiesībām.",
+          "author_name": "Neobligāti, aizstāj repozitorija git user.name / user.email.",
+          "author_email": "Neobligāti, aizstāj repozitorija git user.name / user.email."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versiju pārvaldība",
+        "description": "Repozitorijs {repository}",
+        "data": {
+          "ai_task_entity": "AI uzdevuma vienība",
+          "commit_language": "Commit ziņojumu valoda",
+          "commit_interval": "Automātiskā commit intervāls",
+          "status_interval": "Statusa atsvaidzes intervāls",
+          "fetch_interval": "Remote pārbaudes intervāls",
+          "pull_before_push": "Pull pirms push",
+          "allow_sensitive": "Atļaut izsekotos sensitīvos failus",
+          "notify_service": "Paziņojuma darbība",
+          "notify_image": "Paziņojuma attēla URL",
+          "export_enabled": "Ikdienas paneļu eksports",
+          "export_time": "Eksporta laiks",
+          "export_dir": "Eksporta mape",
+          "export_format": "Eksporta formāts",
+          "export_before_commit": "Eksportēt paneļus pirms katra commit",
+          "commit_before_update": "Commit pirms atjauninājumiem"
+        },
+        "data_description": {
+          "ai_task_entity": "Ģenerē Conventional Commits ziņojumu no diff. Bez tās tiek izmantots vispārīgs ziņojums.",
+          "commit_interval": "Commit un push ik pēc N minūtēm, ja ir izmaiņas. 0 to atspējo.",
+          "fetch_interval": "Fetch no remote ik pēc N minūtēm, lai redzētu no citurienes nosūtītos commit (atpaliek, atšķiras). 0 to izslēdz; pirms katra push fetch tiek veikts jebkurā gadījumā.",
+          "pull_before_push": "Ja remote ir jauni commit, pirms push uz tiem tiek veikts rebase (git pull --rebase --autostash). Konflikta gadījumā rebase tiek pārtraukts, nekas netiek nosūtīts, un labojums paskaidro, kas jādara.",
+          "allow_sensitive": "Veikt commit sensitīvo failu izmaiņām, kurus Git jau izseko (secrets.yaml, .storage, atslēgas, datubāze, žurnāli). Jauni sensitīvie faili vienmēr tiek noraidīti.",
+          "notify_service": "Piemēram, notify.mobile_app_telefons. Atstājiet tukšu, lai atspējotu.",
+          "notify_image": "Absolūts HTTPS URL (nepieciešams iOS).",
+          "export_format": "JSON kopē .storage failus bez izmaiņām; YAML saglabā tikai paneļa konfigurāciju, ko vieglāk lasīt diff.",
+          "export_dir": "Konfigurācijas mapē (relatīvs ceļš sākas tur) vai allowlist_external_dirs mapē.",
+          "commit_before_update": "Kad tiek instalēts atjauninājums (Home Assistant, papildinājums, integrācija), vispirms veikt konfigurācijas commit un push, lai būtu commit, pie kura atgriezties. Viens commit kopā instalētiem atjauninājumiem."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Noņemt repozitorijus",
+        "description": "To entītijas, ierīce, labojumi un saglabātais stāvoklis tiek noņemti; paši repozitoriji paliek nemainīti.",
+        "data": {
+          "git_sync_repositories": "Noņemamie repozitoriji"
+        }
+      },
+      "purge": {
+        "title": "Tīrīšana",
+        "description": "Tikai mapes konfigurācijas mapē. Apakšmapes, kas paliek tukšas, tiek noņemtas, izvēlētā mape nekad.",
+        "data": {
+          "directories": "Mapes",
+          "max_age": "Dzēst failus, kas vecāki par"
+        },
+        "data_description": {
+          "directories": "Katra tīrītā mape attiecībā pret konfigurācijas mapi, piem., mcp_backups. Iztukšojiet sarakstu, lai neko netīrītu.",
+          "max_age": "Dienas bez izmaiņām, pēc kurām fails tiek izdzēsts, katru nakti un ar Tīrīt tagad."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Katrai rindai jābūt domēns: minūtes, no 1 līdz 1440 (zha: 30).",
+      "device_already_cycled": "Šai ierīcei jau ir restartēšana ar kontaktligzdu: vispirms noņemiet to.",
+      "switch_on_device": "Kontaktligzda nevar būt pašas ierīces entītija: tā būtu nepieejama kopā ar to.",
+      "device_without_entities": "Šai ierīcei nav uzraugāmas entītijas, izņemot kontaktligzdu.",
+      "marketplace_not_loaded": "Marketplace nav ielādēts.",
+      "supervisor_not_available": "Supervisor nav pieejams: nepieciešama Home Assistant OS vai Supervised instalācija.",
+      "not_a_repository": "Šī mape nav Git darba koks.",
+      "unknown_remote": "Šāds remote repozitorijā nepastāv.",
+      "invalid_branch": "Git nepieņem šo zara nosaukumu.",
+      "author_required": "Git nezina, kas šeit paraksta commit: ievadiet autora e-pastu (un vārdu).",
+      "unknown_notify_service": "Šāda paziņojuma darbība nepastāv.",
+      "export_dir_not_allowed": "Mapei jābūt konfigurācijas mapē vai allowlist_external_dirs mapē, ārpus slēptām mapēm, piemēram, .storage.",
+      "battery_required": "Izvēlieties bateriju.",
+      "type_required": "Izvēlieties vai ierakstiet veidu.",
+      "no_model": "Šīs baterijas ierīcei nav modeļa: iestatiet veidu pašai baterijai.",
+      "critical_below_warning": "Sarkanajam slieksnim jābūt virs oranžā.",
+      "repository_exists": "Šis repozitorijs jau ir iestatīts.",
+      "backup_not_loaded": "Backup integrācija nav ielādēta.",
+      "purge_refused": "Šīs mapes nevar tīrīt: {refused}. Tiek pieņemtas tikai mapes konfigurācijas mapē, izņemot slēptās (.storage…) un Home Assistant pašu mapes (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "No Battery Monitor nav ko importēt."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Sargs"
+    },
+    "marketplace": {
+      "name": "System Hub Atjauninājumi"
+    },
+    "batteries": {
+      "name": "System Hub Baterijas"
+    },
+    "git_sync": {
+      "name": "System Hub Versiju pārvaldība"
+    },
+    "orphans": {
+      "name": "System Hub Tīrīšana"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versiju pārvaldība ({repository})"
+    },
+    "database": {
+      "name": "System Hub Datubāze"
+    },
+    "purge": {
+      "name": "System Hub Tīrīšana"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Pārbaudīt tagad"
+      },
+      "marketplace_check_updates": {
+        "name": "Meklēt atjauninājumus"
+      },
+      "batteries_notify_now": {
+        "name": "Paziņot tagad"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit un push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Eksportēt paneļus"
+      },
+      "orphans_scan": {
+        "name": "Skenēt tagad"
+      },
+      "purge_now": {
+        "name": "Tīrīt tagad"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Strādājošie konteineri",
+        "state_attributes": {
+          "total": {
+            "name": "Kopā"
+          },
+          "error": {
+            "name": "Kļūda"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Apturētie konteineri",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Pēdējā atjaunināšana"
+      },
+      "watchdog_unavailable": {
+        "name": "Nepieejamās integrācijas",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrācijas"
+          },
+          "ignored": {
+            "name": "Ignorētās"
+          },
+          "max_reloads": {
+            "name": "Maks. pārlādes"
+          },
+          "paused": {
+            "name": "Apturēts"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Pēdējā pārlāde",
+        "state_attributes": {
+          "domain": {
+            "name": "Domēns"
+          },
+          "title": {
+            "name": "Nosaukums"
+          },
+          "entry_id": {
+            "name": "Ieraksta ID"
+          },
+          "success": {
+            "name": "Veiksmīgi"
+          },
+          "reloads": {
+            "name": "Pārlādes"
+          },
+          "history": {
+            "name": "Vēsture"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Pēdējā pārbaude"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Pārlādes 24 h laikā",
+        "state_attributes": {
+          "failed": {
+            "name": "Neizdevušās"
+          },
+          "integrations": {
+            "name": "Integrācijas"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Statuss",
+        "state": {
+          "idle": "Dīkstāvē",
+          "running": "Notiek pārbaude",
+          "error": "Kļūda"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Pārbaudīti"
+          },
+          "total": {
+            "name": "Repozitoriji"
+          },
+          "updates": {
+            "name": "Pieejamie atjauninājumi"
+          },
+          "failed": {
+            "name": "Neizdevās"
+          },
+          "error": {
+            "name": "Kļūda"
+          },
+          "checking": {
+            "name": "Tiek pārbaudīti"
+          },
+          "installing": {
+            "name": "Tiek instalēti"
+          },
+          "install_total": {
+            "name": "Instalējamie atjauninājumi"
+          },
+          "backing_up": {
+            "name": "Notiek dublēšana"
+          },
+          "install_failed": {
+            "name": "Neizdevās instalēt"
+          },
+          "github_connected": {
+            "name": "GitHub pievienots"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Pēdējā pārbaude",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Pārbaudes intervāls"
+          },
+          "next_check": {
+            "name": "Nākamā pārbaude"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Izlādētas baterijas",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Nav pieejamas"
+          },
+          "due": {
+            "name": "Jāpaziņo"
+          },
+          "threshold": {
+            "name": "Slieksnis"
+          },
+          "duration": {
+            "name": "Ilgums"
+          },
+          "batteries": {
+            "name": "Baterijas"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Pēdējais paziņojums",
+        "state_attributes": {
+          "notified": {
+            "name": "Paziņotās baterijas"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Nākamā nomaiņa",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entītija"
+          },
+          "name": {
+            "name": "Baterija"
+          },
+          "level": {
+            "name": "Līmenis"
+          },
+          "days_left": {
+            "name": "Atlikušās dienas"
+          },
+          "forecast_at": {
+            "name": "Prognoze izmērīta"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Rezerves baterijas",
+        "state_attributes": {
+          "stock": {
+            "name": "Krājumā"
+          },
+          "needed": {
+            "name": "Vajadzīgas"
+          },
+          "short": {
+            "name": "Trūkst"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Statuss",
+        "state": {
+          "clean": "Aktuāls",
+          "dirty": "Neapstiprinātas izmaiņas",
+          "ahead": "Gaida push",
+          "error": "Kļūda",
+          "behind": "Atpaliek no remote",
+          "diverged": "Atšķiras"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Zars"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "Remote URL"
+          },
+          "ahead": {
+            "name": "Commit priekšā"
+          },
+          "behind": {
+            "name": "Commit aiz"
+          },
+          "changed_count": {
+            "name": "Mainītie faili"
+          },
+          "changed_files": {
+            "name": "Mainīto failu saraksts"
+          },
+          "last_error": {
+            "name": "Pēdējā kļūda"
+          },
+          "ai_task": {
+            "name": "AI uzdevums"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Mainītie faili"
+      },
+      "git_sync_last_commit": {
+        "name": "Pēdējais commit",
+        "state_attributes": {
+          "message": {
+            "name": "Ziņojums"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Īsais commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Pēdējais push",
+        "state_attributes": {
+          "message": {
+            "name": "Ziņojums"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Pēdējais paneļu eksports",
+        "state_attributes": {
+          "files": {
+            "name": "Eksportētie faili"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Zars",
+        "state_attributes": {
+          "remote_url": {
+            "name": "Remote URL"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Pamestas vienības",
+        "state_attributes": {
+          "entities": {
+            "name": "Vienības"
+          },
+          "counts": {
+            "name": "Skaits"
+          },
+          "removed": {
+            "name": "Noņemtas"
+          },
+          "stale_hours": {
+            "name": "Novecojusi pēc"
+          },
+          "include_unknown": {
+            "name": "Iekļaut nezināmās"
+          },
+          "ignored_integrations": {
+            "name": "Ignorētās integrācijas"
+          },
+          "ignored_entities": {
+            "name": "Ignorētās vienības"
+          },
+          "devices": {
+            "name": "Ierīces"
+          },
+          "truncated": {
+            "name": "Ārpus saraksta"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Pēdējā skenēšana"
+      },
+      "database_size": {
+        "name": "Datubāzes izmērs",
+        "state_attributes": {
+          "engine": {
+            "name": "Dzinējs"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Pēdējā tīrīšana"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Atjaunināt konteinerus",
+      "description": "Tagad nolasa Home Assistant Core, Supervisor un papildinājumus no Supervisor."
+    },
+    "watchdog_check": {
+      "name": "Pārbaudīt integrācijas",
+      "description": "Meklē integrācijas, kuru visas vienības nav pieejamas, un pārlādē tās, kurām beidzies nogaidīšanas laiks."
+    },
+    "watchdog_reset": {
+      "name": "Atiestatīt integrāciju",
+      "description": "Aizmirst integrācijas pārlādes (atmestas vai nē) un uzreiz to pārlādē.",
+      "fields": {
+        "entry_id": {
+          "name": "Integrācijas ieraksts",
+          "description": "Integrācijas ieraksts, ko atiestatīt un pārlādēt."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Meklēt atjauninājumus",
+      "description": "Pārbauda atjauninājumus visiem ar Marketplace lejupielādētajiem repozitorijiem. Darbojas fonā, ja vien nav iestatīts wait.",
+      "fields": {
+        "wait": {
+          "name": "Gaidīt",
+          "description": "Pirms darbības beigām gaidīt, līdz visi repozitoriji ir pārbaudīti; darbība tad neizdodas, ja pārbaude neizdevās vai kādu repozitoriju neizdevās pārbaudīt."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Meklēt repozitorija atjauninājumus",
+      "description": "Pārbauda atjauninājumus repozitorijiem, kas atbilst šīm Marketplace atjauninājumu vienībām, un gaida rezultātu.",
+      "fields": {
+        "entity_id": {
+          "name": "Atjauninājumu vienības",
+          "description": "Pārbaudāmo repozitoriju Marketplace atjauninājumu vienības."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Instalēt atjauninājumus",
+      "description": "Instalē Marketplace repozitoriju atjauninājumus vienu pēc otra, fonā, ja vien nav iestatīts wait. Tikai administratoriem.",
+      "fields": {
+        "entity_id": {
+          "name": "Atjauninājumu vienības",
+          "description": "Atjaunināmās Marketplace atjauninājumu vienības; atstājiet tukšu visiem repozitorijiem, kuriem ir atjauninājums."
+        },
+        "wait": {
+          "name": "Gaidīt",
+          "description": "Pirms darbības beigām gaidīt, līdz visi atjauninājumi ir instalēti; darbība tad neizdodas, ja kādu atjauninājumu neizdevās instalēt."
+        },
+        "backup": {
+          "name": "Vispirms rezerves kopija",
+          "description": "Izveidot Home Assistant automātisko rezerves kopiju pirms instalēšanas; ja tā neizdodas, nekas netiek instalēts. Atstājiet tukšu, lai izmantotu integrācijas opciju."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Paziņot par izlādētām baterijām",
+      "description": "Nekavējoties nosūta paziņojumu ar visām baterijām, kas ir zem sliekšņa vai nav pieejamas, neatkarīgi no ilguma, vai ziņojumu, ka nevienai nav nepieciešama uzmanība."
+    },
+    "batteries_export": {
+      "name": "Eksportēt baterijas uz CSV",
+      "description": "Ieraksta katru uzraudzīto bateriju (līmenis, telpa, zema, nav pieejama, jārisina, kopš kura laika, izlāde dienā, atlikušās dienas, nomaiņas datums) CSV failā.",
+      "fields": {
+        "path": {
+          "name": "Fails",
+          "description": "CSV faila ceļš; system_hub_batteries.csv konfigurācijas mapē, ja tukšs."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Iestatīt rezerves baterijas",
+      "description": "Iestata, cik rezerves bateriju no veida jums ir; katra konstatētā šī veida nomaiņa tās atskaita.",
+      "fields": {
+        "battery_type": {
+          "name": "Baterijas veids",
+          "description": "Kā to nosauc Battery Notes, bez skaita: AA, CR2032…"
+        },
+        "count": {
+          "name": "Skaits",
+          "description": "Šī veida rezerves baterijas. Atstājiet tukšu, lai to vairs neskaitītu."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit un push",
+      "description": "Pievieno visas izmaiņas indeksam, veic commit ar AI ģenerētu (vai norādītu) ziņojumu un push uz remote.",
+      "fields": {
+        "message": {
+          "name": "Ziņojums",
+          "description": "Commit ziņojums. Ja tukšs, to ģenerē AI uzdevums."
+        },
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Eksportēt paneļus",
+      "description": "Kopē Lovelace paneļus no .storage uz eksporta mapi.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Ģenerēt SSH atslēgu",
+      "description": "Izveido SSH atslēgu pāri, ja tā nav, un atgriež publisko atslēgu, ko pievienot kā deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Ģenerēt commit ziņojumu",
+      "description": "Ar AI uzdevumu uzraksta commit ziņojumu pašreizējām izmaiņām, neveicot commit. Atgriež null, ja nekas nav mainījies.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Iegūt izmaiņas",
+      "description": "Atgriež izmaiņas, ko iekļautu commit, failu pa failam, kā tās rāda kartītes atšķirību skats.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Ielādē attālo repozitoriju un pārņem tā jaunos commit: pārtīšana uz priekšu vai lokālie commit, pārbāzēti virs tiem (tikai ar tīru darba koku). Konflikts pārbāzēšanu atceļ.",
+      "fields": {
+        "repository": {
+          "name": "Repozitorijs",
+          "description": "Repozitorija ceļš (vai id). Bez tā: commit un push, pull un eksports darbojas visos repozitorijos, pārējās darbības — pirmajā."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Meklēt pamestas vienības",
+      "description": "Meklē vienību reģistrā vienības, ko to integrācija vairs nenodrošina."
+    },
+    "orphans_remove": {
+      "name": "Noņemt pamestas vienības",
+      "description": "Noņem no vienību reģistra vienības, ko parādīja pēdējā skenēšana.",
+      "fields": {
+        "entities": {
+          "name": "Vienības",
+          "description": "Noņemamo vienību ID. Katrai jābūt pamesto vienību sarakstā."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignorēt vienības",
+      "description": "Pievieno vienības vai ierīces ignorētajām: tās vairs netiek uzskaitītas.",
+      "fields": {
+        "entities": {
+          "name": "Vienības",
+          "description": "Ignorējamo vienību ID."
+        },
+        "devices": {
+          "name": "Ierīces",
+          "description": "Ignorējamo ierīču ID (bāreņu ierīces)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Noņemt bāreņu ierīces",
+      "description": "Noņem ierīces, kuru visi integrācijas ieraksti ir noņemti, kopā ar to entītijām. Tikai ierīces no pēdējās skenēšanas saraksta.",
+      "fields": {
+        "devices": {
+          "name": "Ierīces",
+          "description": "Ierīču ID no bāreņu sensora atribūta devices. Atstājiet tukšu visām pēdējās skenēšanas bāreņu ierīcēm."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Tīrīt failus",
+      "description": "Izdzēš failus, kas vecāki par iestatīto vecumu, moduļa Tīrīšana mapēs. Atgriež, kas tika izdzēsts.",
+      "fields": {
+        "dry_run": {
+          "name": "Izmēģinājums",
+          "description": "Tikai pasaka, kas tiktu izdzēsts, neko neizdzēšot."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Konteiners apturēts",
+    "containers_down": "{name} vajadzētu darboties, bet tā stāvoklis ir {state}.",
+    "containers_back_title": "Konteiners atkal darbojas",
+    "containers_back": "{name} atkal darbojas.",
+    "watchdog_reloaded_title": "Integrācija pārlādēta",
+    "watchdog_reloaded": "{title} ({domain}) tika pārlādēta: visas tās vienības nebija pieejamas kopš {since}. Pārlāde {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Integrācijas pārlāde neizdevās",
+    "watchdog_reload_failed": "{title} ({domain}) neizdevās pārlādēt: visas tās vienības nebija pieejamas kopš {since}. Pārlāde {attempt}/{max}, skatiet žurnālus.",
+    "watchdog_gave_up_title": "Integrācija joprojām nav pieejama",
+    "watchdog_gave_up": "{title} ({domain}) joprojām nav pieejama. Veiktās pārlādes: {attempt}. Tā netiks pārlādēta, kamēr kāda no tās vienībām nebūs pieejama.",
+    "watchdog_power_cycled_title": "Ierīce restartēta",
+    "watchdog_power_cycled": "{title} tika restartēta ar {switch}: visas tās entītijas bija nepieejamas kopš {since}. Restartēšana {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Ierīces restartēšana neizdevās",
+    "watchdog_power_cycle_failed": "{title} neizdevās restartēt ar {switch}: visas tās entītijas bija nepieejamas kopš {since}. Restartēšana {attempt}/{max}, skatiet žurnālus.",
+    "watchdog_power_cycle_gave_up_title": "Ierīce joprojām nepieejama",
+    "watchdog_power_cycle_gave_up": "{title} joprojām ir nepieejama pēc restartēšanām: {attempt}. {switch} vairs netiks izslēgta, līdz kāda no tās entītijām būs pieejama.",
+    "security_refused_title": "Noraidīta pieteikšanās no interneta",
+    "security_refused": "Home Assistant noraidīja pieteikšanos no {ip} (pieprasījums: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub nav ielādēts."
+    },
+    "module_disabled": {
+      "message": "Modulis {module} ir izslēgts System Hub opcijās."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Nav integrācijas ieraksta {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} neizdevās pārlādēt, skatiet žurnālus. Tās pārlādes ir atiestatītas: System Hub sāk no jauna."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace nav ielādēts."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Šī Marketplace versija netiek atbalstīta (trūkst {path}); lūdzu, izveidojiet problēmas pieteikumu vietnē {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace ir atspējots ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace ir atspējots."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} nav Marketplace atjauninājuma vienība."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} nav ar Marketplace lejupielādēts repozitorijs."
+    },
+    "marketplace_check_failed": {
+      "message": "Neizdevās pārbaudīt {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Pārbaude tika atcelta (System Hub tika atkārtoti ielādēts vai noņemts)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Pilnā pārbaude neizdevās: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Atjauninājumi jau tiek instalēti."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Tiek instalēti atjauninājumi: meklējiet atjauninājumus, kad tie būs pabeigti."
+    },
+    "marketplace_install_failed": {
+      "message": "Neizdevās instalēt {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Instalēšana tika atcelta (System Hub tika atkārtoti ielādēts vai noņemts)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Nepietiek atlikušo GitHub pieprasījumu visu repozitoriju pārbaudei (atlikuši {remaining}, vajag {needed}): pārbaude atkārtosies pēc limita atiestatīšanas plkst. {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Neizdevās nolasīt konteinerus no Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 izlādēta baterija"
+    },
+    "batteries_title_many": {
+      "message": "Izlādētas baterijas: {count}"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: izlādēta{type}"
+    },
+    "batteries_none_title": {
+      "message": "Nav bateriju, ko pārbaudīt"
+    },
+    "batteries_none": {
+      "message": "Visas baterijas ir virs {threshold} % un pieejamas."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: nav pieejama{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 pārbaudāma baterija"
+    },
+    "batteries_check_many": {
+      "message": "Pārbaudāmas baterijas: {count}"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} ir ārpus atļautajām mapēm (konfigurācijas mape vai allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} nav CSV fails (.csv): eksports raksta tikai CSV failus."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} atrodas slēptā mapē (piemēram, .storage): eksports tur neraksta."
+    },
+    "batteries_spares_short": {
+      "message": "Pērkamās rezerves baterijas: {spares}"
+    },
+    "no_ai_task": {
+      "message": "Versiju pārvaldība opcijās nav iestatīta AI uzdevuma vienība."
+    },
+    "ai_task_failed": {
+      "message": "AI uzdevums neatgrieza commit ziņojumu."
+    },
+    "diverged": {
+      "message": "Lokālais zars un {remote} ir atšķīrušies ({ahead} lokāli commit, {behind} attāli commit): nekas netika iekļauts commit vai nosūtīts ar push. Skatiet Iestatījumi → Labojumi."
+    },
+    "behind_remote": {
+      "message": "{remote} ir {behind} jauni commit, un Pull pirms push ir izslēgts: nekas netika iekļauts commit vai nosūtīts ar push. Skatiet Iestatījumi → Labojumi."
+    },
+    "rebase_conflict": {
+      "message": "Commit ir konfliktā ar {upstream} jaunajiem commit: rebase tika pārtraukts, un nekas netika nosūtīts. Skatiet Iestatījumi → Labojumi."
+    },
+    "sensitive_files": {
+      "message": "Noraidīts: izmaiņās ir sensitīvi faili ({files}), kas netiek ne iekļauti commit, ne nosūtīti AI task. Pievienojiet tos .gitignore vai atļaujiet izsekotos Versiju pārvaldība opcijās."
+    },
+    "export_dir_not_allowed": {
+      "message": "Eksporta mape {path} ir ārpus konfigurācijas mapes un allowlist_external_dirs: izvēlieties citu Versiju pārvaldība opcijās."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant vēl startē: pēc startēšanas skenējiet vēlreiz."
+    },
+    "orphans_no_entities": {
+      "message": "Nav noņemamu vienību."
+    },
+    "orphans_too_many": {
+      "message": "Vienlaikus ne vairāk kā {max} vienības."
+    },
+    "orphans_not_orphan": {
+      "message": "Nav pamesto vienību sarakstā: {entities}. Skenējiet vēlreiz un mēģiniet vēlreiz."
+    },
+    "orphans_not_registered": {
+      "message": "Nav vienību reģistrā: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Nav norādīta neviena ierīce."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Nav bāreņu ierīces (vispirms skenējiet): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Nav ierīču reģistrā: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Nezināms repozitorijs {repository}. Iestatītie repozitoriji: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} joprojām nav pieejama",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) joprojām nav pieejama. System Hub veiktās pārlādes: {attempt}. Tā netiks pārlādēta, kamēr kāda no tās vienībām nebūs pieejama.\n\nPārbaudiet ierīci vai pakalpojumu, ar ko tā savienojas, un žurnālus. Šī problēma pazudīs, tiklīdz integrācija atjaunosies.\n\nIesniedziet, lai mēģinātu vēlreiz tagad: System Hub aizmirst tās pārlādes un pārlādē integrāciju."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub nav ielādēts.",
+          "reload_started": "**{title}** pārlāde ir sākta: tās pārlādes ir atiestatītas, un System Hub sāk no jauna. Šī problēma pazūd, tiklīdz sākas pārlāde; kļūda ir redzama žurnālos."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versiju pārvaldība nevar veikt push {repo}",
+      "description": "Zaram ir {ahead} lokāli commit, kuru nav {upstream}, un {upstream} ir {behind} commit, kuru šeit nav. Versiju pārvaldība pats neapvieno atšķirīgas vēstures, tāpēc nekas netiek nosūtīts.\n\nLai to atrisinātu, atveriet termināli mapē {repo} un izpildiet:\n\n```\ngit pull --rebase\n```\n\nNovērsiet konfliktus, ja tādi ir (rediģējiet failus, `git add`, pēc tam `git rebase --continue`), un tad vēlreiz nospiediet **Commit un push**. Šis labojums pazūd pēc nākamā veiksmīgā push."
+    },
+    "behind_remote": {
+      "title": "Versiju pārvaldība nevar veikt push {repo}",
+      "description": "{upstream} ir {behind} commit, kuru šeit nav, un **Pull pirms push** ir izslēgts Versiju pārvaldība opcijās, tāpēc nekas netiek nosūtīts. Ieslēdziet to vai izpildiet `git pull --rebase` terminālī mapē {repo}. Šis labojums pazūd pēc nākamā veiksmīgā push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": "{repo} .gitignore neizslēdz noslēpumus",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Pievienot trūkstošās rindas .gitignore",
+            "description": "Bez šīm rindām Versiju pārvaldība veiktu commit un push Home Assistant parolēm, marķieriem un autentifikācijas krātuvei:\n\n{lines}\n\nIesniedziet, lai tās pievienotu {repo}/.gitignore. Jau izsekots fails paliek izsekots: izņemiet to no repozitorija ar `git rm -r --cached secrets.yaml .storage` (faili paliek diskā)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Versiju pārvaldība repozitorijs nav ielādēts."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "System Hub kartītes, kas jāmaina failā {path}",
+      "description": "System Hub 2.0 ir viena kartīte un viena mini kartīte; `module:` izvēlas, ko tās rāda. {count} kartītes failā {path} joprojām izmanto tipu, kas vairs nepastāv, un System Hub nepārraksta YAML failus. Mainiet tās šādi (opcijas paliek tās pašas):\n\n{types}\n\nŠis labojums pazudīs nākamajā palaišanā, kad neviena vairs nepaliks."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (neapstrādāta kopija)",
+        "yaml": "YAML (tikai konfigurācija)",
+        "both": "JSON un YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Angļu",
+        "fr": "Franču",
+        "de": "Vācu",
+        "es": "Spāņu",
+        "sr": "Serbu (kirilica)",
+        "sr-latn": "Serbu (latīņu)",
+        "it": "Itāļu",
+        "nl": "Holandiešu",
+        "pt": "Portugāļu (Portugāle)",
+        "pl": "Poļu",
+        "ro": "Rumāņu",
+        "da": "Dāņu",
+        "sv": "Zviedru",
+        "bg": "Bulgāru",
+        "ru": "Krievu",
+        "uk": "Ukraiņu",
+        "hu": "Ungāru",
+        "sk": "Slovāku",
+        "cs": "Čehu",
+        "sl": "Slovēņu",
+        "lv": "Latviešu",
+        "el": "Grieķu"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "Sistēma",
+        "settings": "Iestatījumi",
+        "loading": "Ielādē…",
+        "not_loaded": "System Hub nav ielādēts.",
+        "load_failed": "Neizdevās ielādēt: {error}",
+        "refresh": "Atsvaidzināt",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatūra",
+        "load": "Slodze (1, 5, 15 min)",
+        "uptime": "Darbojas kopš",
+        "disks": "Diski",
+        "download": "Lejupielāde",
+        "upload": "Augšupielāde",
+        "no_system": "Nav System Monitor sensoru: pievienojiet integrāciju System Monitor, lai šeit redzētu sistēmu.",
+        "running": "Darbojas",
+        "stopped": "Apturēts",
+        "down": "Vajadzētu darboties",
+        "update": "Atjauninājums {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Papildinājums",
+        "no_containers": "Neviens konteiners vēl nav nolasīts.",
+        "all_available": "Visas integrācijas ir pieejamas.",
+        "unavailable_since": "Nav pieejama kopš {date}",
+        "gave_up": "Atteikts",
+        "try_again": "Mēģināt vēlreiz",
+        "history": "Nesenās pārlādes",
+        "no_history": "Pārlāžu vēl nav.",
+        "paused": "Pauzēts",
+        "updates": "Pieejami atjauninājumi",
+        "no_updates": "Viss ir atjaunināts.",
+        "progress": "Pārbaudīti {done} no {total}",
+        "install_all": "Atjaunināt visu",
+        "ha_reload": "Pārlādēt konfigurāciju",
+        "ha_restart": "Restartēt Home Assistant",
+        "ha_reload_title": "Pārlādēt konfigurāciju?",
+        "ha_reload_text": "Visa YAML konfigurācija, ko Home Assistant spēj pārlādēt (automatizācijas, skripti, ainas, veidnes, grupas…), tiek nolasīta no jauna, bez restartēšanas.",
+        "ha_restart_title": "Restartēt Home Assistant?",
+        "ha_restart_text": "Home Assistant apstājas un atkal startē: brīdi tas nav pieejams, un tā automatizācijas šajā laikā nedarbojas.",
+        "ha_checking": "Pārbauda konfigurāciju…",
+        "ha_valid": "Konfigurācija ir derīga.",
+        "ha_invalid": "Konfigurācija nav derīga: izlabojiet to pirms restartēšanas.",
+        "ha_restarting": "Home Assistant restartējas…",
+        "ha_reboot": "Restartēt resursdatoru",
+        "ha_reboot_title": "Restartēt resursdatoru?",
+        "ha_reboot_text": "Dators, kurā darbojas Home Assistant, tiek restartēts kopā ar Home Assistant un visiem papildinājumiem: viss uz dažām minūtēm nav pieejams.",
+        "ha_rebooting": "Resursdators tiek restartēts…",
+        "sc_file_editor": "Failu redaktors",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Iestatījumi",
+        "sc_integrations": "Integrācijas",
+        "sc_logs": "Žurnāli",
+        "sc_developer_tools": "Izstrādātāja rīki",
+        "confirm_install": "Instalēt visus atjauninājumus tagad?",
+        "cancel": "Atcelt",
+        "last_check": "Pēdējā pārbaude",
+        "next_check": "Nākamā pārbaude",
+        "never": "Nekad",
+        "low": "Vājas baterijas",
+        "unavailable": "Nav pieejamas",
+        "all_good": "Visas baterijas ir virs {threshold} %.",
+        "changed": "Mainītie faili",
+        "clean": "Nav ko komitēt.",
+        "message": "Komita ziņojums (neobligāts)",
+        "generate": "Rakstīt ar MI",
+        "ahead": "{n} jānosūta",
+        "behind": "{n} jāsaņem",
+        "modules": "Moduļi",
+        "modules_hint": "Izslēgts modulis pārtrauc pārbaudes, un tā entītijas tiek noņemtas; tā iestatījumi tiek saglabāti.",
+        "save": "Saglabāt",
+        "saved": "Saglabāts",
+        "configure": "Moduļu iestatījumi",
+        "git_needs_repo": "Vispirms iestatiet repozitoriju: tā veidlapa atveras zemāk.",
+        "done": "Gatavs",
+        "failed": "Neizdevās: {error}",
+        "by_level": "Pēc līmeņa",
+        "by_room": "Pa telpām",
+        "by_type": "Pa veidiem",
+        "by_forecast": "Pēc nomaiņas datuma",
+        "no_area": "Bez telpas",
+        "unknown_type": "Nezināms veids",
+        "rechargeable": "Iebūvēts akumulators",
+        "fc_now": "Jānomaina tagad",
+        "fc_month": "30 dienu laikā",
+        "fc_quarter": "3 mēnešu laikā",
+        "fc_later": "Vēlāk",
+        "fc_none": "Vēl nav prognozes",
+        "forecast": "≈ atlikuši {d}",
+        "days": "{n} d.",
+        "replace_on": "ap {date}",
+        "drain": "−{n} % dienā",
+        "diff": "Skatīt izmaiņas",
+        "diff_title": "Izmaiņas zarā ‘{branch}’",
+        "diff_loading": "Ielādē izmaiņas…",
+        "diff_empty": "Nav rādāmu izmaiņu",
+        "diff_binary": "Binārs fails",
+        "diff_truncated": "Diff šeit nogriezts: vēl rindu: {n}",
+        "diff_more_files": "Nav parādīti faili: {n}",
+        "diff_added": "Pievienots",
+        "diff_modified": "Mainīts",
+        "diff_deleted": "Dzēsts",
+        "diff_renamed": "Pārdēvēts",
+        "diff_mode": "Mainīts režīms",
+        "diff_close": "Aizvērt",
+        "diff_files_one": "{n} fails",
+        "diff_files_many": "Faili: {n}",
+        "diff_lines_added": "Pievienotās rindas",
+        "diff_lines_deleted": "Noņemtās rindas",
+        "chart_system": "CPU, RAM un temperatūra",
+        "chart_network": "Tīkls",
+        "chart_disks": "Disku aizpildījums",
+        "period_h": "{n} h",
+        "period_d": "{n} d",
+        "ago_h": "−{n} h",
+        "ago_d": "−{n} d",
+        "now": "tagad",
+        "chart_empty": "Vēstures vēl nav",
+        "disk": "Disks",
+        "to_check": "Jāpārbauda: {n}",
+        "count_one": "1 baterija",
+        "count_many": "Baterijas: {n}",
+        "cells_one": "1 baterija",
+        "cells_many": "Baterijas: {n}",
+        "to_replace": "Jānomaina",
+        "batt_fine": "Kārtībā",
+        "nothing_to_replace": "Nav ko nomainīt",
+        "next_replacement": "Nākamā nomaiņa",
+        "hours": "{n} h",
+        "low_for": "izlādēta {d}",
+        "unavailable_for": "nav pieejama {d}",
+        "unknown_type_hint": "Iestatiet to sadaļā Konfigurēt → Baterijas: bateriju veidi",
+        "checking": "Pārbauda repozitorijus…",
+        "remaining": "≈ atlikušas {t}",
+        "failed_count": "Neizdevās: {n}",
+        "could_not_check": "Neizdevās pārbaudīt",
+        "could_not_install": "Neizdevās instalēt",
+        "not_checked": "Nepārbaudīti repozitoriji: {n} — Marketplace nav pievienots GitHub konts",
+        "rate_limit": "GitHub: atlikuši pieprasījumi: {n}",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Darbības laiks",
+        "ip_address": "IP adrese",
+        "database": "Datubāze",
+        "disk_wear": "Diska nolietojums",
+        "last_backup": "Pēdējā rezerves kopija",
+        "next_backup": "Nākamā rezerves kopija",
+        "backing_up": "Notiek dublēšana…",
+        "backup_failed": "Pēdējā rezerves kopija neizdevās",
+        "processes": "Procesi",
+        "power_cycles": "Restartēšanas ar kontaktligzdu",
+        "pc_line": "nepieejama {delay} min · izslēgta {off} s",
+        "pc_count": "restartēšanas: {n}/{max}",
+        "pc_available": "Pieejama",
+        "pc_unavailable": "Nepieejama",
+        "plug_off": "Kontaktligzda izslēgta: netiek aiztikta",
+        "plug_unavailable": "Kontaktligzda nepieejama",
+        "unknown_device": "Ierīce noņemta",
+        "open_device": "Ierīce",
+        "pc_none": "Vēl nav restartēšanas ar kontaktligzdu: pievienojiet to sadaļā Konfigurēt → Sargs: pievienot restartēšanu ar kontaktligzdu.",
+        "pc_configure": "Pievienot vai noņemt sadaļā Konfigurēt",
+        "orph_reason_entry_removed": "Integrācija noņemta",
+        "orph_reason_integration_missing": "Integrācija nav ielādēta",
+        "orph_reason_not_provided": "Netiek nodrošināta",
+        "orph_reason_unavailable": "Nav pieejama",
+        "orph_reason_unknown": "Nezināma",
+        "orph_search": "Meklēt",
+        "orph_all_integrations": "Visas integrācijas",
+        "orph_list_title": "Pamestas vienības",
+        "orph_no_match": "Filtriem neatbilst neviena vienība",
+        "orph_empty": "Katru vienību nodrošina tās integrācija",
+        "orph_for": "jau {d}",
+        "orph_disabled": "atspējota",
+        "orph_select_all": "Atlasīt parādītās ({n})",
+        "orph_show_all": "Rādīt visas ({n})",
+        "orph_selected_one": "{n} atlasīta",
+        "orph_selected_many": "{n} atlasītas",
+        "orph_remove": "Noņemt",
+        "orph_ignore": "Ignorēt",
+        "orph_clear": "Notīrīt atlasi",
+        "orph_confirm_remove_one": "Noņemt {n} vienību no vienību reģistra?",
+        "orph_confirm_remove_many": "Noņemt {n} vienības no vienību reģistra?",
+        "orph_confirm_remove_text": "To vēsture paliek datubāzē. Vienība, ko tās integrācija joprojām nodrošina, atgriežas, ja integrācija to izveido no jauna.",
+        "orph_confirm_ignore_one": "Ignorēt {n} vienību?",
+        "orph_confirm_ignore_many": "Ignorēt {n} vienības?",
+        "orph_confirm_ignore_text": "Tās vairs netiek rādītas. Noņemiet tās no ignorētajām vienībām integrācijas opcijās.",
+        "orph_used_by": "Izmanto: {n}",
+        "orph_ref_automation": "Automatizācija",
+        "orph_ref_script": "Skripts",
+        "orph_ref_scene": "Aina",
+        "orph_ref_group": "Grupa",
+        "orph_ref_dashboard": "Informācijas panelis",
+        "orph_confirm_used_one": "{n} atlasītā entītija joprojām tiek izmantota: tas, kas to izmanto, var pārstāt darboties.",
+        "orph_confirm_used_many": "{n} atlasītās entītijas joprojām tiek izmantotas: tas, kas tās izmanto, var pārstāt darboties.",
+        "orph_remove_anyway": "Tomēr noņemt",
+        "orph_and_more": "un vēl {n}",
+        "orph_removed_one": "{n} vienība noņemta",
+        "orph_removed_many": "{n} vienības noņemtas",
+        "orph_devices_title": "Bāreņu ierīces",
+        "orph_devices_hint": "To integrācija tika noņemta: tās vairs nekas nenodrošina",
+        "orph_remove_devices": "Noņemt ierīces",
+        "orph_confirm_devices": "Noņemt bāreņu ierīces?",
+        "orph_confirm_devices_text": "Tās pazūd no ierīču reģistra kopā ar entītijām. To vēsture paliek datubāzē.",
+        "orph_devices_removed": "Noņemtās bāreņu ierīces: {n}",
+        "orph_confirm_ignore_devices": "Ignorēt atlasītās ierīces?",
+        "orph_devices_ignored": "Ignorētas bāreņu ierīces: {n}",
+        "orph_kept": "Saglabātas, vairs nav bāreņi: {n}",
+        "orph_dev_entities": "Entītijas: {n}",
+        "orph_ignored_one": "{n} vienība ignorēta",
+        "orph_ignored_many": "{n} vienības ignorētas",
+        "orph_waiting": "Gaida pirmo skenēšanu",
+        "orph_never_scanned": "Vēl nav skenēts",
+        "orph_stat_removed": "Noņemtas",
+        "orph_stat_removed_hint": "Kopš Home Assistant palaišanas",
+        "orph_stat_ignored": "Ignorētas",
+        "orph_all": "Visas",
+        "orph_confirm_devices_used": "Ierīces, ko joprojām izmanto automatizācijas vai skripti: {n}. Tie var pārstāt darboties.",
+        "network_total": "Saņemts / nosūtīts",
+        "update_to": "Atjaunināt uz {versions}",
+        "up_to_date": "Atjaunināts",
+        "export_csv": "Eksportēt CSV",
+        "spares": "Rezerve",
+        "to_buy": "{n} jānopērk",
+        "set_stock": "Iestatīt krājumu",
+        "stock_type": "Bateriju tips",
+        "stock_count": "Skaits",
+        "search_batteries": "Meklēt: nosaukums, telpa, tips",
+        "no_match": "Neviena baterija neatbilst",
+        "auto_failed": "Neizdevušās automatizācijas",
+        "auto_linked": "Nepieejamas saistītās vienības",
+        "auto_sensor_unavailable": "Sensors nav pieejams",
+        "auto_unavailable": "Automation Monitor sensori nav pieejami.",
+        "auto_not_found": "Automation Monitor nav atrasts. Vai Automation Monitor integrācija ir instalēta?",
+        "auto_all_ok": "Viss kārtībā",
+        "auto_step": "Solis",
+        "auto_streak": "{n} kļūmes pēc kārtas",
+        "auto_used_by": "Izmanto",
+        "auto_trace": "Izsekot",
+        "auto_edit": "Rediģēt",
+        "auto_clear": "Notīrīt",
+        "auto_clear_all": "Notīrīt visu",
+        "auto_rebuild": "Atsvaidzināt",
+        "auto_rebuild_title": "No jauna izveidot automatizāciju, skriptu un ainu izmantoto vienību sarakstu",
+        "auto_confirm_clear": "Notīrīt {name} kļūmi? Par to atkal tiks ziņots nākamās kļūmes gadījumā.",
+        "auto_confirm_clear_all": "Notīrīt visas neizdevušās automatizācijas? Par tām atkal tiks ziņots nākamās kļūmes gadījumā.",
+        "auto_show_more": "Rādīt vēl {n}",
+        "auto_show_less": "Rādīt mazāk",
+        "auto_last_failure": "Pēdējā kļūme",
+        "unsaved": "Nesaglabātas izmaiņas",
+        "discard": "Atmest",
+        "containers": "Konteineri",
+        "mk_title": "Pieejami atjauninājumi: {n}",
+        "mk_title_one": "Pieejams 1 atjauninājums",
+        "mk_checked": "Pārbaudīts {when}",
+        "mk_next": "nākamā pārbaude {when}",
+        "mk_failed": "Nevarēja pārbaudīt: {n}",
+        "mk_notes": "Laidiena piezīmes",
+        "mk_install": "Atjaunināt",
+        "mk_major": "galvenā",
+        "mk_minor": "mazā",
+        "mk_patch": "labojums",
+        "gh_connected": "GitHub pievienots",
+        "gh_not_connected": "Nav pievienota GitHub konta",
+        "gh_retry": "limits sasniegts, nākamais mēģinājums {when}",
+        "tab_containers": "Konteineri un procesi",
+        "settings_system": "System sliekšņi",
+        "settings_system_hint": "Kad CPU, RAM, disks, temperatūra un swap kļūst oranži un sarkani",
+        "settings_unavailable": "Šos iestatījumus šeit nevar parādīt: atveriet Konfigurēt",
+        "gh_requests": "Atlikušie pieprasījumi: {n}",
+        "tab_status": "Statuss",
+        "st_score": "veselība / 100",
+        "st_point": "1 punkts pārbaudei",
+        "st_points": "Punkti pārbaudei: {n}",
+        "st_all_good": "Viss kārtībā",
+        "st_priority": "Vispirms jārisina",
+        "st_priority_hint": "vispirms kritiskie",
+        "st_view": "Skatīt",
+        "st_n_bad": "Kritiski: {n}",
+        "st_n_warn": "Jāvēro: {n}",
+        "st_n_info": "Info: {n}",
+        "st_n_good": "OK: {n}",
+        "st_up": "darbojas {time}",
+        "st_normal": "Viss normāli",
+        "st_high": "Augsts: {what}",
+        "st_stopped": "Apturēti: {n}",
+        "st_all_running": "Viss darbojas",
+        "st_available": "Pieejami: {n}",
+        "st_gave_up": "Pamesti: {n}",
+        "st_unavailable": "Nav pieejami: {n}",
+        "st_failing": "Ar kļūdām: {n}",
+        "st_linked": "Nav pieejamas saistītās entītijas: {n}",
+        "st_to_replace": "Jānomaina: {n}",
+        "st_changed": "Mainīti faili: {n}",
+        "st_to_push": "Jānosūta: {n}",
+        "st_error": "Pēdējā sinhronizācija neizdevās",
+        "st_pushed": "nosūtīts {when}",
+        "st_entities": "Entītijas: {n}",
+        "st_devices": "Ierīces: {n}",
+        "st_none": "Nav",
+        "st_scanned": "pārbaudīts {when}",
+        "st_device": "Ierīces: 1",
+        "modules_tabs": "Moduļi un cilnes",
+        "modules_tabs_hint": "Sakārtojiet grupas ar ↑ ↓, bet grupas moduļus, velkot ═; pirmā cilne atveras pēc noklusējuma.",
+        "settings_display": "Attēlojums",
+        "hide_header": "Paslēpt augšējo joslu",
+        "hide_header_hint": "Josla ar nosaukumu un izvēlnes pogu virs cilnēm; tālrunī izvēlnes poga pārvietojas blakus cilnēm.",
+        "hide_header_off": "Nē",
+        "hide_header_all": "Visiem",
+        "hide_header_non_admin": "Ne-administratoriem",
+        "hide_header_non_admin_note": "Panelis pagaidām ir atvērts tikai administratoriem: šī izvēle darbojas, ja tas tiek atvērts citiem lietotājiem.",
+        "shortcuts": "Īsceļi",
+        "shortcuts_hint": "Apaļas ikonas blakus restartēšanas pogām cilnē Sistēma; katra redzama tikai tad, ja tās lapa ir pieejama.",
+        "buttons": "Pogas",
+        "buttons_hint": "Pārlādēt konfigurāciju, Restartēt un Restartēt resursdatoru cilnē Sistēma; katra izslēgtā tiek paslēpta.",
+        "enabled": "Ieslēgti",
+        "disabled": "Izslēgti",
+        "tab_default": "noklusējuma",
+        "drag": "Pārvietot",
+        "st_hint": "Instances stāvoklis vienā mirklī",
+        "stopped_allowed": "Apturēts (atļauts)",
+        "tab_system": "Resursi",
+        "tab_watchdog": "Sargs",
+        "tab_marketplace": "Atjauninājumi",
+        "tab_orphans": "Tīrīšana",
+        "tab_automations": "Automatizācijas",
+        "tab_batteries": "Baterijas",
+        "tab_git_sync": "Versiju pārvaldība",
+        "group_reliability": "Uzticamība",
+        "group_maintenance": "Apkope",
+        "group_devices": "Ierīces",
+        "move_up": "Pārvietot uz augšu",
+        "move_down": "Pārvietot uz leju",
+        "upd_backup": "Dublēt pirms instalēšanas",
+        "upd_available": "Pieejami: {n}",
+        "upd_uptodate": "Atjaunināti: Home Assistant {system}, papildinājumi {addons}, ierīces un pakalpojumi {devices}",
+        "upd_restart_core": "Restartē Home Assistant",
+        "upd_restart_supervisor": "Restartē Supervisor",
+        "upd_restart_os": "Restartē resursdatoru",
+        "upd_confirm": "Instalēt {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Instalēt {n} atjauninājumus vienu pēc otra?",
+        "upd_all_restart": "Beigās Home Assistant tiek restartēts.",
+        "upd_all_os_later": "Home Assistant OS paliek vēlākam: instalējiet to, kad Home Assistant atkal darbojas.",
+        "tab_backups": "Dublējumi",
+        "bk_ago": "Pēdējais dublējums {when}",
+        "bk_none": "Vēl nav dublējumu",
+        "bk_size": "Pēdējā izmērs",
+        "bk_locations": "Atrašanās vietas",
+        "bk_locations_ok": "{ok} / {total} atjaunināti",
+        "bk_days": "Pēdējās 30 dienas",
+        "bk_list": "Dublējumi",
+        "bk_auto": "Automātisks",
+        "bk_manual": "Manuāls",
+        "bk_now": "Dublēt tagad",
+        "bk_settings": "Dublējumu iestatījumi",
+        "bk_old": "Pēdējais veiksmīgais dublējums ir vecāks par {n} dienām.",
+        "bk_failed_location": "Neizdevās",
+        "bk_ok_location": "Atjaunināts",
+        "bk_kept": "Saglabāti: {n}",
+        "bk_read_failed": "Dublējumus neizdevās nolasīt: {error}",
+        "upd_heading": "Home Assistant, papildinājumi un ierīces",
+        "upd_device": "Ierīce",
+        "mk_update_marketplace": "Atjaunināt Marketplace",
+        "upd_available_detail": "Pieejami: {n} ({system} ārpus Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "Atjaunināti: {n}",
+        "tab_silent": "Klusās ierīces",
+        "sl_silent": "Klusās",
+        "sl_weak": "Vājš signāls",
+        "sl_tracked": "Sekotās ierīces",
+        "sl_ignored": "Ignorētās",
+        "sl_n_silent": "Klusās: {n}",
+        "sl_n_weak": "Ar vāju signālu: {n}",
+        "sl_all_heard": "Visas dzirdamas",
+        "sl_followed": "Sekotās ierīces: {n}",
+        "sl_all": "Visas",
+        "sl_none": "Visas sekotās ierīces nesen ir sazinājušās, ar labu signālu.",
+        "sl_heard": "dzirdēta {when}",
+        "sl_unavailable_since": "nepieejama kopš {when}",
+        "sl_battery": "baterija {n} %",
+        "sl_battery_unknown": "baterija",
+        "sl_mains": "tīkls",
+        "sl_ignore": "Ignorēt",
+        "sl_hint": "Klusa: nekas nav saņemts vairāk nekā {battery} h ar bateriju, {mains} h no tīkla. Vājš signāls: LQI zem 50, RSSI zem −80 dBm.",
+        "sl_ignored_done": "Ignorēta: {name}",
+        "sl_view_list": "Saraksts",
+        "sl_view_zigbee": "Zigbee tīkls",
+        "sl_view_zwave": "Z-Wave tīkls",
+        "sl_view_matter": "Matter tīkls",
+        "sl_net_reload": "Nolasīt vēlreiz",
+        "sl_net_loading": "Nolasa tīklu…",
+        "sl_net_scanning": "Zigbee2MQTT skenē savu tīklu, tas var aizņemt minūti vai divas…",
+        "sl_net_failed": "Neizdevās nolasīt tīklu: {error}",
+        "sl_net_timeout": "Zigbee2MQTT neatbildēja uz {topic}.",
+        "sl_net_heard": "Dzirdēti: {n}",
+        "sl_net_only": "Tikai klusējošās",
+        "sl_net_matter_hint": "Matter nesniedz kaimiņu tabulu: katra ierīce ir zem sava tīkla (Thread, Wi-Fi, Ethernet), vispirms maršrutētāji, tilta ierīces zem tā.",
+        "sl_net_zwave_hint": "Z-Wave katrai ierīcei norāda pēdējo strādājošo maršrutu: tās saite norāda uz pēdējo atkārtotāju šajā maršrutā, punktētās saites seko maršrutiem starp atkārtotājiem; signāls ir RSSI (dBm).",
+        "sl_role_hub": "Tīkls",
+        "sl_role_coordinator": "Koordinators",
+        "sl_role_router": "Maršrutētājs",
+        "sl_role_bridge": "Tilts",
+        "sl_role_end": "Gala ierīce",
+        "sl_net_legend": "Katra saite norāda uz vecāku: zaļa stipra, dzintara vidēja, sarkana vāja, stiprāka ir biezāka; raustīta: gala ierīce; punktēta: tīkls starp maršrutētājiem",
+        "sl_net_map": "Tīkla karte",
+        "sl_net_empty": "Šajā tīklā nav atrasta neviena ierīce.",
+        "sl_net_via": "caur {name}",
+        "sl_net_wifi": "Matter caur Wi-Fi",
+        "sl_net_ethernet": "Matter caur Ethernet",
+        "sl_net_other": "Citas Matter ierīces",
+        "sl_net_tree": "Saraksts pēc maršrutētājiem",
+        "sl_net_fit": "Rādīt visu",
+        "sl_net_labels": "Nosaukumi",
+        "sl_net_search": "Meklēt",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Loma",
+        "sl_net_status": "Stāvoklis",
+        "sl_net_parent": "Vecāks",
+        "sl_net_model": "Modelis",
+        "sl_net_area": "Apgabals",
+        "tab_logs": "Žurnāli",
+        "lg_n_errors": "Kļūdas: {n}",
+        "lg_n_warnings": "Brīdinājumi: {n}",
+        "lg_frequent": "Bieža",
+        "lg_no_errors": "Nav kļūdu",
+        "lg_no_frequent": "Nav biežu kļūdu",
+        "lg_n_occasional": "Retas kļūdas: {n}",
+        "lg_errors": "Kļūdas",
+        "lg_warnings": "Brīdinājumi",
+        "lg_integrations": "Integrācijas",
+        "lg_ignored": "Ignorētie",
+        "lg_level": "Līmenis",
+        "lg_period": "Periods",
+        "lg_hour": "1 h",
+        "lg_day": "24 h",
+        "lg_since_start": "Kopš palaišanas",
+        "lg_clear": "Notīrīt žurnālu",
+        "lg_clear_confirm": "Notīrīt Home Assistant žurnālu? Ziņojumi kopš palaišanas tiks dzēsti.",
+        "lg_full": "Pilns žurnāls",
+        "lg_reload": "Pārlādēt",
+        "lg_traceback": "Izsaukumu kaudze",
+        "lg_none": "Šajā periodā nav brīdinājumu un kļūdu.",
+        "lg_no_entry": "Šai integrācijai nav ieraksta, ko pārlādēt.",
+        "tab_database": "Datubāze",
+        "db_size": "Izmērs",
+        "db_limit": "Brīdina virs {n} GiB",
+        "db_no_size": "Izmērs nav zināms šim dzinējam",
+        "db_days": "{n} dienas",
+        "db_retention": "Glabāšana",
+        "db_no_auto_purge": "Glabāšana, bez automātiskas tīrīšanas",
+        "db_states_day": "Stāvokļi 24 h",
+        "db_engine": "Dzinējs",
+        "db_repack": "Iztīrīt un saspiest",
+        "db_repack_confirm": "Dzēst vēsturi, kas vecāka par {n} dienām, un saspiest datubāzi? Datubāze tikmēr ir aizņemta.",
+        "db_over": "Virs {n} GiB",
+        "db_recount": "Saskaitīt vēlreiz",
+        "db_excluded": "Izslēgta",
+        "db_purge": "Dzēst to vēsturi",
+        "db_purge_confirm": "Dzēst visu {n} izvēlēto vienību vēsturi? To nevar atsaukt.",
+        "db_exclude": "Lai tās vairs nereģistrētu, pievienojiet configuration.yaml:",
+        "db_copy": "Kopēt",
+        "db_copied": "Nokopēts",
+        "db_adv_title": "Ieteicamā konfigurācija",
+        "db_adv_sub": "−{pct} % stāvokļu dienā · {n} entītijas → {lines} rindas",
+        "db_adv_pick": "Atzīmējiet integrācijas, ko izslēgt no recorder.",
+        "db_adv_none": "Nav ko ieteikt: neviena integrācija neraksta daudz stāvokļu, ko neviens nelasa.",
+        "db_adv_whole": "Viss domēns",
+        "db_adv_entities": "{n} entītijas",
+        "db_adv_lines": "{g} aizstājējzīmes + {e} entītijas",
+        "db_adv_day": "{n} stāvokļi dienā",
+        "db_adv_noisy": "Tikai attēlošana",
+        "db_adv_stats": "Galvenokārt statistika",
+        "db_adv_kept": "+{n} saglabātas",
+        "db_adv_kept_title": "Izslēgt arī {n} entītijas, kas saglabātas vēstures vai statistikas dēļ",
+        "db_adv_replace": "Aizstājiet recorder: sadaļu exclude: failā configuration.yaml ar:",
+        "db_adv_add": "configuration.yaml nevarēja nolasīt: pievienojiet šīs rindas recorder: sadaļai exclude: kopā ar esošajām:",
+        "db_pick_hint": "Izvēlieties ierīces vai izvērsiet vienu, lai izvēlētos dažas tās entītijas, lai notīrītu to vēsturi vai izslēgtu tās no ierakstītāja.",
+        "db_none": "Neviens stāvoklis nav ierakstīts 24 stundās.",
+        "db_top": "Ierīces, kas raksta visvairāk (24 h)",
+        "db_counted": "saskaitīts {when}",
+        "db_n_states": "{n} stāvokļi 24 h",
+        "db_entities_one": "1 entītija",
+        "db_entities_many": "{n} entītijas",
+        "db_excluded_some": "izslēgtas: {n}",
+        "db_more_one": "vēl 1 entītija",
+        "db_more": "vēl {n} entītijas",
+        "db_unfold": "Tās entītijas",
+        "db_no_device": "Bez ierīces",
+        "db_growth": "Pieaugums {n} dienās",
+        "db_growth_title": "Izmēra izmaiņas pēc dienas vidējām vērtībām, ko ierakstītājs glabā izmēra sensoram (attēlotas 30 dienas)",
+        "db_free": "Atbrīvos repack",
+        "db_free_title": "Brīvā vieta datubāzē, ko atgriež “Iztīrīt un saspiest”",
+        "db_tables": "Tabulas",
+        "db_rows": "{n} rindas",
+        "db_rows_one": "1 rinda",
+        "tab_security": "Drošība",
+        "sc_refused": "Noraidītās pieteikšanās",
+        "sc_refused_day": "Noraidītās pieteikšanās · 24 h",
+        "sc_admins_no_mfa": "Administratori bez 2FA",
+        "sc_n_of": "{n} no {total}",
+        "sc_tokens": "Ilgtermiņa marķieri",
+        "sc_tokens_unused": "{n} neizmantoti",
+        "sc_no_external": "Nav ārējā URL",
+        "sc_scanned": "pārbaudīts {when}",
+        "sc_scan": "Pārbaudīt tagad",
+        "sc_internet": "Internets",
+        "sc_local": "Lokālais tīkls",
+        "sc_attempts": "×{n}",
+        "sc_last": "pēdējais {when}",
+        "sc_banned": "Bloķēta",
+        "sc_ignore": "Ignorēt",
+        "sc_unignore": "Vairs neignorēt",
+        "sc_ignored": "Ignorēta",
+        "sc_days7": "7 dienas",
+        "sc_none_refused": "7 dienās nav noraidītu pieteikšanos.",
+        "sc_ban_on": "Automātiskā bloķēšana ieslēgta: IP tiek bloķēta pēc {n} kļūmēm (http: login_attempts_threshold).",
+        "sc_ban_off": "Automātiskā bloķēšana izslēgta (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP bloķētas ip_bans.yaml.",
+        "sc_bans_untracked": "IP bloķēšanai netiek sekots.",
+        "sc_accounts": "Konti",
+        "sc_owner": "Īpašnieks",
+        "sc_admin": "Administrators",
+        "sc_user": "Lietotājs",
+        "sc_local_only": "tikai lokāla pieteikšanās",
+        "sc_active_when": "aktīvs {when}",
+        "sc_never_active": "nekad nav bijis aktīvs",
+        "sc_sessions": "sesijas: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Bez 2FA",
+        "sc_local_pill": "Lokāls",
+        "sc_disabled": "Atspējots",
+        "sc_created": "izveidots {when}",
+        "sc_used": "izmantots {when}",
+        "sc_used_from": "izmantots {when} no {ip}",
+        "sc_never_used": "nekad nav izmantots",
+        "sc_unused": "Neizmantots",
+        "sc_revoke": "Atsaukt",
+        "sc_revoke_confirm": "Atsaukt marķieri “{name}”? Tas, kas to izmanto, vairs nevarēs pieslēgties.",
+        "sc_tokens_note": "Uzskaitīti tikai ilgtermiņa marķieri; lietotņu un pārlūku sesijas tiek skaitītas katram kontam.",
+        "sc_exposure": "Pieejamība",
+        "sc_https_ok": "Ārējais URL ar HTTPS",
+        "sc_https_no": "Ārējais URL bez HTTPS",
+        "sc_proxy": "Uzticamie starpniekserveri",
+        "sc_no_proxy": "Nav uzticama starpniekservera",
+        "sc_ip_ban": "IP bloķēšana",
+        "sc_on_n": "ieslēgta · {n} mēģinājumi",
+        "sc_off": "izslēgta",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "savienots",
+        "sc_not_connected": "nav savienots",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Jāpārbauda",
+        "sc_addons": "Papildinājumi",
+        "sc_addons_ok": "{total} · {ok} bez piezīmēm",
+        "sc_unprotected": "Nav aizsargāts",
+        "sc_full_access": "Pilna piekļuve",
+        "sc_host_network": "Resursdatora tīkls",
+        "sc_protection_off": "aizsargātais režīms izslēgts",
+        "sc_full_access_s": "pilna piekļuve aparatūrai",
+        "sc_host_network_s": "piekļuve resursdatora tīklam",
+        "sc_rating": "drošības vērtējums {n}/8",
+        "sc_config": "Konfigurācija",
+        "sc_in_clear": "Akreditācijas dati atklātā tekstā",
+        "sc_line": "rinda {n}",
+        "sc_config_note": "Vērtības nekad netiek rādītas: tikai fails, rinda un atslēga. Pārvietojiet tās uz secrets.yaml.",
+        "sc_config_none": "YAML failos nav akreditācijas datu atklātā tekstā.",
+        "sc_n_refused": "{n} noraidītas pieteikšanās",
+        "sc_n_points": "{n} punkti jāpārbauda",
+        "sc_all_good": "Nav ko ziņot",
+        "sc_n_unprotected": "{n} neaizsargāti papildinājumi",
+        "sc_n_no_mfa": "{n} administratori bez 2FA",
+        "sc_n_in_clear": "{n} akreditācijas dati atklātā tekstā",
+        "sc_n_unused": "{n} neizmantoti marķieri",
+        "card_admin_only": "System Hub: tikai administratoriem",
+        "card_module": "Modulis",
+        "card_module_off": "System Hub: ieslēdziet moduli {module}, lai parādītu šo karti",
+        "card_groups": "Grupas",
+        "card_hide_ok": "Paslēpt to, kas ir kārtībā",
+        "card_show_title": "Rādīt virsrakstu",
+        "card_show_subtitle": "Rādīt apakšvirsrakstu",
+        "card_illustration": "Ilustrācija",
+        "card_illustration_theme": "Ilustrācijas motīvs",
+        "card_theme_auto": "Automātiski (seko tēmai)",
+        "card_theme_day": "Diena",
+        "card_theme_night": "Nakts",
+        "card_zoom": "Detaļu poga",
+        "card_zoom_in": "Rādīt detaļas",
+        "card_zoom_out": "Atpakaļ uz kompakto skatu",
+        "sc_allowed": "Atļauts",
+        "sc_allow": "Atļaut",
+        "sc_disallow": "Atsaukt",
+        "mk_backing_up": "Veido Home Assistant dublējumu…",
+        "mk_installing": "Instalē {n} / {total}: {name}",
+        "mk_queued": "Gaida",
+        "sc_outbound": "Izejošie savienojumi",
+        "sc_ob_hosts": "Sazinātie resursdatori · 7 dienas",
+        "sc_ob_new_n": "jauni: {n}",
+        "sc_ob_new": "Jauns",
+        "sc_ob_all": "Visi",
+        "sc_ob_custom_only": "Tikai pielāgotās",
+        "sc_ob_all_known": "Atzīmēt visus kā zināmus",
+        "sc_ob_known": "Zināms",
+        "sc_ob_fold": "Paslēpt {name} resursdatorus",
+        "sc_ob_unfold": "Rādīt {name} resursdatorus",
+        "sc_ob_group_sub": "resursdatori: {hosts} · savienojumi: {n} · pēdējais {when}",
+        "sc_ob_custom": "Pielāgota",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "savienojumi: {n}",
+        "sc_ob_first": "pirmais kontakts {when}",
+        "sc_ob_learning": "Mācīšanās līdz {when}: līdz tam redzētie resursdatori tiek uzskatīti par zināmiem.",
+        "sc_ob_note": "Home Assistant Core atvērtie savienojumi, piesaistīti integrācijai, kas tos pieprasa; glabāti 7 dienas (papildinājumi un Supervisor nav redzami). Izsekošanas izmaksas līdz šim: {ms} ms par {n} savienojumiem.",
+        "sc_ob_summary": "integrācijas: {integrations} · resursdatori: {hosts}",
+        "sc_ob_off": "Netiek izsekoti. Ieslēdziet sadaļā Iestatījumi → Drošība; izslēgts nekas netiek pārtverts un nekas netiek patērēts.",
+        "sc_ob_none": "Vēl nav redzēts neviens savienojums.",
+        "sc_n_outbound_new": "jauni izejošie resursdatori: {n}",
+        "sc_ob_unattributed": "Nepiesaistītie",
+        "sc_ob_partial": "aiohttp atrisinātāju neizdevās pārtvert: lielākā daļa HTTP savienojumu netiek redzēti.",
+        "sub_security": "Pieteikšanās",
+        "sub_security_accounts": "Konti",
+        "sub_security_system": "Papildinājumi un konfigurācija",
+        "sub_security_outbound": "Izejošie",
+        "purge": "Tīrīšana",
+        "tab_purge": "Tīrīšana",
+        "pg_folders": "Mapes",
+        "pg_to_delete": "Faili, kas vecāki par {n} dienām",
+        "pg_reclaim": "Atbrīvojamā vieta",
+        "pg_last": "Pēdējā tīrīšana",
+        "pg_last_done": "Izdzēsti faili: {n}, atbrīvoti {size}",
+        "pg_never": "Vēl nav palaista",
+        "pg_now": "Tīrīt tagad",
+        "pg_confirm": "Dzēst {n} failus ({size}), kas nav mainīti {days} dienas? To nevar atsaukt.",
+        "pg_errors": "Pēdējā tīrīšanā neizdevās izdzēst failus: {n}",
+        "pg_files": "{n} faili, {size}",
+        "pg_oldest": "vecākais {when}",
+        "pg_n_old": "{n} dzēšanai · {size}",
+        "pg_nothing": "Nav ko dzēst",
+        "pg_missing": "Mape nav atrasta: pagaidām nav ko tīrīt",
+        "pg_missing_short": "Nav atrasta",
+        "pg_left_out": "Izlaista",
+        "pg_refused_root": "Konfigurācijas mape (vai mape, kas to satur) nekad netiek tīrīta",
+        "pg_refused_protected": "Slēpta vai Home Assistant pašu mape: nekad netiek tīrīta",
+        "pg_refused_outside": "Ārpus konfigurācijas mapes",
+        "pg_n_left_out": "Izlaistas mapes: {n}",
+        "pg_rule": "Katru nakti: faili, kas vecāki par {n} dienām",
+        "pg_none": "Nav mapes: pievienojiet to ar Konfigurēt.",
+        "pk_title": "Izvēlieties tīrāmās mapes",
+        "pk_sub": "Tikai mapes /config iekšpusē",
+        "pk_back": "Atpakaļ",
+        "pk_up": "Vecākmape",
+        "pk_search": "Meklēt",
+        "pk_name": "Nosaukums",
+        "pk_content": "Saturs",
+        "pk_modified": "Mainīts",
+        "pk_protected": "Aizsargāta",
+        "pk_empty": "Šeit nav apakšmapju",
+        "pk_old": "{n} vecāki par {days} d",
+        "pk_use": "Izmantot mapes: {n}",
+        "pk_open": "Atvērt",
+        "pk_many": "{n}+ faili",
+        "pg_choose": "Izvēlēties mapes",
+        "pg_remove": "Noņemt",
+        "pk_this": "Izvēlēties šo mapi",
+        "panel_outdated": "System Hub tika atjaunināts uz {version}, kamēr šī lapa bija atvērta: pārlādējiet to, lai izmantotu jauno paneli.",
+        "panel_reload": "Pārlādēt lapu",
+        "sl_view_bluetooth": "Bluetooth tīkls",
+        "sl_net_bluetooth_hint": "Bluetooth nav mesh tīkla: katra ierīce ir piesaistīta skenerim, ko Home Assistant tai izmanto, punktētās līnijas ved uz citiem skeneriem, kas to dzird; starpniekserveris sasniedz Home Assistant caur tīklu.",
+        "sl_role_adapter": "Bluetooth adapteris",
+        "sl_role_proxy": "Bluetooth starpniekserveris",
+        "sl_role_device": "Ierīce",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Katra saite norāda uz skeneri, ko izmanto Home Assistant: zaļa virs −70 dBm, dzintara līdz −80, sarkana zem, biezāka, ja spēcīgāka; punktēta: citi skeneri, kas dzird ierīci",
+        "sl_net_scanners": "Skeneri: {n}",
+        "sl_net_unknown": "Nezināmi raidītāji: {n}",
+        "sl_net_slots": "Sloti: {used}/{total}",
+        "sl_net_active": "aktīvs",
+        "sl_net_passive": "pasīvs",
+        "sl_net_connected": "savienots",
+        "sl_net_offline": "bezsaistē",
+        "sl_net_scan": "Skeneris",
+        "sl_net_grid": "Kurš dzird kuru",
+        "sl_net_grid_last": "Pēdējais signāls",
+        "sl_net_grid_hint": "RSSI dBm: zaļš virs −70, dzintara līdz −80, sarkans zem; ierāmēts: skeneris, ko izmanto Home Assistant.",
+        "sc_ack": "Apstiprināt",
+        "sc_unack": "Atcelt apstiprinājumu",
+        "sc_acked": "Apstiprināts"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Iebūvēts akumulators"
+      }
+    }
+  }
+}

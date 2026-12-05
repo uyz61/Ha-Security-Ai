@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Kies de modules die u wilt inschakelen. Elke module stelt u in bij de opties. Om alleen de Lovelace-kaarten te gebruiken, schakel je alle modules uit: System Hub levert de kaarten, dus houd het toegevoegd.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Beveiliging",
+          "logs": "Logboeken",
+          "watchdog": "Wachter",
+          "marketplace": "Updates",
+          "backups": "Back-ups",
+          "silent": "Stille apparaten",
+          "batteries": "Batterijen",
+          "git_sync": "Versiebeheer",
+          "orphans": "Opruimen",
+          "automations": "Automatiseringen",
+          "purge": "Opschonen"
+        },
+        "data_description": {
+          "containers": "Bewaakt Home Assistant Core, de Supervisor en de add-ons: status, versie, CPU en geheugen. Alleen bewaking: er wordt niets herstart.",
+          "database": "De database van de recorder: grootte, bewaartermijn, de entiteiten die het meest schrijven; hun geschiedenis wissen, ze uitsluiten, opschonen en comprimeren. Geen eigen entiteiten.",
+          "security": "Geweigerde aanmeldingen (7 dagen bewaard, gemeld vanaf internet), accounts en 2FA, langdurige tokens om in te trekken, blootstelling, add-ons en inloggegevens in platte tekst in de YAML-bestanden. Geen eigen entiteiten.",
+          "logs": "Het logboek van Home Assistant per integratie: fouten en waarschuwingen, hoe vaak ze kwamen, hun traceback; een integratie herladen, een bericht negeren. Geen eigen entiteiten.",
+          "watchdog": "Herlaadt de integraties waarvan alle entiteiten niet beschikbaar zijn.",
+          "marketplace": "Controleert alle met Marketplace gedownloade repository's op updates, op de server. Marketplace zelf controleert aangepaste repository's maar om de 48 uur.",
+          "backups": "Volgt de back-ups van Home Assistant: de laatste geslaagde, de volgende, elke locatie en de laatste 30 dagen. Geen eigen entiteiten.",
+          "silent": "Volgt de apparaten van ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome en deCONZ: de apparaten die niets meer laten horen en de zwakke signalen. Geen eigen entiteiten.",
+          "batteries": "Meldt twee keer per dag de apparaten waarvan de batterij bijna leeg is gebleven.",
+          "git_sync": "Home Assistant-map, met Git geversioneerd en naar een remote gepusht (GitHub, Gitea…).",
+          "orphans": "Toont de entiteiten die hun integratie niet meer levert, zodat je ze in één keer kunt verwijderen.",
+          "automations": "Toont de mislukte automatiseringen en de niet-beschikbare entiteiten die de integratie Automation Monitor meldt (apart te installeren). Geen eigen entiteiten.",
+          "purge": "Verwijdert elke nacht de bestanden die al een aantal dagen niet zijn gewijzigd in de gekozen mappen (standaard mcp_backups: de configuratieback-ups van de MCP-server). Uit tot het wordt ingeschakeld."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Git-repository",
+        "description": "Home Assistant-map, met Git geversioneerd en naar een remote gepusht (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Pad van de repository",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "Persoonlijke SSH-sleutel",
+          "author_name": "Naam van de auteur",
+          "author_email": "E-mail van de auteur"
+        },
+        "data_description": {
+          "repo_path": "Map met de .git-directory, meestal /config.",
+          "remote": "Git-remote om naar te pushen, meestal origin.",
+          "branch": "Doelbranch op de remote. Leeg laten om de huidige branch te pushen.",
+          "ssh_key": "Persoonlijke sleutel voor de push. Maak hem aan met de actie generate_ssh_key en voeg de publieke sleutel toe als deploy key met schrijftoegang.",
+          "author_name": "Optioneel, vervangt user.name / user.email van de repository.",
+          "author_email": "Optioneel, vervangt user.name / user.email van de repository."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "De Supervisor is niet beschikbaar: Home Assistant OS of een Supervised-installatie is nodig.",
+      "marketplace_not_loaded": "Marketplace is niet geladen.",
+      "not_a_repository": "Deze map is geen Git-repository.",
+      "unknown_remote": "Deze remote bestaat niet in de repository.",
+      "invalid_branch": "Git accepteert deze branchnaam niet.",
+      "author_required": "Git weet hier niet wie de commits ondertekent: vul het e-mailadres (en de naam) van de auteur in.",
+      "backup_not_loaded": "De Backup-integratie is niet geladen."
+    },
+    "abort": {
+      "already_configured": "System Hub is al geconfigureerd.",
+      "single_instance_allowed": "System Hub is al geconfigureerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties van System Hub",
+        "menu_options": {
+          "modules": "Modules",
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Beveiliging",
+          "logs": "Logboeken",
+          "watchdog": "Wachter",
+          "watchdog_add_power_cycle": "Wachter: Herstart via stekker toevoegen",
+          "watchdog_remove_power_cycle": "Wachter: Herstarts via stekker verwijderen",
+          "marketplace": "Updates",
+          "backups": "Back-ups",
+          "silent": "Stille apparaten",
+          "batteries": "Batterijen",
+          "git_sync_repository": "Versiebeheer: Instellingen van de repository",
+          "git_sync": "Versiebeheer",
+          "batteries_types": "Batterijen: batterijtypen",
+          "batteries_import": "Batterijen: importeren uit Battery Monitor",
+          "orphans": "Opruimen",
+          "system": "Systeem: drempels",
+          "automations": "Automatiseringen",
+          "git_sync_add_repository": "Versiebeheer: Repository toevoegen",
+          "git_sync_other": "Versiebeheer: Andere repository",
+          "git_sync_remove_repository": "Versiebeheer: Repository's verwijderen",
+          "purge": "Opschonen"
+        }
+      },
+      "modules": {
+        "title": "Modules",
+        "description": "Schakel modules in of uit. Een uitgeschakelde module stopt met controleren en haar entiteiten worden verwijderd; haar instellingen blijven bewaard.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Beveiliging",
+          "logs": "Logboeken",
+          "watchdog": "Wachter",
+          "marketplace": "Updates",
+          "backups": "Back-ups",
+          "silent": "Stille apparaten",
+          "batteries": "Batterijen",
+          "git_sync": "Versiebeheer",
+          "automations": "Automatiseringen",
+          "purge": "Opschonen"
+        },
+        "data_description": {
+          "containers": "Bewaakt Home Assistant Core, de Supervisor en de add-ons: status, versie, CPU en geheugen. Alleen bewaking: er wordt niets herstart.",
+          "database": "De database van de recorder: grootte, bewaartermijn, de entiteiten die het meest schrijven; hun geschiedenis wissen, ze uitsluiten, opschonen en comprimeren. Geen eigen entiteiten.",
+          "security": "Geweigerde aanmeldingen (7 dagen bewaard, gemeld vanaf internet), accounts en 2FA, langdurige tokens om in te trekken, blootstelling, add-ons en inloggegevens in platte tekst in de YAML-bestanden. Geen eigen entiteiten.",
+          "logs": "Het logboek van Home Assistant per integratie: fouten en waarschuwingen, hoe vaak ze kwamen, hun traceback; een integratie herladen, een bericht negeren. Geen eigen entiteiten.",
+          "watchdog": "Herlaadt de integraties waarvan alle entiteiten niet beschikbaar zijn.",
+          "marketplace": "Controleert alle met Marketplace gedownloade repository's op updates, op de server. Marketplace zelf controleert aangepaste repository's maar om de 48 uur.",
+          "backups": "Volgt de back-ups van Home Assistant: de laatste geslaagde, de volgende, elke locatie en de laatste 30 dagen. Geen eigen entiteiten.",
+          "silent": "Volgt de apparaten van ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome en deCONZ: de apparaten die niets meer laten horen en de zwakke signalen. Geen eigen entiteiten.",
+          "batteries": "Meldt twee keer per dag de apparaten waarvan de batterij bijna leeg is gebleven.",
+          "git_sync": "Home Assistant-map, met Git geversioneerd en naar een remote gepusht (GitHub, Gitea…).",
+          "automations": "Toont de mislukte automatiseringen en de niet-beschikbare entiteiten die de integratie Automation Monitor meldt (apart te installeren). Geen eigen entiteiten.",
+          "purge": "Verwijdert elke nacht de bestanden die al een aantal dagen niet zijn gewijzigd in de gekozen mappen (standaard mcp_backups: de configuratieback-ups van de MCP-server). Uit tot het wordt ingeschakeld."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Verversingsinterval",
+          "notify": "Melden",
+          "notify_services": "Meldingsacties",
+          "stoppable_processes": "Processen die gestopt mogen zijn"
+        },
+        "data_description": {
+          "scan_interval": "Seconden tussen twee uitlezingen van de Supervisor.",
+          "notify": "Melden wanneer een container die zou moeten draaien (een add-on die bij het opstarten start) stopt, en wanneer hij terug is.",
+          "notify_services": "Stuur elke melding ook met deze acties (notify.mobile_app_…). Er wordt altijd een blijvende melding aangemaakt.",
+          "stoppable_processes": "System Monitor-processen die gestopt mogen zijn: geen probleem op het tabblad Status, grijs weergegeven."
+        }
+      },
+      "database": {
+        "title": "Database",
+        "data": {
+          "max_size": "Grootte die een waarschuwing geeft"
+        },
+        "data_description": {
+          "max_size": "Boven deze grootte toont het tabblad Status een waarschuwing (alleen SQLite)."
+        }
+      },
+      "security": {
+        "title": "Beveiliging",
+        "data": {
+          "notify": "Geweigerde aanmeldingen vanaf internet melden",
+          "notify_services": "Meldingsacties",
+          "token_unused_days": "Token ongebruikt na",
+          "ignored_ips": "Genegeerde adressen",
+          "allowed_addons": "Add-ons toegestaan zonder bescherming",
+          "track_bans": "IP-blokkades volgen",
+          "outbound": "Uitgaande verbindingen volgen"
+        },
+        "data_description": {
+          "notify": "Een blijvende melding, hoogstens eens per uur per adres; lokale adressen worden nooit gemeld.",
+          "notify_services": "Ook naar deze meldingsacties gestuurd.",
+          "token_unused_days": "Een langdurig token dat zoveel dagen niet gebruikt is, wordt gemarkeerd.",
+          "ignored_ips": "Hun geweigerde aanmeldingen worden als genegeerd gemarkeerd en nooit gemeld.",
+          "allowed_addons": "Add-ons die zonder beschermingsmodus mogen draaien (een SSH-terminal bijvoorbeeld): nog steeds getoond, geen probleem meer.",
+          "track_bans": "Door Home Assistant geblokkeerde adressen (ip_bans.yaml): vermeld bij Aanmeldingen en 24 u als probleem geteld. Uit: blokkades worden niet vastgelegd of getoond.",
+          "outbound": "De hosts die Home Assistant Core contacteert, per integratie; een nieuwe wordt gemeld. Uit: niets wordt onderschept, geen kosten."
+        }
+      },
+      "logs": {
+        "title": "Logboeken",
+        "data": {
+          "error_threshold": "Fouten die een probleem zijn",
+          "ignored_messages": "Genegeerde berichten"
+        },
+        "data_description": {
+          "error_threshold": "Fouten van één integratie in 24 uur vanaf waar het tabblad Status een probleem toont.",
+          "ignored_messages": "Genegeerd vanuit het tabblad Logboeken (logger|begin van het bericht): verwijder er een om het weer te zien."
+        }
+      },
+      "watchdog": {
+        "title": "Wachter",
+        "data": {
+          "scan_interval": "Controle-interval",
+          "grace_period": "Wachttijd",
+          "grace_overrides": "Respijttijd per integratie",
+          "max_reloads": "Herlaadpogingen op rij",
+          "ignored_integrations": "Genegeerde integraties",
+          "notify_services": "Meldingsacties",
+          "ignored_entries": "Genegeerde items",
+          "pause_entity": "Pauze-entiteit"
+        },
+        "data_description": {
+          "scan_interval": "Minuten tussen twee controles.",
+          "grace_period": "Minuten dat alle entiteiten van een integratie niet beschikbaar moeten zijn voordat deze wordt herladen. Na het opstarten van Home Assistant wordt gedurende deze tijd niets herladen.",
+          "grace_overrides": "Eén regel per integratie: domein: minuten (zha: 30). Vervangt de respijttijd van die integratie en de wachttijden tussen haar herlaadbeurten; na een start geldt de algemene respijttijd nog steeds voor alle.",
+          "max_reloads": "Herlaadpogingen van een integratie die niet beschikbaar blijft voordat ze wordt opgegeven tot ze herstelt. De tijd tussen twee herlaadpogingen verdubbelt telkens: wachttijd, 2 × wachttijd…",
+          "ignored_integrations": "Integraties die nooit worden herladen. Typ een domein om er een toe te voegen die nog niet is ingesteld.",
+          "notify_services": "Stuur elke melding ook met deze acties (notify.mobile_app_…). Er wordt altijd een blijvende melding aangemaakt.",
+          "ignored_entries": "Afzonderlijke integratie-items die nooit herladen worden; de andere items van hun integratie blijven bewaakt (bijvoorbeeld één camera van meerdere).",
+          "pause_entity": "Zolang deze entiteit aan staat (een input_boolean voor onderhoud, een schema voor de nacht…), wordt niets herladen; de controles tonen nog steeds de onbeschikbare integraties."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Apparaat herstarten via zijn stekker",
+        "description": "Als alle entiteiten van een apparaat onbeschikbaar blijven, wordt de slimme stekker die het voedt uit- en weer ingeschakeld. Dezelfde grenzen als bij het herladen: herlaadpogingen op rij, verdubbelende wachttijd, pauze-entiteit, niets tijdens de respijtperiode na een start.",
+        "data": {
+          "device_id": "Apparaat",
+          "switch": "Slimme stekker",
+          "delay": "Onbeschikbaar gedurende",
+          "off_time": "Uit gedurende"
+        },
+        "data_description": {
+          "device_id": "Het te herstarten apparaat: al zijn ingeschakelde entiteiten moeten onbeschikbaar zijn.",
+          "switch": "De schakelaar die het voedt. Alleen uitgeschakeld als die aan staat: een stekker die uit of onbeschikbaar is, blijft onaangeroerd.",
+          "delay": "Minuten dat alle entiteiten van het apparaat onbeschikbaar moeten zijn voordat zijn stekker wordt uitgeschakeld. De wachttijd tussen twee herstarts verdubbelt telkens.",
+          "off_time": "Seconden dat de stekker uit blijft voordat hij weer wordt ingeschakeld."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Herstarts via stekker verwijderen",
+        "data": {
+          "power_cycles": "Herstarts via stekker"
+        },
+        "data_description": {
+          "power_cycles": "De te verwijderen herstarts via stekker."
+        }
+      },
+      "marketplace": {
+        "title": "Updates",
+        "data": {
+          "scan_interval": "Controle-interval",
+          "backup_before_install": "Back-up maken vóór het installeren van updates"
+        },
+        "data_description": {
+          "scan_interval": "Uren tussen twee automatische controles. 0 zet de automatische controle uit: gebruik de knop of de actie.",
+          "backup_before_install": "Vóór Alles bijwerken (of de actie zonder backup) de automatische back-up van Home Assistant maken, met de instellingen onder Instellingen > Systeem > Back-ups; mislukt die, dan wordt niets geïnstalleerd."
+        }
+      },
+      "backups": {
+        "title": "Back-ups",
+        "data": {
+          "max_age": "Waarschuwen na"
+        },
+        "data_description": {
+          "max_age": "Dagen zonder geslaagde automatische back-up voordat het tabblad Status waarschuwt."
+        }
+      },
+      "silent": {
+        "title": "Stille apparaten",
+        "data": {
+          "integrations": "Gevolgde integraties",
+          "battery_hours": "Stil na, op batterij",
+          "mains_hours": "Stil na, op het net",
+          "ignored_devices": "Genegeerde apparaten"
+        },
+        "data_description": {
+          "integrations": "De apparaten met een entiteit van deze integraties (mqtt voor Zigbee2MQTT).",
+          "battery_hours": "Een apparaat met een batterij-entiteit dat zo lang niets meldt.",
+          "mains_hours": "Elk ander apparaat dat zo lang niets meldt.",
+          "ignored_devices": "Weggelaten uit het tabblad en het tabblad Status."
+        }
+      },
+      "batteries": {
+        "title": "Batterijen",
+        "data": {
+          "threshold": "Drempel voor bijna lege batterij",
+          "duration": "Minstens zo lang bijna leeg",
+          "morning_time": "Ochtendmelding",
+          "evening_time": "Avondmelding",
+          "notify_services": "Meldingsacties",
+          "ignored_entities": "Genegeerde batterijen",
+          "ignored_integrations": "Genegeerde integraties",
+          "hide_ok": "Batterijen verbergen die in orde zijn"
+        },
+        "data_description": {
+          "threshold": "Onder dit niveau is een batterij bijna leeg.",
+          "duration": "Aantal uren dat een batterij onder de drempel moet zijn gebleven voordat ze wordt gemeld (0: bij de volgende melding).",
+          "morning_time": "Eerste van de twee dagelijkse meldingen.",
+          "evening_time": "Tweede van de twee dagelijkse meldingen.",
+          "notify_services": "Verstuur de meldingen met deze acties (notify.mobile_app_…). Er wordt altijd een blijvende melding aangemaakt.",
+          "ignored_entities": "Batterijen die nooit worden bewaakt.",
+          "ignored_integrations": "Integraties waarvan de batterijen nooit worden bewaakt (standaard telefoons en tablets van de mobiele app). Typ een domein om er een toe te voegen die nog niet is ingesteld.",
+          "hide_ok": "Alleen batterijen onder de drempel of niet beschikbaar blijven zichtbaar"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Instellingen van de repository",
+        "data": {
+          "repo_path": "Pad van de repository",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "Persoonlijke SSH-sleutel",
+          "author_name": "Naam van de auteur",
+          "author_email": "E-mail van de auteur"
+        },
+        "data_description": {
+          "repo_path": "Map met de .git-directory, meestal /config.",
+          "remote": "Git-remote om naar te pushen, meestal origin.",
+          "branch": "Doelbranch op de remote. Leeg laten om de huidige branch te pushen.",
+          "ssh_key": "Persoonlijke sleutel voor de push. Maak hem aan met de actie generate_ssh_key en voeg de publieke sleutel toe als deploy key met schrijftoegang.",
+          "author_name": "Optioneel, vervangt user.name / user.email van de repository.",
+          "author_email": "Optioneel, vervangt user.name / user.email van de repository."
+        }
+      },
+      "git_sync": {
+        "title": "Versiebeheer",
+        "description": "Commitbericht, planning, meldingen en export van de dashboards.",
+        "data": {
+          "ai_task_entity": "AI-taakentiteit",
+          "commit_language": "Taal van het commitbericht",
+          "commit_interval": "Interval van de automatische commit",
+          "status_interval": "Vernieuwingsinterval van de status",
+          "fetch_interval": "Controle-interval van de remote",
+          "pull_before_push": "Pull vóór de push",
+          "allow_sensitive": "Gevolgde gevoelige bestanden toestaan",
+          "notify_service": "Meldingsactie",
+          "notify_image": "URL van de meldingsafbeelding",
+          "export_enabled": "Dagelijkse export van de dashboards",
+          "export_time": "Tijdstip van de export",
+          "export_dir": "Exportmap",
+          "export_format": "Exportformaat",
+          "export_before_commit": "Dashboards exporteren vóór elke commit",
+          "commit_before_update": "Commit vóór updates"
+        },
+        "data_description": {
+          "ai_task_entity": "Genereert een Conventional Commits-bericht uit de diff. Zonder deze entiteit wordt een algemeen bericht gebruikt.",
+          "commit_interval": "Commit en push elke N minuten als er wijzigingen zijn. 0 schakelt dit uit.",
+          "fetch_interval": "Elke N minuten een fetch van de remote om commits te zien die elders zijn gepusht (achter, uiteengelopen). 0 schakelt het uit; vóór elke push wordt toch een fetch gedaan.",
+          "pull_before_push": "Als de remote nieuwe commits heeft, wordt vóór de push daarop gerebased (git pull --rebase --autostash). Bij een conflict wordt de rebase afgebroken, wordt niets gepusht en legt een reparatie uit wat te doen.",
+          "allow_sensitive": "Wijzigingen committen van gevoelige bestanden die Git al volgt (secrets.yaml, .storage, sleutels, database, logs). Nieuwe gevoelige bestanden worden altijd geweigerd.",
+          "notify_service": "Bijvoorbeeld notify.mobile_app_telefoon. Leeg laten om uit te schakelen.",
+          "notify_image": "Absolute HTTPS-URL (vereist door iOS).",
+          "export_format": "JSON kopieert de .storage-bestanden ongewijzigd; YAML bewaart alleen de dashboardconfiguratie, beter leesbaar in diffs.",
+          "export_dir": "In de configuratiemap (een relatief pad begint daar) of in een map van allowlist_external_dirs.",
+          "commit_before_update": "Wanneer een update wordt geïnstalleerd (Home Assistant, een add-on, een integratie), eerst de configuratie committen en pushen, zodat er een commit is om naar terug te gaan. Eén commit voor updates die samen worden geïnstalleerd."
+        }
+      },
+      "batteries_types": {
+        "title": "Batterijtypen",
+        "description": "Hier ingestelde typen gaan voor die van Battery Notes. Vink een type uit om het te verwijderen, of stel hieronder er nog een in.",
+        "data": {
+          "set": "Ingestelde typen",
+          "battery": "Batterij",
+          "type": "Type",
+          "quantity": "Aantal batterijen",
+          "whole_model": "Voor alle apparaten van dit model"
+        },
+        "data_description": {
+          "set": "Vink een type uit om het te verwijderen.",
+          "type": "Kies of typ het (CR2450, 2× AA…).",
+          "whole_model": "Hetzelfde type voor alle apparaten van het model van deze batterij."
+        }
+      },
+      "batteries_import": {
+        "title": "Importeren uit Battery Monitor",
+        "description": "Gevonden in Battery Monitor: {settings} instellingen, {types} batterijtypen ingesteld in zijn kaarten en {stock} typen reservebatterijen. Verzend om ze over te nemen in System Hub: zijn instellingen vervangen die van de module Batterijen, de hier al ingestelde batterijtypen blijven behouden."
+      },
+      "orphans": {
+        "title": "Opruimen",
+        "data": {
+          "scan_interval": "Scaninterval",
+          "grace_period": "Wachttijd na het opstarten",
+          "stale_hours": "Verouderd na",
+          "include_unknown": "Onbekende entiteiten opnemen",
+          "ignored_integrations": "Genegeerde integraties",
+          "ignored_entities": "Genegeerde entiteiten"
+        },
+        "data_description": {
+          "scan_interval": "Minuten tussen twee scans. Het entiteitenregister wordt ook enkele seconden na elke wijziging gescand.",
+          "grace_period": "Minuten na het opstarten van Home Assistant vóór de eerste scan, terwijl de integraties hun entiteiten instellen.",
+          "stale_hours": "Uren dat een entiteit die nog door haar integratie wordt geleverd niet beschikbaar (of onbekend) moet zijn geweest om te worden getoond. 0 toont alleen de entiteiten die niet meer worden geleverd.",
+          "include_unknown": "Toon ook de entiteiten die even lang onbekend zijn. Knoppen, scènes en gebeurtenissen, die van nature onbekend zijn, worden nooit getoond.",
+          "ignored_integrations": "Integraties waarvan de entiteiten nooit worden getoond. Typ een domein om er een toe te voegen die niet in de lijst staat.",
+          "ignored_entities": "Entiteiten (entiteit-ID's) en apparaten (apparaat-ID's) die nooit worden getoond. De kaart voegt ze hier toe met de knop Negeren."
+        }
+      },
+      "system": {
+        "title": "Systeem: drempels",
+        "description": "Het tabblad Systeem kleurt een waarde oranje vanaf de eerste drempel en rood vanaf de tweede.",
+        "data": {
+          "cpu_warning": "CPU: oranje vanaf",
+          "cpu_critical": "CPU: rood vanaf",
+          "ram_warning": "RAM: oranje vanaf",
+          "ram_critical": "RAM: rood vanaf",
+          "disk_warning": "Schijf: oranje vanaf",
+          "disk_critical": "Schijf: rood vanaf",
+          "temperature_warning": "Temperatuur: oranje vanaf",
+          "temperature_critical": "Temperatuur: rood vanaf",
+          "swap_warning": "Swap: oranje vanaf",
+          "swap_critical": "Swap: rood vanaf"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatiseringen",
+        "data": {
+          "exclude_devices": "Genegeerde apparaten",
+          "exclude_entities": "Genegeerde entiteiten"
+        },
+        "data_description": {
+          "exclude_devices": "Hun niet-beschikbare gekoppelde entiteiten en de mislukte automatiseringen die erbij horen worden weggelaten uit de lijsten, tellers en status.",
+          "exclude_entities": "Entiteit-ID’s, of patronen met * en ?: overeenkomende automatiseringen en entiteiten worden weggelaten uit de lijsten, tellers en status"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Repository toevoegen",
+        "data": {
+          "repo_path": "Pad van de repository",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "Persoonlijke SSH-sleutel",
+          "author_name": "Naam van de auteur",
+          "author_email": "E-mail van de auteur"
+        },
+        "data_description": {
+          "repo_path": "Map met de .git-directory, meestal /config.",
+          "remote": "Git-remote om naar te pushen, meestal origin.",
+          "branch": "Doelbranch op de remote. Leeg laten om de huidige branch te pushen.",
+          "ssh_key": "Persoonlijke sleutel voor de push. Maak hem aan met de actie generate_ssh_key en voeg de publieke sleutel toe als deploy key met schrijftoegang.",
+          "author_name": "Optioneel, vervangt user.name / user.email van de repository.",
+          "author_email": "Optioneel, vervangt user.name / user.email van de repository."
+        }
+      },
+      "git_sync_other": {
+        "title": "Andere repository",
+        "data": {
+          "repo_id": "Repository"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Instellingen van de repository",
+        "description": "Repository {repository}",
+        "data": {
+          "repo_path": "Pad van de repository",
+          "remote": "Remote",
+          "branch": "Branch",
+          "ssh_key": "Persoonlijke SSH-sleutel",
+          "author_name": "Naam van de auteur",
+          "author_email": "E-mail van de auteur"
+        },
+        "data_description": {
+          "repo_path": "Map met de .git-directory, meestal /config.",
+          "remote": "Git-remote om naar te pushen, meestal origin.",
+          "branch": "Doelbranch op de remote. Leeg laten om de huidige branch te pushen.",
+          "ssh_key": "Persoonlijke sleutel voor de push. Maak hem aan met de actie generate_ssh_key en voeg de publieke sleutel toe als deploy key met schrijftoegang.",
+          "author_name": "Optioneel, vervangt user.name / user.email van de repository.",
+          "author_email": "Optioneel, vervangt user.name / user.email van de repository."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versiebeheer",
+        "description": "Repository {repository}",
+        "data": {
+          "ai_task_entity": "AI-taakentiteit",
+          "commit_language": "Taal van het commitbericht",
+          "commit_interval": "Interval van de automatische commit",
+          "status_interval": "Vernieuwingsinterval van de status",
+          "fetch_interval": "Controle-interval van de remote",
+          "pull_before_push": "Pull vóór de push",
+          "allow_sensitive": "Gevolgde gevoelige bestanden toestaan",
+          "notify_service": "Meldingsactie",
+          "notify_image": "URL van de meldingsafbeelding",
+          "export_enabled": "Dagelijkse export van de dashboards",
+          "export_time": "Tijdstip van de export",
+          "export_dir": "Exportmap",
+          "export_format": "Exportformaat",
+          "export_before_commit": "Dashboards exporteren vóór elke commit",
+          "commit_before_update": "Commit vóór updates"
+        },
+        "data_description": {
+          "ai_task_entity": "Genereert een Conventional Commits-bericht uit de diff. Zonder deze entiteit wordt een algemeen bericht gebruikt.",
+          "commit_interval": "Commit en push elke N minuten als er wijzigingen zijn. 0 schakelt dit uit.",
+          "fetch_interval": "Elke N minuten een fetch van de remote om commits te zien die elders zijn gepusht (achter, uiteengelopen). 0 schakelt het uit; vóór elke push wordt toch een fetch gedaan.",
+          "pull_before_push": "Als de remote nieuwe commits heeft, wordt vóór de push daarop gerebased (git pull --rebase --autostash). Bij een conflict wordt de rebase afgebroken, wordt niets gepusht en legt een reparatie uit wat te doen.",
+          "allow_sensitive": "Wijzigingen committen van gevoelige bestanden die Git al volgt (secrets.yaml, .storage, sleutels, database, logs). Nieuwe gevoelige bestanden worden altijd geweigerd.",
+          "notify_service": "Bijvoorbeeld notify.mobile_app_telefoon. Leeg laten om uit te schakelen.",
+          "notify_image": "Absolute HTTPS-URL (vereist door iOS).",
+          "export_format": "JSON kopieert de .storage-bestanden ongewijzigd; YAML bewaart alleen de dashboardconfiguratie, beter leesbaar in diffs.",
+          "export_dir": "In de configuratiemap (een relatief pad begint daar) of in een map van allowlist_external_dirs.",
+          "commit_before_update": "Wanneer een update wordt geïnstalleerd (Home Assistant, een add-on, een integratie), eerst de configuratie committen en pushen, zodat er een commit is om naar terug te gaan. Eén commit voor updates die samen worden geïnstalleerd."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Repository's verwijderen",
+        "description": "Hun entiteiten, apparaat, reparaties en opgeslagen status worden verwijderd; de repository's zelf blijven ongewijzigd.",
+        "data": {
+          "git_sync_repositories": "Te verwijderen repository's"
+        }
+      },
+      "purge": {
+        "title": "Opschonen",
+        "description": "Alleen mappen binnen de configuratiemap. Leeg geraakte submappen worden verwijderd, nooit de gekozen map.",
+        "data": {
+          "directories": "Mappen",
+          "max_age": "Bestanden verwijderen ouder dan"
+        },
+        "data_description": {
+          "directories": "Elke opgeschoonde map, relatief aan de configuratiemap, bijv. mcp_backups. Maak de lijst leeg om niets op te schonen.",
+          "max_age": "Dagen zonder wijziging waarna een bestand wordt verwijderd, elke nacht en met Nu opschonen."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Elke regel moet domein: minuten zijn, van 1 tot 1440 (zha: 30).",
+      "device_already_cycled": "Dit apparaat heeft al een herstart via stekker: verwijder die eerst.",
+      "switch_on_device": "De stekker kan geen entiteit van het apparaat zelf zijn: hij zou er samen mee onbeschikbaar zijn.",
+      "device_without_entities": "Dit apparaat heeft naast de stekker geen entiteit om te bewaken.",
+      "marketplace_not_loaded": "Marketplace is niet geladen.",
+      "supervisor_not_available": "De Supervisor is niet beschikbaar: Home Assistant OS of een Supervised-installatie is nodig.",
+      "not_a_repository": "Deze map is geen Git-repository.",
+      "unknown_remote": "Deze remote bestaat niet in de repository.",
+      "invalid_branch": "Git accepteert deze branchnaam niet.",
+      "author_required": "Git weet hier niet wie de commits ondertekent: vul het e-mailadres (en de naam) van de auteur in.",
+      "unknown_notify_service": "Deze meldingsactie bestaat niet.",
+      "export_dir_not_allowed": "De map moet in de configuratiemap of in een map van allowlist_external_dirs liggen, buiten verborgen mappen zoals .storage.",
+      "battery_required": "Kies de batterij.",
+      "type_required": "Kies of typ het type.",
+      "no_model": "Het apparaat van deze batterij heeft geen model: stel het type in voor de batterij zelf.",
+      "critical_below_warning": "De rode drempel moet boven de oranje liggen.",
+      "repository_exists": "Deze repository is al ingesteld.",
+      "backup_not_loaded": "De Backup-integratie is niet geladen.",
+      "purge_refused": "Deze mappen kunnen niet worden opgeschoond: {refused}. Alleen mappen binnen de configuratiemap zijn toegestaan, behalve verborgen mappen (.storage…) en de eigen mappen van Home Assistant (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Niets te importeren uit Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Wachter"
+    },
+    "marketplace": {
+      "name": "System Hub Updates"
+    },
+    "batteries": {
+      "name": "System Hub Batterijen"
+    },
+    "git_sync": {
+      "name": "System Hub Versiebeheer"
+    },
+    "orphans": {
+      "name": "System Hub Opruimen"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versiebeheer ({repository})"
+    },
+    "database": {
+      "name": "System Hub Database"
+    },
+    "purge": {
+      "name": "System Hub Opschonen"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Nu controleren"
+      },
+      "marketplace_check_updates": {
+        "name": "Controleren op updates"
+      },
+      "batteries_notify_now": {
+        "name": "Nu melden"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit en push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Dashboards exporteren"
+      },
+      "orphans_scan": {
+        "name": "Nu scannen"
+      },
+      "purge_now": {
+        "name": "Nu opschonen"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Draaiende containers",
+        "state_attributes": {
+          "total": {
+            "name": "Totaal"
+          },
+          "error": {
+            "name": "Fout"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Gestopte containers",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Laatste update"
+      },
+      "watchdog_unavailable": {
+        "name": "Niet-beschikbare integraties",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integraties"
+          },
+          "ignored": {
+            "name": "Genegeerd"
+          },
+          "max_reloads": {
+            "name": "Maximaal aantal herlaadpogingen"
+          },
+          "paused": {
+            "name": "Gepauzeerd"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Laatste herlaadpoging",
+        "state_attributes": {
+          "domain": {
+            "name": "Domein"
+          },
+          "title": {
+            "name": "Titel"
+          },
+          "entry_id": {
+            "name": "Item-ID"
+          },
+          "success": {
+            "name": "Geslaagd"
+          },
+          "reloads": {
+            "name": "Herlaadpogingen"
+          },
+          "history": {
+            "name": "Geschiedenis"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Laatste controle"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Herladen in 24 u",
+        "state_attributes": {
+          "failed": {
+            "name": "Mislukt"
+          },
+          "integrations": {
+            "name": "Integraties"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Status",
+        "state": {
+          "idle": "Inactief",
+          "running": "Bezig met controleren",
+          "error": "Fout"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Gecontroleerd"
+          },
+          "total": {
+            "name": "Repository's"
+          },
+          "updates": {
+            "name": "Beschikbare updates"
+          },
+          "failed": {
+            "name": "Mislukt"
+          },
+          "error": {
+            "name": "Fout"
+          },
+          "checking": {
+            "name": "Wordt gecontroleerd"
+          },
+          "installing": {
+            "name": "Wordt geïnstalleerd"
+          },
+          "install_total": {
+            "name": "Te installeren updates"
+          },
+          "backing_up": {
+            "name": "Back-up bezig"
+          },
+          "install_failed": {
+            "name": "Kon niet worden geïnstalleerd"
+          },
+          "github_connected": {
+            "name": "GitHub verbonden"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Laatste controle",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Controle-interval"
+          },
+          "next_check": {
+            "name": "Volgende controle"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Bijna lege batterijen",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Niet beschikbaar"
+          },
+          "due": {
+            "name": "Te melden"
+          },
+          "threshold": {
+            "name": "Drempel"
+          },
+          "duration": {
+            "name": "Duur"
+          },
+          "batteries": {
+            "name": "Batterijen"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Laatste melding",
+        "state_attributes": {
+          "notified": {
+            "name": "Gemelde batterijen"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Volgende vervanging",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Entiteit"
+          },
+          "name": {
+            "name": "Batterij"
+          },
+          "level": {
+            "name": "Niveau"
+          },
+          "days_left": {
+            "name": "Resterende dagen"
+          },
+          "forecast_at": {
+            "name": "Prognose gemeten"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Reservebatterijen",
+        "state_attributes": {
+          "stock": {
+            "name": "Op voorraad"
+          },
+          "needed": {
+            "name": "Nodig"
+          },
+          "short": {
+            "name": "Ontbrekend"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Status",
+        "state": {
+          "clean": "Bijgewerkt",
+          "dirty": "Wijzigingen in afwachting",
+          "ahead": "Push in afwachting",
+          "error": "Fout",
+          "behind": "Achter op de remote",
+          "diverged": "Uiteengelopen"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Branch"
+          },
+          "upstream": {
+            "name": "Remote branch"
+          },
+          "remote_url": {
+            "name": "URL van de remote"
+          },
+          "ahead": {
+            "name": "Commits voor"
+          },
+          "behind": {
+            "name": "Commits achter"
+          },
+          "changed_count": {
+            "name": "Gewijzigde bestanden"
+          },
+          "changed_files": {
+            "name": "Lijst van gewijzigde bestanden"
+          },
+          "last_error": {
+            "name": "Laatste fout"
+          },
+          "ai_task": {
+            "name": "AI-taak"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Gewijzigde bestanden"
+      },
+      "git_sync_last_commit": {
+        "name": "Laatste commit",
+        "state_attributes": {
+          "message": {
+            "name": "Bericht"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Korte commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Laatste push",
+        "state_attributes": {
+          "message": {
+            "name": "Bericht"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Laatste export van de dashboards",
+        "state_attributes": {
+          "files": {
+            "name": "Geëxporteerde bestanden"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Branch",
+        "state_attributes": {
+          "remote_url": {
+            "name": "URL van de remote"
+          },
+          "upstream": {
+            "name": "Remote branch"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Verweesde entiteiten",
+        "state_attributes": {
+          "entities": {
+            "name": "Entiteiten"
+          },
+          "counts": {
+            "name": "Aantallen"
+          },
+          "removed": {
+            "name": "Verwijderd"
+          },
+          "stale_hours": {
+            "name": "Verouderd na"
+          },
+          "include_unknown": {
+            "name": "Onbekende opnemen"
+          },
+          "ignored_integrations": {
+            "name": "Genegeerde integraties"
+          },
+          "ignored_entities": {
+            "name": "Genegeerde entiteiten"
+          },
+          "devices": {
+            "name": "Apparaten"
+          },
+          "truncated": {
+            "name": "Buiten de lijst"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Laatste scan"
+      },
+      "database_size": {
+        "name": "Databasegrootte",
+        "state_attributes": {
+          "engine": {
+            "name": "Engine"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Laatste opschoning"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Containers verversen",
+      "description": "Leest nu Home Assistant Core, de Supervisor en de add-ons uit via de Supervisor."
+    },
+    "watchdog_check": {
+      "name": "Integraties controleren",
+      "description": "Zoekt de integraties waarvan alle entiteiten niet beschikbaar zijn en herlaadt die waarvan de wachttijd voorbij is."
+    },
+    "watchdog_reset": {
+      "name": "Integratie resetten",
+      "description": "Vergeet hoe vaak een integratie is herladen (opgegeven of niet) en herlaadt haar nu.",
+      "fields": {
+        "entry_id": {
+          "name": "Integratie-item",
+          "description": "Het integratie-item dat gereset en herladen wordt."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Controleren op updates",
+      "description": "Controleert alle met Marketplace gedownloade repository's op updates. Draait op de achtergrond, tenzij Wachten is ingesteld.",
+      "fields": {
+        "wait": {
+          "name": "Wachten",
+          "description": "Wachten tot alle repository's zijn gecontroleerd voordat de actie eindigt; de actie mislukt dan als de controle mislukt is of een repository niet kon worden gecontroleerd."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Een repository controleren op updates",
+      "description": "Controleert de repository's achter deze Marketplace-update-entiteiten op updates en wacht op het resultaat.",
+      "fields": {
+        "entity_id": {
+          "name": "Update-entiteiten",
+          "description": "Marketplace-update-entiteiten van de te controleren repository's."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Updates installeren",
+      "description": "Installeert de updates van de Marketplace-repository's, de een na de ander, op de achtergrond tenzij Wachten is ingesteld. Alleen beheerders.",
+      "fields": {
+        "entity_id": {
+          "name": "Update-entiteiten",
+          "description": "Bij te werken Marketplace-update-entiteiten; laat leeg voor alle repository's met een update."
+        },
+        "wait": {
+          "name": "Wachten",
+          "description": "Wachten tot alle updates zijn geïnstalleerd voordat de actie eindigt; de actie mislukt dan als een update niet kon worden geïnstalleerd."
+        },
+        "backup": {
+          "name": "Eerst een back-up",
+          "description": "De automatische back-up van Home Assistant maken vóór het installeren; mislukt die, dan wordt niets geïnstalleerd. Leeg laten om de optie van de integratie te volgen."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Bijna lege batterijen melden",
+      "description": "Verstuurt nu de melding met alle batterijen die onder de drempel zitten of niet beschikbaar zijn, ongeacht hoe lang al, of anders een bericht dat geen enkele batterij aandacht nodig heeft."
+    },
+    "batteries_export": {
+      "name": "Batterijen exporteren naar CSV",
+      "description": "Schrijft elke bewaakte batterij (niveau, kamer, laag, niet beschikbaar, te behandelen, sinds wanneer, ontlading per dag, resterende dagen, vervangingsdatum) naar een CSV-bestand.",
+      "fields": {
+        "path": {
+          "name": "Bestand",
+          "description": "Pad van het CSV-bestand; system_hub_batteries.csv in de configuratiemap indien leeg."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Reservebatterijen instellen",
+      "description": "Stelt in hoeveel reservebatterijen van een type je hebt; elke gedetecteerde vervanging van dat type gaat eraf.",
+      "fields": {
+        "battery_type": {
+          "name": "Batterijtype",
+          "description": "Zoals Battery Notes het noemt, zonder aantal: AA, CR2032…"
+        },
+        "count": {
+          "name": "Aantal",
+          "description": "Reservebatterijen van dat type. Leeg laten om het niet meer te tellen."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit en push",
+      "description": "Zet alle wijzigingen klaar, commit met een door AI gegenereerd (of opgegeven) bericht en pusht naar de remote.",
+      "fields": {
+        "message": {
+          "name": "Bericht",
+          "description": "Commitbericht. Gegenereerd door de AI-taak als leeg."
+        },
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Dashboards exporteren",
+      "description": "Kopieert de Lovelace-dashboards van .storage naar de exportmap.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "SSH-sleutel genereren",
+      "description": "Maakt het SSH-sleutelpaar aan als het ontbreekt en geeft de publieke sleutel terug om als deploy key toe te voegen.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Commitbericht genereren",
+      "description": "Schrijft met de AI-taak een commitbericht voor de huidige wijzigingen, zonder te committen. Geeft null terug als er niets gewijzigd is.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Wijzigingen ophalen",
+      "description": "Geeft de wijzigingen terug die een commit zou bevatten, bestand per bestand, zoals de diff-weergave van de kaart ze toont.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Haalt de remote op en neemt de nieuwe commits over: fast-forward, of de lokale commits erbovenop gerebased (alleen bij een schone werkmap). Een conflict breekt de rebase af.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Pad (of id) van de repository. Zonder: commit en push, pull en export lopen op alle repository's, de andere acties op de eerste."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Scannen op verweesde entiteiten",
+      "description": "Doorzoekt het entiteitenregister op entiteiten die hun integratie niet meer levert."
+    },
+    "orphans_remove": {
+      "name": "Verweesde entiteiten verwijderen",
+      "description": "Verwijdert de entiteiten die de laatste scan heeft gevonden uit het entiteitenregister.",
+      "fields": {
+        "entities": {
+          "name": "Entiteiten",
+          "description": "Entiteit-ID's om te verwijderen. Elk ervan moet in de lijst met verweesde entiteiten staan."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Entiteiten negeren",
+      "description": "Voegt entiteiten of apparaten toe aan de genegeerde: ze worden niet meer getoond.",
+      "fields": {
+        "entities": {
+          "name": "Entiteiten",
+          "description": "Entiteit-ID's om te negeren."
+        },
+        "devices": {
+          "name": "Apparaten",
+          "description": "Te negeren apparaat-ID's (verweesde apparaten)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Verweesde apparaten verwijderen",
+      "description": "Verwijdert apparaten waarvan alle integratie-items zijn verwijderd, met hun entiteiten. Alleen de apparaten uit de lijst van de laatste scan.",
+      "fields": {
+        "devices": {
+          "name": "Apparaten",
+          "description": "Apparaat-ID's uit het attribuut devices van de wezensensor. Leeg laten voor alle verweesde apparaten van de laatste scan."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Bestanden opschonen",
+      "description": "Verwijdert de bestanden ouder dan de ingestelde leeftijd in de mappen van de module Opschonen. Geeft terug wat is verwijderd.",
+      "fields": {
+        "dry_run": {
+          "name": "Proefrun",
+          "description": "Alleen aangeven wat zou worden verwijderd, zonder iets te verwijderen."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Container gestopt",
+    "containers_down": "{name} zou moeten draaien maar is {state}.",
+    "containers_back_title": "Container terug",
+    "containers_back": "{name} draait weer.",
+    "watchdog_reloaded_title": "Integratie herladen",
+    "watchdog_reloaded": "{title} ({domain}) is herladen: al zijn entiteiten waren niet beschikbaar sinds {since}. Herlaadpoging {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Herladen van integratie mislukt",
+    "watchdog_reload_failed": "{title} ({domain}) kon niet worden herladen: al zijn entiteiten waren niet beschikbaar sinds {since}. Herlaadpoging {attempt}/{max}, zie de logboeken.",
+    "watchdog_gave_up_title": "Integratie nog steeds niet beschikbaar",
+    "watchdog_gave_up": "{title} ({domain}) is nog steeds niet beschikbaar na {attempt} herlaadpogingen. Deze wordt niet opnieuw herladen totdat een van zijn entiteiten beschikbaar is.",
+    "watchdog_power_cycled_title": "Apparaat herstart",
+    "watchdog_power_cycled": "{title} is herstart met {switch}: al zijn entiteiten waren onbeschikbaar sinds {since}. Herstart {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Herstarten van apparaat mislukt",
+    "watchdog_power_cycle_failed": "{title} kon niet worden herstart met {switch}: al zijn entiteiten waren onbeschikbaar sinds {since}. Herstart {attempt}/{max}, zie de logboeken.",
+    "watchdog_power_cycle_gave_up_title": "Apparaat nog steeds onbeschikbaar",
+    "watchdog_power_cycle_gave_up": "{title} is na {attempt} herstarts nog steeds onbeschikbaar. {switch} wordt niet meer uitgeschakeld tot een van zijn entiteiten beschikbaar is.",
+    "security_refused_title": "Aanmelding vanaf internet geweigerd",
+    "security_refused": "Home Assistant weigerde een aanmelding vanaf {ip} (verzoek: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub is niet geladen."
+    },
+    "module_disabled": {
+      "message": "De module {module} is uitgeschakeld in de opties van System Hub."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Geen integratie-item {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} kon niet herladen worden, zie de logboeken. Het aantal keer herladen is gereset: System Hub begint opnieuw."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace is niet geladen."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Deze versie van Marketplace wordt niet ondersteund ({path} ontbreekt); open een issue op {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace is uitgeschakeld ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace is uitgeschakeld."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} is geen Marketplace-update-entiteit."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} is geen met Marketplace gedownloade repository."
+    },
+    "marketplace_check_failed": {
+      "message": "Kon {failed} niet controleren."
+    },
+    "marketplace_check_cancelled": {
+      "message": "De controle is geannuleerd (System Hub is herladen of verwijderd)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "De volledige controle is mislukt: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Er worden al updates geïnstalleerd."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Er worden updates geïnstalleerd: controleer op updates zodra ze klaar zijn."
+    },
+    "marketplace_install_failed": {
+      "message": "Kon {failed} niet installeren."
+    },
+    "marketplace_install_cancelled": {
+      "message": "De installaties zijn geannuleerd (System Hub is herladen of verwijderd)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Niet genoeg GitHub-verzoeken over om elke repository te controleren ({remaining} over, {needed} nodig): de controle draait opnieuw nadat de limiet om {reset} is gereset."
+    },
+    "containers_read_failed": {
+      "message": "Kan de containers niet uitlezen van de Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 bijna lege batterij"
+    },
+    "batteries_title_many": {
+      "message": "{count} bijna lege batterijen"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: bijna leeg{type}"
+    },
+    "batteries_none_title": {
+      "message": "Geen batterij te controleren"
+    },
+    "batteries_none": {
+      "message": "Alle batterijen zitten boven {threshold} % en zijn beschikbaar."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: niet beschikbaar{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 batterij te controleren"
+    },
+    "batteries_check_many": {
+      "message": "{count} batterijen te controleren"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} ligt buiten de toegestane mappen (configuratiemap of allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} is geen CSV-bestand (.csv): de export schrijft alleen CSV-bestanden."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} staat in een verborgen map (zoals .storage): de export schrijft daar niet."
+    },
+    "batteries_spares_short": {
+      "message": "Te kopen reservebatterijen: {spares}"
+    },
+    "no_ai_task": {
+      "message": "Er is geen AI-taakentiteit ingesteld in de Versiebeheer-opties."
+    },
+    "ai_task_failed": {
+      "message": "De AI-taak gaf geen commitbericht terug."
+    },
+    "diverged": {
+      "message": "De lokale branch en {remote} zijn uiteengelopen ({ahead} lokale commits, {behind} externe commits): er is niets gecommit of gepusht. Zie Instellingen → Reparaties."
+    },
+    "behind_remote": {
+      "message": "{remote} heeft {behind} nieuwe commits en Pull vóór de push staat uit: er is niets gecommit of gepusht. Zie Instellingen → Reparaties."
+    },
+    "rebase_conflict": {
+      "message": "De commit conflicteert met de nieuwe commits van {upstream}: de rebase is afgebroken en er is niets gepusht. Zie Instellingen → Reparaties."
+    },
+    "sensitive_files": {
+      "message": "Geweigerd: de wijzigingen bevatten gevoelige bestanden ({files}), die niet gecommit en niet naar de AI-taak gestuurd worden. Voeg ze toe aan .gitignore, of sta de gevolgde toe in de Versiebeheer-opties."
+    },
+    "export_dir_not_allowed": {
+      "message": "De exportmap {path} ligt buiten de configuratiemap en allowlist_external_dirs: kies een andere in de opties van Versiebeheer."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant is nog aan het opstarten: scan opnieuw zodra het draait."
+    },
+    "orphans_no_entities": {
+      "message": "Geen entiteit om te verwijderen."
+    },
+    "orphans_too_many": {
+      "message": "Maximaal {max} entiteiten tegelijk."
+    },
+    "orphans_not_orphan": {
+      "message": "Niet in de lijst met verweesde entiteiten: {entities}. Scan opnieuw en probeer het nog eens."
+    },
+    "orphans_not_registered": {
+      "message": "Niet in het entiteitenregister: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Geen apparaat opgegeven."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Geen verweesde apparaten (eerst scannen): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Niet in het apparaatregister: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Onbekende repository {repository}. Ingestelde repository's: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} is nog steeds niet beschikbaar",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) is na {attempt} keer herladen door System Hub nog steeds niet beschikbaar. Ze wordt pas opnieuw herladen als een van haar entiteiten beschikbaar is.\n\nControleer het apparaat of de dienst waarmee ze verbindt, en de logboeken. Dit probleem verdwijnt zodra de integratie hersteld is.\n\nVerstuur om het nu opnieuw te proberen: System Hub vergeet hoe vaak ze is herladen en herlaadt de integratie."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub is niet geladen.",
+          "reload_started": "**{title}** wordt herladen: het aantal keer herladen is gereset en System Hub begint opnieuw. Dit probleem verdwijnt zodra het herladen begint; een fout staat in de logboeken."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versiebeheer kan {repo} niet pushen",
+      "description": "De branch heeft {ahead} lokale commits die niet op {upstream} staan, en {upstream} heeft {behind} commits die hier ontbreken. Versiebeheer voegt uiteengelopen geschiedenissen niet zelf samen, dus er wordt niets gepusht.\n\nOpen om het op te lossen een terminal in {repo} en voer uit:\n\n```\ngit pull --rebase\n```\n\nLos eventuele conflicten op (bewerk de bestanden, `git add`, daarna `git rebase --continue`) en druk opnieuw op **Commit en push**. Deze reparatie verdwijnt bij de volgende geslaagde push."
+    },
+    "behind_remote": {
+      "title": "Versiebeheer kan {repo} niet pushen",
+      "description": "{upstream} heeft {behind} commits die hier ontbreken en **Pull vóór de push** staat uit in de Versiebeheer-opties, dus er wordt niets gepusht. Zet het aan, of voer `git pull --rebase` uit in een terminal in {repo}. Deze reparatie verdwijnt bij de volgende geslaagde push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": "De .gitignore van {repo} sluit de geheimen niet uit",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ontbrekende regels aan .gitignore toevoegen",
+            "description": "Zonder deze regels zou Versiebeheer de wachtwoorden, de tokens en de authenticatieopslag van Home Assistant committen en pushen:\n\n{lines}\n\nVerstuur om ze aan {repo}/.gitignore toe te voegen. Een bestand dat al gevolgd wordt, blijft gevolgd: haal het uit de repository met `git rm -r --cached secrets.yaml .storage` (de bestanden blijven op de schijf)."
+          }
+        },
+        "abort": {
+          "not_loaded": "De Versiebeheer-repository is niet geladen."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "System Hub-kaarten aan te passen in {path}",
+      "description": "System Hub 2.0 heeft één kaart en één minikaart; `module:` kiest wat ze tonen. {count} kaarten in {path} gebruiken nog een type dat niet meer bestaat, en System Hub herschrijft geen YAML-bestand. Pas ze zo aan (de opties blijven gelijk):\n\n{types}\n\nDeze reparatie verdwijnt bij de volgende start zodra er geen meer over is."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (ruwe kopie)",
+        "yaml": "YAML (alleen configuratie)",
+        "both": "JSON en YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Engels",
+        "fr": "Frans",
+        "de": "Duits",
+        "es": "Spaans",
+        "sr": "Servisch (Cyrillisch)",
+        "sr-latn": "Servisch (Latijns)",
+        "it": "Italiaans",
+        "nl": "Nederlands",
+        "pt": "Portugees (Portugal)",
+        "pl": "Pools",
+        "ro": "Roemeens",
+        "da": "Deens",
+        "sv": "Zweeds",
+        "bg": "Bulgaars",
+        "ru": "Russisch",
+        "uk": "Oekraïens",
+        "hu": "Hongaars",
+        "sk": "Slowaaks",
+        "cs": "Tsjechisch",
+        "sl": "Sloveens",
+        "lv": "Lets",
+        "el": "Grieks"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "Systeem",
+        "settings": "Instellingen",
+        "loading": "Laden…",
+        "not_loaded": "System Hub is niet geladen.",
+        "load_failed": "Laden mislukt: {error}",
+        "refresh": "Verversen",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatuur",
+        "load": "Belasting (1, 5, 15 min)",
+        "uptime": "Actief sinds",
+        "disks": "Schijven",
+        "download": "Download",
+        "upload": "Upload",
+        "no_system": "Geen System Monitor-sensor: voeg de integratie System Monitor toe om het systeem hier te zien.",
+        "running": "Actief",
+        "stopped": "Gestopt",
+        "down": "Zou moeten draaien",
+        "update": "Update {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Add-on",
+        "no_containers": "Nog geen container uitgelezen.",
+        "all_available": "Alle integraties zijn beschikbaar.",
+        "unavailable_since": "Niet beschikbaar sinds {date}",
+        "gave_up": "Opgegeven",
+        "try_again": "Opnieuw proberen",
+        "history": "Recente herladingen",
+        "no_history": "Nog geen herlading.",
+        "paused": "Gepauzeerd",
+        "updates": "Updates beschikbaar",
+        "no_updates": "Alles is bijgewerkt.",
+        "progress": "{done} van {total} gecontroleerd",
+        "install_all": "Alles bijwerken",
+        "ha_reload": "Configuratie herladen",
+        "ha_restart": "Home Assistant herstarten",
+        "ha_reload_title": "Configuratie herladen?",
+        "ha_reload_text": "Alle YAML-configuratie die Home Assistant kan herladen (automatiseringen, scripts, scènes, sjablonen, groepen…) wordt opnieuw ingelezen, zonder herstart.",
+        "ha_restart_title": "Home Assistant herstarten?",
+        "ha_restart_text": "Home Assistant stopt en start opnieuw: het is even niet beschikbaar en de automatiseringen draaien in die tijd niet.",
+        "ha_checking": "Configuratie controleren…",
+        "ha_valid": "De configuratie is geldig.",
+        "ha_invalid": "De configuratie is ongeldig: corrigeer deze voor het herstarten.",
+        "ha_restarting": "Home Assistant wordt herstart…",
+        "ha_reboot": "Host herstarten",
+        "ha_reboot_title": "Host herstarten?",
+        "ha_reboot_text": "De machine waarop Home Assistant draait start opnieuw op, met Home Assistant en alle add-ons: alles is een paar minuten niet beschikbaar.",
+        "ha_rebooting": "De host wordt herstart…",
+        "sc_file_editor": "Bestandseditor",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Instellingen",
+        "sc_integrations": "Integraties",
+        "sc_logs": "Logboeken",
+        "sc_developer_tools": "Ontwikkelhulpmiddelen",
+        "confirm_install": "Nu alle updates installeren?",
+        "cancel": "Annuleren",
+        "last_check": "Laatste controle",
+        "next_check": "Volgende controle",
+        "never": "Nooit",
+        "low": "Bijna lege batterijen",
+        "unavailable": "Niet beschikbaar",
+        "all_good": "Alle batterijen zitten boven {threshold} %.",
+        "changed": "Gewijzigde bestanden",
+        "clean": "Niets om te committen.",
+        "message": "Commitbericht (optioneel)",
+        "generate": "Schrijven met AI",
+        "ahead": "{n} te pushen",
+        "behind": "{n} op te halen",
+        "modules": "Modules",
+        "modules_hint": "Een uitgeschakelde module stopt met controleren en haar entiteiten worden verwijderd; haar instellingen blijven bewaard.",
+        "save": "Opslaan",
+        "saved": "Opgeslagen",
+        "configure": "Module-instellingen",
+        "git_needs_repo": "Stel eerst de repository in: het formulier opent hieronder.",
+        "done": "Klaar",
+        "failed": "Mislukt: {error}",
+        "by_level": "Op niveau",
+        "by_room": "Per ruimte",
+        "by_type": "Per batterijtype",
+        "by_forecast": "Op vervangdatum",
+        "no_area": "Geen ruimte",
+        "unknown_type": "Onbekend type",
+        "rechargeable": "Ingebouwd oplaadbaar",
+        "fc_now": "Nu vervangen",
+        "fc_month": "Binnen 30 dagen",
+        "fc_quarter": "Binnen 3 maanden",
+        "fc_later": "Later",
+        "fc_none": "Nog geen voorspelling",
+        "forecast": "≈ nog {d}",
+        "days": "{n} d",
+        "replace_on": "rond {date}",
+        "drain": "−{n} % per dag",
+        "diff": "Wijzigingen bekijken",
+        "diff_title": "Wijzigingen op ‘{branch}’",
+        "diff_loading": "Wijzigingen laden…",
+        "diff_empty": "Geen wijzigingen om te tonen",
+        "diff_binary": "Binair bestand",
+        "diff_truncated": "Diff hier afgekapt: nog {n} regels",
+        "diff_more_files": "Nog {n} bestanden niet getoond",
+        "diff_added": "Toegevoegd",
+        "diff_modified": "Gewijzigd",
+        "diff_deleted": "Verwijderd",
+        "diff_renamed": "Hernoemd",
+        "diff_mode": "Modus gewijzigd",
+        "diff_close": "Sluiten",
+        "diff_files_one": "{n} bestand",
+        "diff_files_many": "{n} bestanden",
+        "diff_lines_added": "Toegevoegde regels",
+        "diff_lines_deleted": "Verwijderde regels",
+        "chart_system": "CPU, RAM en temperatuur",
+        "chart_network": "Netwerk",
+        "chart_disks": "Schijfgebruik",
+        "period_h": "{n} u",
+        "period_d": "{n} d",
+        "ago_h": "−{n} u",
+        "ago_d": "−{n} d",
+        "now": "nu",
+        "chart_empty": "Nog geen geschiedenis",
+        "disk": "Schijf",
+        "to_check": "{n} te controleren",
+        "count_one": "1 batterij",
+        "count_many": "{n} batterijen",
+        "cells_one": "1 batterij",
+        "cells_many": "{n} batterijen",
+        "to_replace": "Te vervangen",
+        "batt_fine": "In orde",
+        "nothing_to_replace": "Niets te vervangen",
+        "next_replacement": "Volgende vervanging",
+        "hours": "{n} u",
+        "low_for": "al {d} laag",
+        "unavailable_for": "al {d} niet beschikbaar",
+        "unknown_type_hint": "Stel het in via Configureren → Batterijen: batterijtypen",
+        "checking": "Repositories controleren…",
+        "remaining": "≈ nog {t}",
+        "failed_count": "{n} mislukt",
+        "could_not_check": "Konden niet worden gecontroleerd",
+        "could_not_install": "Kon niet worden geïnstalleerd",
+        "not_checked": "{n} repositories niet gecontroleerd: er is geen GitHub-account met de Marketplace verbonden",
+        "rate_limit": "GitHub: nog {n} verzoeken",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Uptime",
+        "ip_address": "IP-adres",
+        "database": "Database",
+        "disk_wear": "Slijtage schijf",
+        "last_backup": "Laatste back-up",
+        "next_backup": "Volgende back-up",
+        "backing_up": "Back-up bezig…",
+        "backup_failed": "Laatste back-up mislukt",
+        "processes": "Processen",
+        "power_cycles": "Herstarts via stekker",
+        "pc_line": "{delay} min onbeschikbaar · {off} s uit",
+        "pc_count": "herstarts: {n}/{max}",
+        "pc_available": "Beschikbaar",
+        "pc_unavailable": "Onbeschikbaar",
+        "plug_off": "Stekker uit: onaangeroerd",
+        "plug_unavailable": "Stekker onbeschikbaar",
+        "unknown_device": "Apparaat verwijderd",
+        "open_device": "Apparaat",
+        "pc_none": "Nog geen herstart via stekker: voeg er een toe via Configureren → Wachter: herstart via stekker toevoegen.",
+        "pc_configure": "Toevoegen of verwijderen in Configureren",
+        "orph_reason_entry_removed": "Integratie verwijderd",
+        "orph_reason_integration_missing": "Integratie niet geladen",
+        "orph_reason_not_provided": "Niet geleverd",
+        "orph_reason_unavailable": "Niet beschikbaar",
+        "orph_reason_unknown": "Onbekend",
+        "orph_search": "Zoeken",
+        "orph_all_integrations": "Alle integraties",
+        "orph_list_title": "Verweesde entiteiten",
+        "orph_no_match": "Geen entiteit komt overeen met de filters",
+        "orph_empty": "Elke entiteit wordt door haar integratie geleverd",
+        "orph_for": "al {d}",
+        "orph_disabled": "uitgeschakeld",
+        "orph_select_all": "De {n} getoonde selecteren",
+        "orph_show_all": "Alles tonen ({n})",
+        "orph_selected_one": "{n} geselecteerd",
+        "orph_selected_many": "{n} geselecteerd",
+        "orph_remove": "Verwijderen",
+        "orph_ignore": "Negeren",
+        "orph_clear": "Selectie wissen",
+        "orph_confirm_remove_one": "{n} entiteit uit het entiteitenregister verwijderen?",
+        "orph_confirm_remove_many": "{n} entiteiten uit het entiteitenregister verwijderen?",
+        "orph_confirm_remove_text": "Hun geschiedenis blijft in de database. Een entiteit die nog door haar integratie wordt geleverd, komt terug als de integratie haar opnieuw aanmaakt.",
+        "orph_confirm_ignore_one": "{n} entiteit negeren?",
+        "orph_confirm_ignore_many": "{n} entiteiten negeren?",
+        "orph_confirm_ignore_text": "Ze worden niet meer getoond. Verwijder ze uit de genegeerde entiteiten in de opties van de integratie.",
+        "orph_used_by": "Gebruikt door {n}",
+        "orph_ref_automation": "Automatisering",
+        "orph_ref_script": "Script",
+        "orph_ref_scene": "Scène",
+        "orph_ref_group": "Groep",
+        "orph_ref_dashboard": "Dashboard",
+        "orph_confirm_used_one": "{n} geselecteerde entiteit is nog in gebruik: wat haar gebruikt, kan stoppen met werken.",
+        "orph_confirm_used_many": "{n} geselecteerde entiteiten zijn nog in gebruik: wat ze gebruikt, kan stoppen met werken.",
+        "orph_remove_anyway": "Toch verwijderen",
+        "orph_and_more": "en nog {n}",
+        "orph_removed_one": "{n} entiteit verwijderd",
+        "orph_removed_many": "{n} entiteiten verwijderd",
+        "orph_devices_title": "Verweesde apparaten",
+        "orph_devices_hint": "Hun integratie is verwijderd: niets levert ze nog",
+        "orph_remove_devices": "Apparaten verwijderen",
+        "orph_confirm_devices": "De verweesde apparaten verwijderen?",
+        "orph_confirm_devices_text": "Ze verdwijnen met hun entiteiten uit het apparaatregister. Hun geschiedenis blijft in de database.",
+        "orph_devices_removed": "Verweesde apparaten verwijderd: {n}",
+        "orph_confirm_ignore_devices": "De geselecteerde apparaten negeren?",
+        "orph_devices_ignored": "Verweesde apparaten genegeerd: {n}",
+        "orph_kept": "Behouden, niet meer verweesd: {n}",
+        "orph_dev_entities": "Entiteiten: {n}",
+        "orph_ignored_one": "{n} entiteit genegeerd",
+        "orph_ignored_many": "{n} entiteiten genegeerd",
+        "orph_waiting": "Wachten op de eerste scan",
+        "orph_never_scanned": "Nog niet gescand",
+        "orph_stat_removed": "Verwijderd",
+        "orph_stat_removed_hint": "Sinds Home Assistant is gestart",
+        "orph_stat_ignored": "Genegeerd",
+        "orph_all": "Alle",
+        "orph_confirm_devices_used": "Apparaten nog in gebruik door automatiseringen of scripts: {n}. Die kunnen stoppen met werken.",
+        "network_total": "Ontvangen / verzonden",
+        "update_to": "Bijwerken naar {versions}",
+        "up_to_date": "Bijgewerkt",
+        "export_csv": "CSV exporteren",
+        "spares": "Voorraad",
+        "to_buy": "{n} te kopen",
+        "set_stock": "Voorraad instellen",
+        "stock_type": "Batterijtype",
+        "stock_count": "Aantal",
+        "search_batteries": "Zoeken: naam, ruimte, type",
+        "no_match": "Geen batterij komt overeen",
+        "auto_failed": "Mislukte automatiseringen",
+        "auto_linked": "Niet-beschikbare gekoppelde entiteiten",
+        "auto_sensor_unavailable": "Sensor niet beschikbaar",
+        "auto_unavailable": "De sensoren van Automation Monitor zijn niet beschikbaar.",
+        "auto_not_found": "Automation Monitor niet gevonden. Is de Automation Monitor-integratie geïnstalleerd?",
+        "auto_all_ok": "Alles in orde",
+        "auto_step": "Stap",
+        "auto_streak": "{n} keer achter elkaar mislukt",
+        "auto_used_by": "Gebruikt door",
+        "auto_trace": "Trace",
+        "auto_edit": "Bewerken",
+        "auto_clear": "Wissen",
+        "auto_clear_all": "Alles wissen",
+        "auto_rebuild": "Vernieuwen",
+        "auto_rebuild_title": "De lijst van entiteiten die door automatiseringen, scripts en scènes worden gebruikt opnieuw opbouwen",
+        "auto_confirm_clear": "De fout van {name} wissen? Deze wordt bij de volgende fout opnieuw gemeld.",
+        "auto_confirm_clear_all": "Alle mislukte automatiseringen wissen? Ze worden bij de volgende fout opnieuw gemeld.",
+        "auto_show_more": "Nog {n} tonen",
+        "auto_show_less": "Minder tonen",
+        "auto_last_failure": "Laatste fout",
+        "unsaved": "Niet-opgeslagen wijzigingen",
+        "discard": "Verwerpen",
+        "containers": "Containers",
+        "mk_title": "{n} updates beschikbaar",
+        "mk_title_one": "1 update beschikbaar",
+        "mk_checked": "Gecontroleerd {when}",
+        "mk_next": "volgende controle {when}",
+        "mk_failed": "{n} konden niet worden gecontroleerd",
+        "mk_notes": "Release-opmerkingen",
+        "mk_install": "Bijwerken",
+        "mk_major": "major",
+        "mk_minor": "minor",
+        "mk_patch": "patch",
+        "gh_connected": "GitHub verbonden",
+        "gh_not_connected": "Geen GitHub-account verbonden",
+        "gh_retry": "limiet bereikt, volgende poging {when}",
+        "tab_containers": "Containers en processen",
+        "settings_system": "System-drempels",
+        "settings_system_hint": "Wanneer CPU, RAM, schijf, temperatuur en swap oranje en rood worden",
+        "settings_unavailable": "Deze instellingen kunnen hier niet worden getoond: open Configureren",
+        "gh_requests": "{n} verzoeken over",
+        "tab_status": "Status",
+        "st_score": "gezondheid / 100",
+        "st_point": "1 punt om te bekijken",
+        "st_points": "{n} punten om te bekijken",
+        "st_all_good": "Alles in orde",
+        "st_priority": "Eerst afhandelen",
+        "st_priority_hint": "kritieke eerst",
+        "st_view": "Bekijken",
+        "st_n_bad": "{n} kritiek",
+        "st_n_warn": "{n} in de gaten houden",
+        "st_n_info": "{n} info",
+        "st_n_good": "{n} OK",
+        "st_up": "draait al {time}",
+        "st_normal": "Alles normaal",
+        "st_high": "Hoog: {what}",
+        "st_stopped": "{n} gestopt",
+        "st_all_running": "Alles draait",
+        "st_available": "{n} beschikbaar",
+        "st_gave_up": "{n} opgegeven",
+        "st_unavailable": "{n} niet beschikbaar",
+        "st_failing": "{n} mislukt",
+        "st_linked": "{n} gekoppelde entiteiten niet beschikbaar",
+        "st_to_replace": "{n} te vervangen",
+        "st_changed": "{n} gewijzigde bestanden",
+        "st_to_push": "{n} te pushen",
+        "st_error": "Laatste synchronisatie mislukt",
+        "st_pushed": "gepusht {when}",
+        "st_entities": "{n} entiteiten",
+        "st_devices": "{n} apparaten",
+        "st_none": "Geen",
+        "st_scanned": "gescand {when}",
+        "st_device": "1 apparaat",
+        "modules_tabs": "Modules en tabbladen",
+        "modules_tabs_hint": "Orden de groepen met ↑ ↓ en de modules van een groep door ═ te slepen; het eerste tabblad opent standaard.",
+        "settings_display": "Weergave",
+        "hide_header": "Bovenste balk verbergen",
+        "hide_header_hint": "De balk met de titel en de menuknop boven de tabbladen; op een telefoon komt de menuknop naast de tabbladen.",
+        "hide_header_off": "Nee",
+        "hide_header_all": "Voor iedereen",
+        "hide_header_non_admin": "Voor niet-beheerders",
+        "hide_header_non_admin_note": "Het paneel is voorlopig alleen open voor beheerders: deze keuze geldt als het voor andere gebruikers wordt opengesteld.",
+        "shortcuts": "Snelkoppelingen",
+        "shortcuts_hint": "Ronde pictogrammen naast de herstartknoppen op het tabblad Systeem; elk verschijnt alleen als de pagina beschikbaar is.",
+        "buttons": "Knoppen",
+        "buttons_hint": "Configuratie herladen, Herstarten en Host herstarten op het tabblad Systeem; elke uitgeschakelde wordt verborgen.",
+        "enabled": "Ingeschakeld",
+        "disabled": "Uitgeschakeld",
+        "tab_default": "standaard",
+        "drag": "Verplaatsen",
+        "st_hint": "De gezondheid van de instantie in één oogopslag",
+        "stopped_allowed": "Gestopt (toegestaan)",
+        "tab_system": "Bronnen",
+        "tab_watchdog": "Wachter",
+        "tab_marketplace": "Updates",
+        "tab_orphans": "Opruimen",
+        "tab_automations": "Automatiseringen",
+        "tab_batteries": "Batterijen",
+        "tab_git_sync": "Versiebeheer",
+        "group_reliability": "Betrouwbaarheid",
+        "group_maintenance": "Onderhoud",
+        "group_devices": "Apparaten",
+        "move_up": "Omhoog",
+        "move_down": "Omlaag",
+        "upd_backup": "Back-up maken vóór installatie",
+        "upd_available": "Beschikbaar: {n}",
+        "upd_uptodate": "Bijgewerkt: Home Assistant {system}, add-ons {addons}, apparaten en diensten {devices}",
+        "upd_restart_core": "Herstart Home Assistant",
+        "upd_restart_supervisor": "Herstart de Supervisor",
+        "upd_restart_os": "Herstart de host",
+        "upd_confirm": "{name} {version} installeren?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "De {n} updates na elkaar installeren?",
+        "upd_all_restart": "Home Assistant herstart aan het einde.",
+        "upd_all_os_later": "Home Assistant OS blijft voor daarna: installeer het zodra Home Assistant terug is.",
+        "tab_backups": "Back-ups",
+        "bk_ago": "Laatste back-up {when}",
+        "bk_none": "Nog geen back-up",
+        "bk_size": "Grootte van de laatste",
+        "bk_locations": "Locaties",
+        "bk_locations_ok": "{ok} / {total} bijgewerkt",
+        "bk_days": "Laatste 30 dagen",
+        "bk_list": "Back-ups",
+        "bk_auto": "Automatisch",
+        "bk_manual": "Handmatig",
+        "bk_now": "Nu back-up maken",
+        "bk_settings": "Back-upinstellingen",
+        "bk_old": "De laatste geslaagde back-up is ouder dan {n} dagen.",
+        "bk_failed_location": "Mislukt",
+        "bk_ok_location": "Bijgewerkt",
+        "bk_kept": "{n} bewaard",
+        "bk_read_failed": "De back-ups konden niet worden gelezen: {error}",
+        "upd_heading": "Home Assistant, add-ons en apparaten",
+        "upd_device": "Apparaat",
+        "mk_update_marketplace": "Marketplace bijwerken",
+        "upd_available_detail": "Beschikbaar: {n} ({system} buiten de Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "Bijgewerkt: {n}",
+        "tab_silent": "Stille apparaten",
+        "sl_silent": "Stil",
+        "sl_weak": "Zwak signaal",
+        "sl_tracked": "Gevolgde apparaten",
+        "sl_ignored": "Genegeerd",
+        "sl_n_silent": "{n} stil",
+        "sl_n_weak": "{n} met zwak signaal",
+        "sl_all_heard": "Allemaal gehoord",
+        "sl_followed": "{n} apparaten gevolgd",
+        "sl_all": "Alle",
+        "sl_none": "Alle gevolgde apparaten hebben onlangs van zich laten horen, met een goed signaal.",
+        "sl_heard": "gehoord {when}",
+        "sl_unavailable_since": "niet beschikbaar sinds {when}",
+        "sl_battery": "batterij {n} %",
+        "sl_battery_unknown": "batterij",
+        "sl_mains": "net",
+        "sl_ignore": "Negeren",
+        "sl_hint": "Stil: niets ontvangen sinds meer dan {battery} u op batterij, {mains} u op het net. Zwak signaal: LQI onder 50, RSSI onder −80 dBm.",
+        "sl_ignored_done": "Genegeerd: {name}",
+        "sl_view_list": "Lijst",
+        "sl_view_zigbee": "Zigbee-netwerk",
+        "sl_view_zwave": "Z-Wave-netwerk",
+        "sl_view_matter": "Matter-netwerk",
+        "sl_net_reload": "Opnieuw lezen",
+        "sl_net_loading": "Netwerk wordt gelezen…",
+        "sl_net_scanning": "Zigbee2MQTT scant zijn netwerk, dit kan een à twee minuten duren…",
+        "sl_net_failed": "Netwerk kon niet worden gelezen: {error}",
+        "sl_net_timeout": "Zigbee2MQTT antwoordde niet op {topic}.",
+        "sl_net_heard": "{n} gehoord",
+        "sl_net_only": "Alleen stille",
+        "sl_net_matter_hint": "Matter geeft geen burentabel: elk apparaat staat onder zijn netwerk (Thread, wifi, ethernet), routers eerst, de apparaten van een bridge eronder.",
+        "sl_net_zwave_hint": "Z-Wave geeft voor elk apparaat de laatst werkende route: de verbinding wijst naar de laatste repeater op die route, de gestippelde verbindingen volgen de routes tussen repeaters; het signaal is de RSSI (dBm).",
+        "sl_role_hub": "Netwerk",
+        "sl_role_coordinator": "Coördinator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Bridge",
+        "sl_role_end": "Eindapparaat",
+        "sl_net_legend": "Elke verbinding wijst naar de ouder: groen sterk, oranje gemiddeld, rood zwak, dikker als sterker; gestreept: eindapparaat; gestippeld: mesh tussen routers",
+        "sl_net_map": "Netwerkkaart",
+        "sl_net_empty": "Geen apparaat gevonden op dit netwerk.",
+        "sl_net_via": "via {name}",
+        "sl_net_wifi": "Matter via wifi",
+        "sl_net_ethernet": "Matter via ethernet",
+        "sl_net_other": "Andere Matter-apparaten",
+        "sl_net_tree": "Lijst per router",
+        "sl_net_fit": "Alles tonen",
+        "sl_net_labels": "Namen",
+        "sl_net_search": "Zoeken",
+        "sl_net_ip": "Wifi / ethernet",
+        "sl_net_role": "Rol",
+        "sl_net_status": "Status",
+        "sl_net_parent": "Ouder",
+        "sl_net_model": "Model",
+        "sl_net_area": "Ruimte",
+        "tab_logs": "Logboeken",
+        "lg_n_errors": "{n} fouten",
+        "lg_n_warnings": "{n} waarschuwingen",
+        "lg_frequent": "Vaak",
+        "lg_no_errors": "Geen fouten",
+        "lg_no_frequent": "Geen frequente fouten",
+        "lg_n_occasional": "{n} incidentele fouten",
+        "lg_errors": "Fouten",
+        "lg_warnings": "Waarschuwingen",
+        "lg_integrations": "Integraties",
+        "lg_ignored": "Genegeerd",
+        "lg_level": "Niveau",
+        "lg_period": "Periode",
+        "lg_hour": "1 u",
+        "lg_day": "24 u",
+        "lg_since_start": "Sinds de start",
+        "lg_clear": "Logboek wissen",
+        "lg_clear_confirm": "Het logboek van Home Assistant wissen? De berichten sinds de start worden verwijderd.",
+        "lg_full": "Volledig logboek",
+        "lg_reload": "Herladen",
+        "lg_traceback": "Traceback",
+        "lg_none": "Geen waarschuwing of fout in deze periode.",
+        "lg_no_entry": "Geen item van deze integratie om te herladen.",
+        "tab_database": "Database",
+        "db_size": "Grootte",
+        "db_limit": "Waarschuwt boven {n} GiB",
+        "db_no_size": "Grootte onbekend voor deze engine",
+        "db_days": "{n} dagen",
+        "db_retention": "Bewaartermijn",
+        "db_no_auto_purge": "Bewaartermijn, zonder automatisch opschonen",
+        "db_states_day": "Statussen in 24 u",
+        "db_engine": "Engine",
+        "db_repack": "Opschonen en comprimeren",
+        "db_repack_confirm": "De geschiedenis ouder dan {n} dagen verwijderen en de database comprimeren? De database is intussen bezet.",
+        "db_over": "Boven {n} GiB",
+        "db_recount": "Opnieuw tellen",
+        "db_excluded": "Uitgesloten",
+        "db_purge": "Hun geschiedenis wissen",
+        "db_purge_confirm": "De volledige geschiedenis van de {n} gekozen entiteiten wissen? Dit kan niet ongedaan worden.",
+        "db_exclude": "Om ze niet meer op te slaan, voeg toe aan configuration.yaml:",
+        "db_copy": "Kopiëren",
+        "db_copied": "Gekopieerd",
+        "db_adv_title": "Aanbevolen configuratie",
+        "db_adv_sub": "−{pct} % van de statussen per dag · {n} entiteiten → {lines} regels",
+        "db_adv_pick": "Vink de integraties aan die uit de recorder moeten.",
+        "db_adv_none": "Niets aan te bevelen: geen integratie schrijft veel statussen die niemand leest.",
+        "db_adv_whole": "Heel domein",
+        "db_adv_entities": "{n} entiteiten",
+        "db_adv_lines": "{g} jokertekens + {e} entiteiten",
+        "db_adv_day": "{n} statussen per dag",
+        "db_adv_noisy": "Alleen weergave",
+        "db_adv_stats": "Vooral statistieken",
+        "db_adv_kept": "+{n} behouden",
+        "db_adv_kept_title": "Ook de {n} entiteiten uitsluiten die voor hun geschiedenis of statistieken behouden worden",
+        "db_adv_replace": "Vervang de sectie exclude: van recorder: in configuration.yaml door:",
+        "db_adv_add": "configuration.yaml kon niet worden gelezen: voeg deze regels toe aan de sectie exclude: van recorder:, bij de regels die er al staan:",
+        "db_pick_hint": "Kies apparaten, of klap er een open om enkele van zijn entiteiten te kiezen, om hun geschiedenis te wissen of ze uit te sluiten van de recorder.",
+        "db_none": "Geen status opgeslagen in 24 uur.",
+        "db_top": "Apparaten die het meest schrijven (24 u)",
+        "db_counted": "geteld {when}",
+        "db_n_states": "{n} statussen in 24 u",
+        "db_entities_one": "1 entiteit",
+        "db_entities_many": "{n} entiteiten",
+        "db_excluded_some": "{n} uitgesloten",
+        "db_more_one": "nog 1 entiteit",
+        "db_more": "nog {n} entiteiten",
+        "db_unfold": "Zijn entiteiten",
+        "db_no_device": "Geen apparaat",
+        "db_growth": "Groei in {n} dagen",
+        "db_growth_title": "Verandering van de grootte, uit de daggemiddelden die de recorder van de groottesensor bewaart (30 dagen getekend)",
+        "db_free": "Vrij na een repack",
+        "db_free_title": "Vrije ruimte in de database, teruggegeven door “Opschonen en comprimeren”",
+        "db_tables": "Tabellen",
+        "db_rows": "{n} rijen",
+        "db_rows_one": "1 rij",
+        "tab_security": "Beveiliging",
+        "sc_refused": "Geweigerde aanmeldingen",
+        "sc_refused_day": "Geweigerde aanmeldingen · 24 u",
+        "sc_admins_no_mfa": "Beheerders zonder 2FA",
+        "sc_n_of": "{n} van {total}",
+        "sc_tokens": "Langdurige tokens",
+        "sc_tokens_unused": "{n} ongebruikt",
+        "sc_no_external": "Geen externe URL",
+        "sc_scanned": "gescand {when}",
+        "sc_scan": "Nu scannen",
+        "sc_internet": "Internet",
+        "sc_local": "Lokaal netwerk",
+        "sc_attempts": "×{n}",
+        "sc_last": "laatste {when}",
+        "sc_banned": "Geblokkeerd",
+        "sc_ignore": "Negeren",
+        "sc_unignore": "Niet meer negeren",
+        "sc_ignored": "Genegeerd",
+        "sc_days7": "7 dagen",
+        "sc_none_refused": "Geen geweigerde aanmelding in 7 dagen.",
+        "sc_ban_on": "Automatische blokkade aan: een IP wordt geblokkeerd na {n} mislukkingen (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatische blokkade uit (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP geblokkeerd in ip_bans.yaml.",
+        "sc_bans_untracked": "IP-blokkades worden niet gevolgd.",
+        "sc_accounts": "Accounts",
+        "sc_owner": "Eigenaar",
+        "sc_admin": "Beheerder",
+        "sc_user": "Gebruiker",
+        "sc_local_only": "alleen lokaal aanmelden",
+        "sc_active_when": "actief {when}",
+        "sc_never_active": "nooit actief",
+        "sc_sessions": "sessies: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Zonder 2FA",
+        "sc_local_pill": "Lokaal",
+        "sc_disabled": "Uitgeschakeld",
+        "sc_created": "aangemaakt {when}",
+        "sc_used": "gebruikt {when}",
+        "sc_used_from": "gebruikt {when} vanaf {ip}",
+        "sc_never_used": "nooit gebruikt",
+        "sc_unused": "Ongebruikt",
+        "sc_revoke": "Intrekken",
+        "sc_revoke_confirm": "Het token „{name}” intrekken? Wat het gebruikt kan niet meer verbinden.",
+        "sc_tokens_note": "Alleen langdurige tokens worden getoond; de sessies van apps en browsers worden per account geteld.",
+        "sc_exposure": "Blootstelling",
+        "sc_https_ok": "Externe URL via HTTPS",
+        "sc_https_no": "Externe URL zonder HTTPS",
+        "sc_proxy": "Vertrouwde proxy's",
+        "sc_no_proxy": "Geen vertrouwde proxy",
+        "sc_ip_ban": "IP-blokkade",
+        "sc_on_n": "aan · {n} pogingen",
+        "sc_off": "uit",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "verbonden",
+        "sc_not_connected": "niet verbonden",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Nakijken",
+        "sc_addons": "Add-ons",
+        "sc_addons_ok": "{total} · {ok} zonder opmerking",
+        "sc_unprotected": "Niet beschermd",
+        "sc_full_access": "Volledige toegang",
+        "sc_host_network": "Hostnetwerk",
+        "sc_protection_off": "beschermingsmodus uit",
+        "sc_full_access_s": "volledige hardwaretoegang",
+        "sc_host_network_s": "toegang tot het hostnetwerk",
+        "sc_rating": "beveiligingsscore {n}/8",
+        "sc_config": "Configuratie",
+        "sc_in_clear": "Inloggegeven in platte tekst",
+        "sc_line": "regel {n}",
+        "sc_config_note": "Waarden worden nooit getoond: alleen het bestand, de regel en de sleutel. Verplaats ze naar secrets.yaml.",
+        "sc_config_none": "Geen inloggegevens in platte tekst in de YAML-bestanden.",
+        "sc_n_refused": "{n} geweigerde aanmeldingen",
+        "sc_n_points": "{n} punten na te kijken",
+        "sc_all_good": "Niets te melden",
+        "sc_n_unprotected": "{n} add-ons niet beschermd",
+        "sc_n_no_mfa": "{n} beheerders zonder 2FA",
+        "sc_n_in_clear": "{n} inloggegevens in platte tekst",
+        "sc_n_unused": "{n} ongebruikte tokens",
+        "card_admin_only": "System Hub: alleen voor beheerders",
+        "card_module": "Module",
+        "card_module_off": "System Hub: zet de module {module} aan om deze kaart te tonen",
+        "card_groups": "Groepen",
+        "card_hide_ok": "Verberg wat in orde is",
+        "card_show_title": "Titel tonen",
+        "card_show_subtitle": "Ondertitel tonen",
+        "card_illustration": "Illustratie",
+        "card_illustration_theme": "Illustratiethema",
+        "card_theme_auto": "Automatisch (volgt het thema)",
+        "card_theme_day": "Dag",
+        "card_theme_night": "Nacht",
+        "card_zoom": "Detailknop",
+        "card_zoom_in": "Details tonen",
+        "card_zoom_out": "Terug naar de compacte weergave",
+        "sc_allowed": "Toegestaan",
+        "sc_allow": "Toestaan",
+        "sc_disallow": "Intrekken",
+        "mk_backing_up": "Back-up van Home Assistant maken…",
+        "mk_installing": "Installeren {n} / {total}: {name}",
+        "mk_queued": "Wachten",
+        "sc_outbound": "Uitgaande verbindingen",
+        "sc_ob_hosts": "Gecontacteerde hosts · 7 dagen",
+        "sc_ob_new_n": "{n} nieuw",
+        "sc_ob_new": "Nieuw",
+        "sc_ob_all": "Alle",
+        "sc_ob_custom_only": "Alleen aangepaste",
+        "sc_ob_all_known": "Alles als bekend markeren",
+        "sc_ob_known": "Bekend",
+        "sc_ob_fold": "Hosts van {name} verbergen",
+        "sc_ob_unfold": "Hosts van {name} tonen",
+        "sc_ob_group_sub": "{hosts} hosts · {n} verbindingen · laatst {when}",
+        "sc_ob_custom": "Aangepast",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "{n} verbindingen",
+        "sc_ob_first": "eerste contact {when}",
+        "sc_ob_learning": "Leerperiode tot {when}: hosts die tot dan gezien worden, gelden als bekend.",
+        "sc_ob_note": "Verbindingen geopend door Home Assistant Core, toegewezen aan de integratie die erom vraagt; 7 dagen bewaard (add-ons en de Supervisor worden niet gezien). Kosten van het volgen tot nu: {ms} ms voor {n} verbindingen.",
+        "sc_ob_summary": "{integrations} integraties · {hosts} hosts",
+        "sc_ob_off": "Niet gevolgd. Zet het aan in Instellingen → Beveiliging; uit wordt niets onderschept en niets verbruikt.",
+        "sc_ob_none": "Nog geen verbinding gezien.",
+        "sc_n_outbound_new": "{n} nieuwe uitgaande hosts",
+        "sc_ob_unattributed": "Niet toegewezen",
+        "sc_ob_partial": "De resolver van aiohttp kon niet worden onderschept: de meeste HTTP-verbindingen worden gemist.",
+        "sub_security": "Aanmeldingen",
+        "sub_security_accounts": "Accounts",
+        "sub_security_system": "Add-ons & configuratie",
+        "sub_security_outbound": "Uitgaand",
+        "purge": "Opschonen",
+        "tab_purge": "Opschonen",
+        "pg_folders": "Mappen",
+        "pg_to_delete": "Bestanden ouder dan {n} dagen",
+        "pg_reclaim": "Vrij te maken ruimte",
+        "pg_last": "Laatste opschoning",
+        "pg_last_done": "{n} bestanden verwijderd, {size} vrijgemaakt",
+        "pg_never": "Nog niet uitgevoerd",
+        "pg_now": "Nu opschonen",
+        "pg_confirm": "{n} bestanden ({size}) die {days} dagen niet zijn gewijzigd verwijderen? Dit kan niet ongedaan worden gemaakt.",
+        "pg_errors": "{n} bestanden konden bij de laatste opschoning niet worden verwijderd",
+        "pg_files": "{n} bestanden, {size}",
+        "pg_oldest": "oudste {when}",
+        "pg_n_old": "{n} te verwijderen · {size}",
+        "pg_nothing": "Niets te verwijderen",
+        "pg_missing": "Map niet gevonden: nog niets op te schonen",
+        "pg_missing_short": "Niet gevonden",
+        "pg_left_out": "Uitgesloten",
+        "pg_refused_root": "De configuratiemap (of een map die haar bevat) wordt nooit opgeschoond",
+        "pg_refused_protected": "Verborgen map of eigen map van Home Assistant: wordt nooit opgeschoond",
+        "pg_refused_outside": "Buiten de configuratiemap",
+        "pg_n_left_out": "{n} mappen uitgesloten",
+        "pg_rule": "Elke nacht: bestanden ouder dan {n} dagen",
+        "pg_none": "Geen map ingesteld: voeg er een toe met Configureren.",
+        "pk_title": "Mappen kiezen om op te schonen",
+        "pk_sub": "Alleen mappen binnen /config",
+        "pk_back": "Terug",
+        "pk_up": "Bovenliggende map",
+        "pk_search": "Zoeken",
+        "pk_name": "Naam",
+        "pk_content": "Inhoud",
+        "pk_modified": "Gewijzigd",
+        "pk_protected": "Beschermd",
+        "pk_empty": "Geen submappen hier",
+        "pk_old": "{n} ouder dan {days} d",
+        "pk_use": "{n} mappen gebruiken",
+        "pk_open": "Openen",
+        "pk_many": "{n}+ bestanden",
+        "pg_choose": "Mappen kiezen",
+        "pg_remove": "Verwijderen",
+        "pk_this": "Deze map selecteren",
+        "panel_outdated": "System Hub is bijgewerkt naar {version} terwijl deze pagina open was: herlaad de pagina om het nieuwe paneel te gebruiken.",
+        "panel_reload": "Pagina herladen",
+        "sl_view_bluetooth": "Bluetooth-netwerk",
+        "sl_net_bluetooth_hint": "Bluetooth heeft geen mesh: elk apparaat hangt aan de scanner die Home Assistant ervoor gebruikt, de stippellijnen gaan naar de andere scanners die het horen; een proxy bereikt Home Assistant via het netwerk.",
+        "sl_role_adapter": "Bluetooth-adapter",
+        "sl_role_proxy": "Bluetooth-proxy",
+        "sl_role_device": "Apparaat",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Elke verbinding wijst naar de scanner die Home Assistant gebruikt: groen boven −70 dBm, oranje tot −80, rood daaronder, dikker als sterker; gestippeld: de andere scanners die het apparaat horen",
+        "sl_net_scanners": "{n} scanners",
+        "sl_net_unknown": "{n} onbekende zenders",
+        "sl_net_slots": "{used}/{total} slots",
+        "sl_net_active": "actief",
+        "sl_net_passive": "passief",
+        "sl_net_connected": "verbonden",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Scanner",
+        "sl_net_grid": "Wie hoort wie",
+        "sl_net_grid_last": "Laatst gehoord",
+        "sl_net_grid_hint": "RSSI in dBm: groen boven −70, oranje tot −80, rood daaronder; omlijnd: de scanner die Home Assistant gebruikt.",
+        "sc_ack": "Bevestigen",
+        "sc_unack": "Bevestiging intrekken",
+        "sc_acked": "Bevestigd"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Ingebouwde oplaadbare batterij"
+      }
+    }
+  }
+}

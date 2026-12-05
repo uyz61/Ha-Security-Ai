@@ -1,0 +1,2056 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "System Hub",
+        "description": "Vælg de moduler, der skal slås til. Hvert modul indstilles under indstillingerne. For kun at bruge Lovelace-kortene skal du slå alle moduler fra: kortene leveres af System Hub, så behold den tilføjet.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Sikkerhed",
+          "logs": "Logfiler",
+          "watchdog": "Vagtpost",
+          "marketplace": "Opdateringer",
+          "backups": "Sikkerhedskopier",
+          "silent": "Tavse enheder",
+          "batteries": "Batterier",
+          "git_sync": "Versionering",
+          "orphans": "Oprydning",
+          "automations": "Automatiseringer",
+          "purge": "Oprydning"
+        },
+        "data_description": {
+          "containers": "Overvåger Home Assistant Core, Supervisor og tilføjelserne: tilstand, version, CPU og hukommelse. Kun overvågning: intet genstartes.",
+          "database": "Recorderens database: størrelse, opbevaring, de entiteter der skriver mest; slet deres historik, udeluk dem, ryd op og komprimer. Ingen egne entiteter.",
+          "security": "Afviste logins (gemt 7 dage, meldt fra internettet), konti og 2FA, langtidstokens at tilbagekalde, eksponering, tilføjelser og loginoplysninger skrevet i klartekst i YAML-filerne. Ingen egne entiteter.",
+          "logs": "Home Assistants log grupperet efter integration: fejl og advarsler, hvor mange gange de kom, deres traceback; genindlæs en integration, ignorer en besked. Ingen egne entiteter.",
+          "watchdog": "Genindlæser de integrationer, hvis enheder alle er utilgængelige.",
+          "marketplace": "Søger på serveren efter opdateringer til alle repositories, der er downloadet med Marketplace. Marketplace selv kontrollerer kun brugerdefinerede repositories hver 48. time.",
+          "backups": "Følger Home Assistants sikkerhedskopier: den seneste vellykkede, den næste, hver placering og de seneste 30 dage. Ingen egne entiteter.",
+          "silent": "Følger enhederne fra ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome og deCONZ: dem, der ikke længere giver lyd fra sig, og de svage signaler. Ingen egne entiteter.",
+          "batteries": "Giver besked to gange om dagen om de enheder, hvis batteri er forblevet lavt.",
+          "git_sync": "Home Assistant-mappe versioneret med Git og pushet til en remote (GitHub, Gitea…).",
+          "orphans": "Viser de entiteter, som deres integration ikke længere leverer, så du kan fjerne dem samlet.",
+          "automations": "Viser de mislykkede automatiseringer og de utilgængelige enheder, som integrationen Automation Monitor rapporterer (installeres separat). Ingen egne enheder.",
+          "purge": "Sletter hver nat filer, der ikke er ændret i et antal dage, i de valgte mapper (som standard mcp_backups: MCP-serverens konfigurationssikkerhedskopier). Slået fra, indtil det slås til."
+        }
+      },
+      "git_sync_repository": {
+        "title": "Git-repository",
+        "description": "Home Assistant-mappe versioneret med Git og pushet til en remote (GitHub, Gitea…).",
+        "data": {
+          "repo_path": "Sti til repository",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nøgle",
+          "author_name": "Forfatterens navn",
+          "author_email": "Forfatterens e-mail"
+        },
+        "data_description": {
+          "repo_path": "Mappe, der indeholder .git-mappen, normalt /config.",
+          "remote": "Git-remote, der skal pushes til, normalt origin.",
+          "branch": "Målgren på remoten. Lad feltet være tomt for at pushe den aktuelle gren.",
+          "ssh_key": "Privat nøgle til push. Opret den med handlingen generate_ssh_key, og tilføj derefter den offentlige nøgle som deploy key med skriveadgang.",
+          "author_name": "Valgfrit, tilsidesætter repositoriets git user.name / user.email.",
+          "author_email": "Valgfrit, tilsidesætter repositoriets git user.name / user.email."
+        }
+      }
+    },
+    "error": {
+      "supervisor_not_available": "Supervisor er ikke tilgængelig: Home Assistant OS eller en Supervised-installation kræves.",
+      "marketplace_not_loaded": "Marketplace er ikke indlæst.",
+      "not_a_repository": "Denne mappe er ikke et Git-arbejdstræ.",
+      "unknown_remote": "Denne remote findes ikke i repositoriet.",
+      "invalid_branch": "Git accepterer ikke dette branch-navn.",
+      "author_required": "Git ved ikke, hvem der signerer commits her: angiv forfatterens e-mail (og navn).",
+      "backup_not_loaded": "Backup-integrationen er ikke indlæst."
+    },
+    "abort": {
+      "already_configured": "System Hub er allerede konfigureret.",
+      "single_instance_allowed": "System Hub er allerede konfigureret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Indstillinger for System Hub",
+        "menu_options": {
+          "modules": "Moduler",
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Sikkerhed",
+          "logs": "Logfiler",
+          "watchdog": "Vagtpost",
+          "watchdog_add_power_cycle": "Vagtpost: Tilføj genstart via stik",
+          "watchdog_remove_power_cycle": "Vagtpost: Fjern genstarter via stik",
+          "marketplace": "Opdateringer",
+          "backups": "Sikkerhedskopier",
+          "silent": "Tavse enheder",
+          "batteries": "Batterier",
+          "git_sync_repository": "Versionering: Indstillinger for repository",
+          "git_sync": "Versionering",
+          "batteries_types": "Batterier: batterityper",
+          "batteries_import": "Batterier: importér fra Battery Monitor",
+          "orphans": "Oprydning",
+          "system": "System: tærskler",
+          "automations": "Automatiseringer",
+          "git_sync_add_repository": "Versionering: Tilføj et repository",
+          "git_sync_other": "Versionering: Andet repository",
+          "git_sync_remove_repository": "Versionering: Fjern repositories",
+          "purge": "Oprydning"
+        }
+      },
+      "modules": {
+        "title": "Moduler",
+        "description": "Slå moduler til eller fra. Et modul, der er slået fra, stopper sine kontroller, og dets enheder fjernes; dets indstillinger bevares.",
+        "data": {
+          "containers": "Containers",
+          "database": "Database",
+          "security": "Sikkerhed",
+          "logs": "Logfiler",
+          "watchdog": "Vagtpost",
+          "marketplace": "Opdateringer",
+          "backups": "Sikkerhedskopier",
+          "silent": "Tavse enheder",
+          "batteries": "Batterier",
+          "git_sync": "Versionering",
+          "automations": "Automatiseringer",
+          "purge": "Oprydning"
+        },
+        "data_description": {
+          "containers": "Overvåger Home Assistant Core, Supervisor og tilføjelserne: tilstand, version, CPU og hukommelse. Kun overvågning: intet genstartes.",
+          "database": "Recorderens database: størrelse, opbevaring, de entiteter der skriver mest; slet deres historik, udeluk dem, ryd op og komprimer. Ingen egne entiteter.",
+          "security": "Afviste logins (gemt 7 dage, meldt fra internettet), konti og 2FA, langtidstokens at tilbagekalde, eksponering, tilføjelser og loginoplysninger skrevet i klartekst i YAML-filerne. Ingen egne entiteter.",
+          "logs": "Home Assistants log grupperet efter integration: fejl og advarsler, hvor mange gange de kom, deres traceback; genindlæs en integration, ignorer en besked. Ingen egne entiteter.",
+          "watchdog": "Genindlæser de integrationer, hvis enheder alle er utilgængelige.",
+          "marketplace": "Søger på serveren efter opdateringer til alle repositories, der er downloadet med Marketplace. Marketplace selv kontrollerer kun brugerdefinerede repositories hver 48. time.",
+          "backups": "Følger Home Assistants sikkerhedskopier: den seneste vellykkede, den næste, hver placering og de seneste 30 dage. Ingen egne entiteter.",
+          "silent": "Følger enhederne fra ZHA, Zigbee2MQTT, Z-Wave, Matter, ESPHome og deCONZ: dem, der ikke længere giver lyd fra sig, og de svage signaler. Ingen egne entiteter.",
+          "batteries": "Giver besked to gange om dagen om de enheder, hvis batteri er forblevet lavt.",
+          "git_sync": "Home Assistant-mappe versioneret med Git og pushet til en remote (GitHub, Gitea…).",
+          "automations": "Viser de mislykkede automatiseringer og de utilgængelige enheder, som integrationen Automation Monitor rapporterer (installeres separat). Ingen egne enheder.",
+          "purge": "Sletter hver nat filer, der ikke er ændret i et antal dage, i de valgte mapper (som standard mcp_backups: MCP-serverens konfigurationssikkerhedskopier). Slået fra, indtil det slås til."
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "data": {
+          "scan_interval": "Opdateringsinterval",
+          "notify": "Giv besked",
+          "notify_services": "Notifikationshandlinger",
+          "stoppable_processes": "Processer, der må være stoppet"
+        },
+        "data_description": {
+          "scan_interval": "Sekunder mellem to aflæsninger af Supervisor.",
+          "notify": "Giv besked, når en container, der burde køre (en tilføjelse startet ved opstart), stopper, og når den er tilbage.",
+          "notify_services": "Send også hver notifikation med disse handlinger (notify.mobile_app_…). Der oprettes altid en vedvarende notifikation.",
+          "stoppable_processes": "System Monitor-processer, der må være stoppet: tæller ikke som et problem på fanen Status og vises gråt."
+        }
+      },
+      "database": {
+        "title": "Database",
+        "data": {
+          "max_size": "Størrelse der giver en advarsel"
+        },
+        "data_description": {
+          "max_size": "Over denne størrelse viser fanen Status en advarsel (kun SQLite)."
+        }
+      },
+      "security": {
+        "title": "Sikkerhed",
+        "data": {
+          "notify": "Meld afviste logins fra internettet",
+          "notify_services": "Notifikationshandlinger",
+          "token_unused_days": "Token ubrugt efter",
+          "ignored_ips": "Ignorerede adresser",
+          "allowed_addons": "Tilføjelser tilladt uden beskyttelse",
+          "track_bans": "Følg IP-blokeringer",
+          "outbound": "Spor udgående forbindelser"
+        },
+        "data_description": {
+          "notify": "En vedvarende notifikation, højst én gang i timen pr. adresse; lokale adresser meldes aldrig.",
+          "notify_services": "Sendes også til disse notifikationshandlinger.",
+          "token_unused_days": "Et langtidstoken, der ikke er brugt i så mange dage, markeres.",
+          "ignored_ips": "Deres afviste logins markeres som ignoreret og meldes aldrig.",
+          "allowed_addons": "Tilføjelser, der må køre uden beskyttet tilstand (f.eks. en SSH-terminal): vises stadig, men er ikke længere et problem.",
+          "track_bans": "Adresser blokeret af Home Assistant (ip_bans.yaml): vist under Logins og talt som et problem i 24 t. Fra: blokeringer hverken registreres eller vises.",
+          "outbound": "De værter, Home Assistant Core kontakter, efter integration; en ny markeres. Fra: intet opfanges, ingen omkostning."
+        }
+      },
+      "logs": {
+        "title": "Logfiler",
+        "data": {
+          "error_threshold": "Fejl der er et problem",
+          "ignored_messages": "Ignorerede beskeder"
+        },
+        "data_description": {
+          "error_threshold": "Fejl fra én integration på 24 timer, hvorfra fanen Status viser et problem.",
+          "ignored_messages": "Ignoreret fra fanen Logfiler (logger|starten af beskeden): fjern en for at se den igen."
+        }
+      },
+      "watchdog": {
+        "title": "Vagtpost",
+        "data": {
+          "scan_interval": "Kontrolinterval",
+          "grace_period": "Respitperiode",
+          "grace_overrides": "Henstandsperiode pr. integration",
+          "max_reloads": "Genindlæsninger i træk",
+          "ignored_integrations": "Ignorerede integrationer",
+          "notify_services": "Notifikationshandlinger",
+          "ignored_entries": "Ignorerede poster",
+          "pause_entity": "Pauseentitet"
+        },
+        "data_description": {
+          "scan_interval": "Minutter mellem to kontroller.",
+          "grace_period": "Minutter, som alle enheder i en integration skal have været utilgængelige, før den genindlæses. Intet genindlæses i dette tidsrum, efter at Home Assistant er startet.",
+          "grace_overrides": "Én linje pr. integration: domæne: minutter (zha: 30). Den erstatter henstandsperioden for den integration og ventetiderne mellem dens genindlæsninger; efter en start gælder den globale henstandsperiode stadig for alle.",
+          "max_reloads": "Genindlæsninger af en integration, der forbliver utilgængelig, før den opgives, indtil den kommer sig. Tiden mellem to genindlæsninger fordobles hver gang: respitperiode, 2 × respitperiode…",
+          "ignored_integrations": "Integrationer, der aldrig genindlæses. Skriv et domæne for at tilføje en, der endnu ikke er konfigureret.",
+          "notify_services": "Send også hver notifikation med disse handlinger (notify.mobile_app_…). Der oprettes altid en vedvarende notifikation.",
+          "ignored_entries": "Enkelte integrationsposter, der aldrig genindlæses; de andre poster i deres integration overvåges stadig (f.eks. ét af flere kameraer).",
+          "pause_entity": "Så længe denne entitet er tændt (en input_boolean til vedligehold, en tidsplan for natten…), genindlæses intet; tjekkene viser stadig de utilgængelige integrationer."
+        }
+      },
+      "watchdog_add_power_cycle": {
+        "title": "Genstart en enhed via dens stik",
+        "description": "Når alle en enheds entiteter forbliver utilgængelige, slukkes det smarte stik, der forsyner den, og tændes igen. Samme grænser som for genindlæsninger: genindlæsninger i træk, ventetid der fordobles, pauseentitet, intet i henstandsperioden efter en start.",
+        "data": {
+          "device_id": "Enhed",
+          "switch": "Smart stik",
+          "delay": "Utilgængelig i",
+          "off_time": "Slukket i"
+        },
+        "data_description": {
+          "device_id": "Enheden, der skal genstartes: alle dens aktiverede entiteter skal være utilgængelige.",
+          "switch": "Kontakten, der forsyner den. Slukkes kun, når den er tændt: et stik, der er slukket eller utilgængeligt, røres ikke.",
+          "delay": "Minutter, alle enhedens entiteter skal have været utilgængelige, før dens stik slukkes. Ventetiden mellem to genstarter fordobles hver gang.",
+          "off_time": "Sekunder, stikket forbliver slukket, før det tændes igen."
+        }
+      },
+      "watchdog_remove_power_cycle": {
+        "title": "Fjern genstarter via stik",
+        "data": {
+          "power_cycles": "Genstarter via stik"
+        },
+        "data_description": {
+          "power_cycles": "De genstarter via stik, der skal fjernes."
+        }
+      },
+      "marketplace": {
+        "title": "Opdateringer",
+        "data": {
+          "scan_interval": "Kontrolinterval",
+          "backup_before_install": "Tag backup før installation af opdateringer"
+        },
+        "data_description": {
+          "scan_interval": "Timer mellem to automatiske kontroller. 0 slår den automatiske kontrol fra: brug knappen eller handlingen.",
+          "backup_before_install": "Før Opdater alle (eller handlingen uden backup) oprettes Home Assistants automatiske backup med indstillingerne i Indstillinger > System > Backups; mislykkes den, installeres intet."
+        }
+      },
+      "backups": {
+        "title": "Sikkerhedskopier",
+        "data": {
+          "max_age": "Advar efter"
+        },
+        "data_description": {
+          "max_age": "Dage uden vellykket automatisk sikkerhedskopi, før fanen Status advarer."
+        }
+      },
+      "silent": {
+        "title": "Tavse enheder",
+        "data": {
+          "integrations": "Fulgte integrationer",
+          "battery_hours": "Tavs efter, på batteri",
+          "mains_hours": "Tavs efter, på lysnet",
+          "ignored_devices": "Ignorerede enheder"
+        },
+        "data_description": {
+          "integrations": "Enhederne med en entitet fra disse integrationer (mqtt for Zigbee2MQTT).",
+          "battery_hours": "En enhed med en batterientitet, der intet rapporterer så længe.",
+          "mains_hours": "Enhver anden enhed, der intet rapporterer så længe.",
+          "ignored_devices": "Udeladt af fanen og fanen Status."
+        }
+      },
+      "batteries": {
+        "title": "Batterier",
+        "data": {
+          "threshold": "Tærskel for lavt batteri",
+          "duration": "Lavt i mindst",
+          "morning_time": "Morgennotifikation",
+          "evening_time": "Aftennotifikation",
+          "notify_services": "Notifikationshandlinger",
+          "ignored_entities": "Ignorerede batterier",
+          "ignored_integrations": "Ignorerede integrationer",
+          "hide_ok": "Skjul batterier, der er i orden"
+        },
+        "data_description": {
+          "threshold": "Et batteri er lavt under dette niveau.",
+          "duration": "Antal timer et batteri skal have været under tærsklen, før der gives besked om det (0: ved næste notifikation).",
+          "morning_time": "Den første af de to daglige notifikationer.",
+          "evening_time": "Den anden af de to daglige notifikationer.",
+          "notify_services": "Send notifikationerne med disse handlinger (notify.mobile_app_…). Der oprettes altid en vedvarende notifikation.",
+          "ignored_entities": "Batterier, der aldrig overvåges.",
+          "ignored_integrations": "Integrationer, hvis batterier aldrig overvåges (som standard telefoner og tablets fra mobilappen). Skriv et domæne for at tilføje en, der endnu ikke er sat op.",
+          "hide_ok": "Kun batterier under tærsklen eller utilgængelige forbliver synlige"
+        }
+      },
+      "git_sync_repository": {
+        "title": "Indstillinger for repository",
+        "data": {
+          "repo_path": "Sti til repository",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nøgle",
+          "author_name": "Forfatterens navn",
+          "author_email": "Forfatterens e-mail"
+        },
+        "data_description": {
+          "repo_path": "Mappe, der indeholder .git-mappen, normalt /config.",
+          "remote": "Git-remote, der skal pushes til, normalt origin.",
+          "branch": "Målgren på remoten. Lad feltet være tomt for at pushe den aktuelle gren.",
+          "ssh_key": "Privat nøgle til push. Opret den med handlingen generate_ssh_key, og tilføj derefter den offentlige nøgle som deploy key med skriveadgang.",
+          "author_name": "Valgfrit, tilsidesætter repositoriets git user.name / user.email.",
+          "author_email": "Valgfrit, tilsidesætter repositoriets git user.name / user.email."
+        }
+      },
+      "git_sync": {
+        "title": "Versionering",
+        "description": "Commitbesked, tidsplaner, notifikationer og dashboardeksport.",
+        "data": {
+          "ai_task_entity": "AI-opgaveentitet",
+          "commit_language": "Sprog for commitbeskeder",
+          "commit_interval": "Interval for automatisk commit",
+          "status_interval": "Interval for statusopdatering",
+          "fetch_interval": "Kontrolinterval for remote",
+          "pull_before_push": "Pull før push",
+          "allow_sensitive": "Tillad sporede følsomme filer",
+          "notify_service": "Notifikationshandling",
+          "notify_image": "Billed-URL til notifikation",
+          "export_enabled": "Daglig dashboardeksport",
+          "export_time": "Eksporttidspunkt",
+          "export_dir": "Eksportmappe",
+          "export_format": "Eksportformat",
+          "export_before_commit": "Eksportér dashboards før hvert commit",
+          "commit_before_update": "Commit før opdateringer"
+        },
+        "data_description": {
+          "ai_task_entity": "Genererer en Conventional Commits-besked ud fra diffen. Uden den bruges en generisk besked.",
+          "commit_interval": "Commit og push hvert N. minut, når der er ændringer. 0 deaktiverer det.",
+          "fetch_interval": "Fetch fra remote hvert N. minut for at se commits pushet andre steder fra (bagud, divergeret). 0 slår det fra; der køres stadig en fetch før hver push.",
+          "pull_before_push": "Når remote har nye commits, rebases der på dem (git pull --rebase --autostash) før push. Ved en konflikt afbrydes rebasen, intet pushes, og en reparation forklarer, hvad der skal gøres.",
+          "allow_sensitive": "Commit ændringer i følsomme filer, som Git allerede sporer (secrets.yaml, .storage, nøgler, database, logs). Nye følsomme filer afvises altid.",
+          "notify_service": "For eksempel notify.mobile_app_telefon. Lad feltet være tomt for at deaktivere.",
+          "notify_image": "Absolut HTTPS-URL (krævet af iOS).",
+          "export_format": "JSON kopierer .storage-filerne som de er; YAML beholder kun dashboardets konfiguration, som er lettere at læse i diffs.",
+          "export_dir": "I konfigurationsmappen (en relativ sti starter der) eller i en mappe fra allowlist_external_dirs.",
+          "commit_before_update": "Når en opdatering installeres (Home Assistant, en tilføjelse, en integration), commit og push konfigurationen først, så der er et commit at vende tilbage til. Ét commit for opdateringer installeret samlet."
+        }
+      },
+      "batteries_types": {
+        "title": "Batterityper",
+        "description": "Typer angivet her går forud for dem fra Battery Notes. Fjern markeringen af en type for at fjerne den, eller angiv en mere nedenfor.",
+        "data": {
+          "set": "Angivne typer",
+          "battery": "Batteri",
+          "type": "Type",
+          "quantity": "Antal batterier",
+          "whole_model": "For alle enheder af dens model"
+        },
+        "data_description": {
+          "set": "Fjern markeringen af en type for at fjerne den.",
+          "type": "Vælg den eller skriv den (CR2450, 2× AA…).",
+          "whole_model": "Samme type for alle enheder af dette batteris model."
+        }
+      },
+      "batteries_import": {
+        "title": "Importér fra Battery Monitor",
+        "description": "Fundet i Battery Monitor: {settings} indstillinger, {types} batterityper angivet i dets kort og {stock} typer reservebatterier. Indsend for at hente dem ind i System Hub: dets indstillinger erstatter Batterier-modulets, og de batterityper, der allerede er angivet her, bevares."
+      },
+      "orphans": {
+        "title": "Oprydning",
+        "data": {
+          "scan_interval": "Scanningsinterval",
+          "grace_period": "Ventetid efter opstart",
+          "stale_hours": "Forældet efter",
+          "include_unknown": "Medtag ukendte entiteter",
+          "ignored_integrations": "Ignorerede integrationer",
+          "ignored_entities": "Ignorerede entiteter"
+        },
+        "data_description": {
+          "scan_interval": "Minutter mellem to scanninger. Entitetsregistret scannes også et par sekunder efter hver ændring.",
+          "grace_period": "Minutter efter Home Assistants opstart før den første scanning, mens integrationerne opretter deres entiteter.",
+          "stale_hours": "Timer, en entitet, der stadig leveres af sin integration, skal have været utilgængelig (eller ukendt) for at blive vist. 0 viser kun de entiteter, der ikke længere leveres.",
+          "include_unknown": "Vis også de entiteter, der har været ukendte lige så længe. Knapper, scener og hændelser, der er ukendte af natur, vises aldrig.",
+          "ignored_integrations": "Integrationer, hvis entiteter aldrig vises. Skriv et domæne for at tilføje en, der ikke er på listen.",
+          "ignored_entities": "Entiteter (entitets-id'er) og enheder (enheds-id'er), der aldrig vises. Kortet tilføjer dem her med sin Ignorer-knap."
+        }
+      },
+      "system": {
+        "title": "System: tærskler",
+        "description": "Fanen System farver en værdi orange fra den første tærskel og rød fra den anden.",
+        "data": {
+          "cpu_warning": "CPU: orange fra",
+          "cpu_critical": "CPU: rød fra",
+          "ram_warning": "RAM: orange fra",
+          "ram_critical": "RAM: rød fra",
+          "disk_warning": "Disk: orange fra",
+          "disk_critical": "Disk: rød fra",
+          "temperature_warning": "Temperatur: orange fra",
+          "temperature_critical": "Temperatur: rød fra",
+          "swap_warning": "Swap: orange fra",
+          "swap_critical": "Swap: rød fra"
+        },
+        "data_description": {}
+      },
+      "automations": {
+        "title": "Automatiseringer",
+        "data": {
+          "exclude_devices": "Ignorerede enheder",
+          "exclude_entities": "Ignorerede entiteter"
+        },
+        "data_description": {
+          "exclude_devices": "Deres utilgængelige tilknyttede entiteter og de mislykkede automatiseringer, der hører til dem, udelades af lister, tællere og status.",
+          "exclude_entities": "Entitets-id’er eller mønstre med * og ?: matchende automatiseringer og entiteter udelades af lister, tællere og status"
+        }
+      },
+      "git_sync_add_repository": {
+        "title": "Tilføj et repository",
+        "data": {
+          "repo_path": "Sti til repository",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nøgle",
+          "author_name": "Forfatterens navn",
+          "author_email": "Forfatterens e-mail"
+        },
+        "data_description": {
+          "repo_path": "Mappe, der indeholder .git-mappen, normalt /config.",
+          "remote": "Git-remote, der skal pushes til, normalt origin.",
+          "branch": "Målgren på remoten. Lad feltet være tomt for at pushe den aktuelle gren.",
+          "ssh_key": "Privat nøgle til push. Opret den med handlingen generate_ssh_key, og tilføj derefter den offentlige nøgle som deploy key med skriveadgang.",
+          "author_name": "Valgfrit, tilsidesætter repositoriets git user.name / user.email.",
+          "author_email": "Valgfrit, tilsidesætter repositoriets git user.name / user.email."
+        }
+      },
+      "git_sync_other": {
+        "title": "Andet repository",
+        "data": {
+          "repo_id": "Repository"
+        }
+      },
+      "git_sync_other_repository": {
+        "title": "Indstillinger for repository",
+        "description": "Repository {repository}",
+        "data": {
+          "repo_path": "Sti til repository",
+          "remote": "Remote",
+          "branch": "Gren",
+          "ssh_key": "Privat SSH-nøgle",
+          "author_name": "Forfatterens navn",
+          "author_email": "Forfatterens e-mail"
+        },
+        "data_description": {
+          "repo_path": "Mappe, der indeholder .git-mappen, normalt /config.",
+          "remote": "Git-remote, der skal pushes til, normalt origin.",
+          "branch": "Målgren på remoten. Lad feltet være tomt for at pushe den aktuelle gren.",
+          "ssh_key": "Privat nøgle til push. Opret den med handlingen generate_ssh_key, og tilføj derefter den offentlige nøgle som deploy key med skriveadgang.",
+          "author_name": "Valgfrit, tilsidesætter repositoriets git user.name / user.email.",
+          "author_email": "Valgfrit, tilsidesætter repositoriets git user.name / user.email."
+        }
+      },
+      "git_sync_other_options": {
+        "title": "Versionering",
+        "description": "Repository {repository}",
+        "data": {
+          "ai_task_entity": "AI-opgaveentitet",
+          "commit_language": "Sprog for commitbeskeder",
+          "commit_interval": "Interval for automatisk commit",
+          "status_interval": "Interval for statusopdatering",
+          "fetch_interval": "Kontrolinterval for remote",
+          "pull_before_push": "Pull før push",
+          "allow_sensitive": "Tillad sporede følsomme filer",
+          "notify_service": "Notifikationshandling",
+          "notify_image": "Billed-URL til notifikation",
+          "export_enabled": "Daglig dashboardeksport",
+          "export_time": "Eksporttidspunkt",
+          "export_dir": "Eksportmappe",
+          "export_format": "Eksportformat",
+          "export_before_commit": "Eksportér dashboards før hvert commit",
+          "commit_before_update": "Commit før opdateringer"
+        },
+        "data_description": {
+          "ai_task_entity": "Genererer en Conventional Commits-besked ud fra diffen. Uden den bruges en generisk besked.",
+          "commit_interval": "Commit og push hvert N. minut, når der er ændringer. 0 deaktiverer det.",
+          "fetch_interval": "Fetch fra remote hvert N. minut for at se commits pushet andre steder fra (bagud, divergeret). 0 slår det fra; der køres stadig en fetch før hver push.",
+          "pull_before_push": "Når remote har nye commits, rebases der på dem (git pull --rebase --autostash) før push. Ved en konflikt afbrydes rebasen, intet pushes, og en reparation forklarer, hvad der skal gøres.",
+          "allow_sensitive": "Commit ændringer i følsomme filer, som Git allerede sporer (secrets.yaml, .storage, nøgler, database, logs). Nye følsomme filer afvises altid.",
+          "notify_service": "For eksempel notify.mobile_app_telefon. Lad feltet være tomt for at deaktivere.",
+          "notify_image": "Absolut HTTPS-URL (krævet af iOS).",
+          "export_format": "JSON kopierer .storage-filerne som de er; YAML beholder kun dashboardets konfiguration, som er lettere at læse i diffs.",
+          "export_dir": "I konfigurationsmappen (en relativ sti starter der) eller i en mappe fra allowlist_external_dirs.",
+          "commit_before_update": "Når en opdatering installeres (Home Assistant, en tilføjelse, en integration), commit og push konfigurationen først, så der er et commit at vende tilbage til. Ét commit for opdateringer installeret samlet."
+        }
+      },
+      "git_sync_remove_repository": {
+        "title": "Fjern repositories",
+        "description": "Deres entiteter, enhed, reparationer og gemte tilstand fjernes; selve repositories forbliver uændrede.",
+        "data": {
+          "git_sync_repositories": "Repositories der skal fjernes"
+        }
+      },
+      "purge": {
+        "title": "Oprydning",
+        "description": "Kun mapper i konfigurationsmappen. Undermapper, der bliver tomme, fjernes, aldrig den valgte mappe.",
+        "data": {
+          "directories": "Mapper",
+          "max_age": "Slet filer ældre end"
+        },
+        "data_description": {
+          "directories": "Hver mappe, der ryddes op, relativt til konfigurationsmappen, f.eks. mcp_backups. Tøm listen for ikke at rydde noget op.",
+          "max_age": "Dage uden ændring, hvorefter en fil slettes, hver nat og med Ryd op nu."
+        }
+      }
+    },
+    "error": {
+      "invalid_overrides": "Hver linje skal være domæne: minutter, fra 1 til 1440 (zha: 30).",
+      "device_already_cycled": "Denne enhed har allerede en genstart via stik: fjern den først.",
+      "switch_on_device": "Stikket kan ikke være en entitet i selve enheden: det ville være utilgængeligt sammen med den.",
+      "device_without_entities": "Denne enhed har ingen entitet at overvåge ud over stikket.",
+      "marketplace_not_loaded": "Marketplace er ikke indlæst.",
+      "supervisor_not_available": "Supervisor er ikke tilgængelig: Home Assistant OS eller en Supervised-installation kræves.",
+      "not_a_repository": "Denne mappe er ikke et Git-arbejdstræ.",
+      "unknown_remote": "Denne remote findes ikke i repositoriet.",
+      "invalid_branch": "Git accepterer ikke dette branch-navn.",
+      "author_required": "Git ved ikke, hvem der signerer commits her: angiv forfatterens e-mail (og navn).",
+      "unknown_notify_service": "Denne notifikationshandling findes ikke.",
+      "export_dir_not_allowed": "Mappen skal ligge i konfigurationsmappen eller i en mappe fra allowlist_external_dirs, uden for skjulte mapper som .storage.",
+      "battery_required": "Vælg batteriet.",
+      "type_required": "Vælg eller skriv typen.",
+      "no_model": "Dette batteris enhed har ingen model: angiv typen for selve batteriet.",
+      "critical_below_warning": "Den røde tærskel skal ligge over den orange.",
+      "repository_exists": "Dette repository er allerede sat op.",
+      "backup_not_loaded": "Backup-integrationen er ikke indlæst.",
+      "purge_refused": "Disse mapper kan ikke ryddes op: {refused}. Kun mapper i konfigurationsmappen accepteres, undtagen skjulte (.storage…) og Home Assistants egne (custom_components, backups…)."
+    },
+    "abort": {
+      "nothing_to_import": "Intet at importere fra Battery Monitor."
+    }
+  },
+  "device": {
+    "containers": {
+      "name": "System Hub Containers"
+    },
+    "watchdog": {
+      "name": "System Hub Vagtpost"
+    },
+    "marketplace": {
+      "name": "System Hub Opdateringer"
+    },
+    "batteries": {
+      "name": "System Hub Batterier"
+    },
+    "git_sync": {
+      "name": "System Hub Versionering"
+    },
+    "orphans": {
+      "name": "System Hub Oprydning"
+    },
+    "git_sync_repository": {
+      "name": "System Hub Versionering ({repository})"
+    },
+    "database": {
+      "name": "System Hub Database"
+    },
+    "purge": {
+      "name": "System Hub Oprydning"
+    }
+  },
+  "entity": {
+    "button": {
+      "watchdog_check": {
+        "name": "Kontrollér nu"
+      },
+      "marketplace_check_updates": {
+        "name": "Søg efter opdateringer"
+      },
+      "batteries_notify_now": {
+        "name": "Underret nu"
+      },
+      "git_sync_commit_push": {
+        "name": "Commit og push"
+      },
+      "git_sync_export_dashboards": {
+        "name": "Eksportér dashboards"
+      },
+      "orphans_scan": {
+        "name": "Scan nu"
+      },
+      "purge_now": {
+        "name": "Ryd op nu"
+      }
+    },
+    "sensor": {
+      "containers_running": {
+        "name": "Kørende containere",
+        "state_attributes": {
+          "total": {
+            "name": "I alt"
+          },
+          "error": {
+            "name": "Fejl"
+          },
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_down": {
+        "name": "Stoppede containere",
+        "state_attributes": {
+          "containers": {
+            "name": "Containers"
+          }
+        }
+      },
+      "containers_last_update": {
+        "name": "Seneste opdatering"
+      },
+      "watchdog_unavailable": {
+        "name": "Utilgængelige integrationer",
+        "state_attributes": {
+          "integrations": {
+            "name": "Integrationer"
+          },
+          "ignored": {
+            "name": "Ignorerede"
+          },
+          "max_reloads": {
+            "name": "Maks. genindlæsninger"
+          },
+          "paused": {
+            "name": "På pause"
+          }
+        }
+      },
+      "watchdog_last_reload": {
+        "name": "Seneste genindlæsning",
+        "state_attributes": {
+          "domain": {
+            "name": "Domæne"
+          },
+          "title": {
+            "name": "Titel"
+          },
+          "entry_id": {
+            "name": "Post-ID"
+          },
+          "success": {
+            "name": "Lykkedes"
+          },
+          "reloads": {
+            "name": "Genindlæsninger"
+          },
+          "history": {
+            "name": "Historik"
+          }
+        }
+      },
+      "watchdog_last_check": {
+        "name": "Seneste kontrol"
+      },
+      "watchdog_reloads_24h": {
+        "name": "Genindlæsninger på 24 t",
+        "state_attributes": {
+          "failed": {
+            "name": "Mislykkede"
+          },
+          "integrations": {
+            "name": "Integrationer"
+          }
+        }
+      },
+      "marketplace_status": {
+        "name": "Status",
+        "state": {
+          "idle": "Inaktiv",
+          "running": "Kontrollerer",
+          "error": "Fejl"
+        },
+        "state_attributes": {
+          "done": {
+            "name": "Kontrolleret"
+          },
+          "total": {
+            "name": "Repositories"
+          },
+          "updates": {
+            "name": "Tilgængelige opdateringer"
+          },
+          "failed": {
+            "name": "Mislykkede"
+          },
+          "error": {
+            "name": "Fejl"
+          },
+          "checking": {
+            "name": "Kontrolleres"
+          },
+          "installing": {
+            "name": "Installeres"
+          },
+          "install_total": {
+            "name": "Opdateringer, der skal installeres"
+          },
+          "backing_up": {
+            "name": "Sikkerhedskopiering i gang"
+          },
+          "install_failed": {
+            "name": "Kunne ikke installeres"
+          },
+          "github_connected": {
+            "name": "GitHub forbundet"
+          }
+        }
+      },
+      "marketplace_last_check": {
+        "name": "Seneste kontrol",
+        "state_attributes": {
+          "scan_interval": {
+            "name": "Kontrolinterval"
+          },
+          "next_check": {
+            "name": "Næste kontrol"
+          }
+        }
+      },
+      "batteries_low_batteries": {
+        "name": "Lave batterier",
+        "state_attributes": {
+          "unavailable": {
+            "name": "Utilgængelige"
+          },
+          "due": {
+            "name": "Skal meldes"
+          },
+          "threshold": {
+            "name": "Tærskel"
+          },
+          "duration": {
+            "name": "Varighed"
+          },
+          "batteries": {
+            "name": "Batterier"
+          }
+        }
+      },
+      "batteries_last_notification": {
+        "name": "Seneste notifikation",
+        "state_attributes": {
+          "notified": {
+            "name": "Meldte batterier"
+          }
+        }
+      },
+      "batteries_next_replacement": {
+        "name": "Næste udskiftning",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Enhed"
+          },
+          "name": {
+            "name": "Batteri"
+          },
+          "level": {
+            "name": "Niveau"
+          },
+          "days_left": {
+            "name": "Dage tilbage"
+          },
+          "forecast_at": {
+            "name": "Prognose målt"
+          }
+        }
+      },
+      "batteries_spare_batteries": {
+        "name": "Reservebatterier",
+        "state_attributes": {
+          "stock": {
+            "name": "På lager"
+          },
+          "needed": {
+            "name": "Nødvendige"
+          },
+          "short": {
+            "name": "Mangler"
+          }
+        }
+      },
+      "git_sync_status": {
+        "name": "Status",
+        "state": {
+          "clean": "Opdateret",
+          "dirty": "Ændringer afventer",
+          "ahead": "Push afventer",
+          "error": "Fejl",
+          "behind": "Bagud i forhold til remote",
+          "diverged": "Divergeret"
+        },
+        "state_attributes": {
+          "branch": {
+            "name": "Gren"
+          },
+          "upstream": {
+            "name": "Upstream"
+          },
+          "remote_url": {
+            "name": "Remote-URL"
+          },
+          "ahead": {
+            "name": "Commits foran"
+          },
+          "behind": {
+            "name": "Commits bagud"
+          },
+          "changed_count": {
+            "name": "Ændrede filer"
+          },
+          "changed_files": {
+            "name": "Liste over ændrede filer"
+          },
+          "last_error": {
+            "name": "Seneste fejl"
+          },
+          "ai_task": {
+            "name": "AI-opgave"
+          }
+        }
+      },
+      "git_sync_changed_files": {
+        "name": "Ændrede filer"
+      },
+      "git_sync_last_commit": {
+        "name": "Seneste commit",
+        "state_attributes": {
+          "message": {
+            "name": "Besked"
+          },
+          "sha": {
+            "name": "Commit"
+          },
+          "short_sha": {
+            "name": "Kort commit"
+          }
+        }
+      },
+      "git_sync_last_push": {
+        "name": "Seneste push",
+        "state_attributes": {
+          "message": {
+            "name": "Besked"
+          }
+        }
+      },
+      "git_sync_last_export": {
+        "name": "Seneste dashboardeksport",
+        "state_attributes": {
+          "files": {
+            "name": "Eksporterede filer"
+          }
+        }
+      },
+      "git_sync_branch": {
+        "name": "Gren",
+        "state_attributes": {
+          "remote_url": {
+            "name": "Remote-URL"
+          },
+          "upstream": {
+            "name": "Upstream"
+          }
+        }
+      },
+      "orphans_orphans": {
+        "name": "Forældreløse entiteter",
+        "state_attributes": {
+          "entities": {
+            "name": "Entiteter"
+          },
+          "counts": {
+            "name": "Antal"
+          },
+          "removed": {
+            "name": "Fjernet"
+          },
+          "stale_hours": {
+            "name": "Forældet efter"
+          },
+          "include_unknown": {
+            "name": "Medtag ukendte"
+          },
+          "ignored_integrations": {
+            "name": "Ignorerede integrationer"
+          },
+          "ignored_entities": {
+            "name": "Ignorerede entiteter"
+          },
+          "devices": {
+            "name": "Enheder"
+          },
+          "truncated": {
+            "name": "Uden for listen"
+          }
+        }
+      },
+      "orphans_last_scan": {
+        "name": "Seneste scanning"
+      },
+      "database_size": {
+        "name": "Databasestørrelse",
+        "state_attributes": {
+          "engine": {
+            "name": "Motor"
+          }
+        }
+      },
+      "purge_last_run": {
+        "name": "Seneste oprydning"
+      }
+    }
+  },
+  "services": {
+    "containers_refresh": {
+      "name": "Opdater containere",
+      "description": "Aflæser nu Home Assistant Core, Supervisor og tilføjelserne fra Supervisor."
+    },
+    "watchdog_check": {
+      "name": "Kontrollér integrationer",
+      "description": "Finder de integrationer, hvis enheder alle er utilgængelige, og genindlæser dem, hvis respitperiode er udløbet."
+    },
+    "watchdog_reset": {
+      "name": "Nulstil en integration",
+      "description": "Glemmer genindlæsningerne af en integration (opgivet eller ej) og genindlæser den nu.",
+      "fields": {
+        "entry_id": {
+          "name": "Integrationspost",
+          "description": "Integrationsposten, der skal nulstilles og genindlæses."
+        }
+      }
+    },
+    "marketplace_check_updates": {
+      "name": "Søg efter opdateringer",
+      "description": "Søger efter opdateringer til alle repositories, der er downloadet med Marketplace. Kører i baggrunden, medmindre wait er angivet.",
+      "fields": {
+        "wait": {
+          "name": "Vent",
+          "description": "Vent, til alle repositories er kontrolleret, før handlingen afsluttes; handlingen mislykkes så, hvis kontrollen mislykkedes, eller et repository ikke kunne kontrolleres."
+        }
+      }
+    },
+    "marketplace_check_repository": {
+      "name": "Søg efter opdateringer til et repository",
+      "description": "Søger efter opdateringer til de repositories, der ligger bag disse Marketplace-opdateringsentiteter, og venter på resultatet.",
+      "fields": {
+        "entity_id": {
+          "name": "Opdateringsentiteter",
+          "description": "Marketplace-opdateringsentiteter for de repositories, der skal kontrolleres."
+        }
+      }
+    },
+    "marketplace_install_updates": {
+      "name": "Installer opdateringer",
+      "description": "Installerer opdateringerne til Marketplace-repositories én ad gangen, i baggrunden, medmindre wait er angivet. Kun administratorer.",
+      "fields": {
+        "entity_id": {
+          "name": "Opdateringsentiteter",
+          "description": "Marketplace-opdateringsentiteter, der skal opdateres; lad stå tomt for alle repositories med en opdatering."
+        },
+        "wait": {
+          "name": "Vent",
+          "description": "Vent, til alle opdateringer er installeret, før handlingen afsluttes; handlingen mislykkes så, hvis en opdatering ikke kunne installeres."
+        },
+        "backup": {
+          "name": "Backup først",
+          "description": "Opret Home Assistants automatiske backup før installation; intet installeres, hvis den mislykkes. Lad stå tomt for at følge integrationens indstilling."
+        }
+      }
+    },
+    "batteries_notify": {
+      "name": "Giv besked om lave batterier",
+      "description": "Sender notifikationen nu med alle batterier under tærsklen eller utilgængelige uanset varighed, eller en besked om, at intet kræver opmærksomhed."
+    },
+    "batteries_export": {
+      "name": "Eksportér batterier til CSV",
+      "description": "Skriver hvert overvåget batteri (niveau, rum, lavt, utilgængeligt, forfaldent, siden hvornår, afladning pr. dag, dage tilbage, udskiftningsdato) til en CSV-fil.",
+      "fields": {
+        "path": {
+          "name": "Fil",
+          "description": "Sti til CSV-filen; system_hub_batteries.csv i konfigurationsmappen, hvis tom."
+        }
+      }
+    },
+    "batteries_set_stock": {
+      "name": "Angiv reservebatterier",
+      "description": "Angiver hvor mange reservebatterier af en type du har; hver registreret udskiftning af typen trækkes fra.",
+      "fields": {
+        "battery_type": {
+          "name": "Batteritype",
+          "description": "Som Battery Notes kalder den, uden antal: AA, CR2032…"
+        },
+        "count": {
+          "name": "Antal",
+          "description": "Reservebatterier af typen. Lad stå tomt for at stoppe optællingen."
+        }
+      }
+    },
+    "git_sync_commit_push": {
+      "name": "Commit og push",
+      "description": "Stager alle ændringer, committer med en AI-genereret (eller angivet) besked og pusher til remoten.",
+      "fields": {
+        "message": {
+          "name": "Besked",
+          "description": "Commitbesked. Genereres af AI-opgaven, hvis tom."
+        },
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "git_sync_export_dashboards": {
+      "name": "Eksportér dashboards",
+      "description": "Kopierer Lovelace-dashboards fra .storage til eksportmappen.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "git_sync_generate_ssh_key": {
+      "name": "Generér SSH-nøgle",
+      "description": "Opretter SSH-nøgleparret, hvis det mangler, og returnerer den offentlige nøgle, der skal tilføjes som deploy key.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "git_sync_generate_message": {
+      "name": "Generér commitbesked",
+      "description": "Skriver med AI-opgaven en commitbesked til de aktuelle ændringer uden at committe. Returnerer null, hvis intet er ændret.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "git_sync_get_diff": {
+      "name": "Hent ændringer",
+      "description": "Returnerer de ændringer, et commit ville indeholde, fil for fil, som kortets diff-visning viser dem.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "git_sync_pull": {
+      "name": "Pull",
+      "description": "Henter fjernlageret og tager dets nye commits ind: fast-forward, eller de lokale commits rebaset ovenpå (kun med et rent arbejdstræ). En konflikt afbryder rebase.",
+      "fields": {
+        "repository": {
+          "name": "Repository",
+          "description": "Sti (eller id) til repository. Udeladt: commit og push, pull og eksport kører på alle repositories, de andre handlinger på det første."
+        }
+      }
+    },
+    "orphans_scan": {
+      "name": "Scan efter forældreløse entiteter",
+      "description": "Gennemsøger entitetsregistret efter de entiteter, som deres integration ikke længere leverer."
+    },
+    "orphans_remove": {
+      "name": "Fjern forældreløse entiteter",
+      "description": "Fjerner entiteter, der er fundet ved den seneste scanning, fra entitetsregistret.",
+      "fields": {
+        "entities": {
+          "name": "Entiteter",
+          "description": "Entitets-ID'er, der skal fjernes. Hver af dem skal være på listen over forældreløse entiteter."
+        }
+      }
+    },
+    "orphans_ignore": {
+      "name": "Ignorer entiteter",
+      "description": "Føjer entiteter eller enheder til de ignorerede: de vises ikke længere.",
+      "fields": {
+        "entities": {
+          "name": "Entiteter",
+          "description": "Entitets-ID'er, der skal ignoreres."
+        },
+        "devices": {
+          "name": "Enheder",
+          "description": "Enheds-id'er, der skal ignoreres (forældreløse enheder)."
+        }
+      }
+    },
+    "orphans_remove_devices": {
+      "name": "Fjern forældreløse enheder",
+      "description": "Fjerner enheder, hvis integrationsposter alle er fjernet, sammen med deres entiteter. Kun enhederne på listen fra den seneste scanning.",
+      "fields": {
+        "devices": {
+          "name": "Enheder",
+          "description": "Enheds-id'er fra attributten devices på sensoren for forældreløse. Lad stå tom for alle forældreløse enheder fra den seneste scanning."
+        }
+      }
+    },
+    "purge_files": {
+      "name": "Ryd op i filer",
+      "description": "Sletter filer ældre end den valgte alder i Oprydningsmodulets mapper. Returnerer, hvad der blev slettet.",
+      "fields": {
+        "dry_run": {
+          "name": "Prøvekørsel",
+          "description": "Fortæl kun, hvad der ville blive slettet, uden at slette noget."
+        }
+      }
+    }
+  },
+  "common": {
+    "containers_down_title": "Container stoppet",
+    "containers_down": "{name} burde køre, men er {state}.",
+    "containers_back_title": "Container tilbage",
+    "containers_back": "{name} kører igen.",
+    "watchdog_reloaded_title": "Integration genindlæst",
+    "watchdog_reloaded": "{title} ({domain}) blev genindlæst: alle dens enheder havde været utilgængelige siden {since}. Genindlæsning {attempt}/{max}.",
+    "watchdog_reload_failed_title": "Genindlæsning af integration mislykkedes",
+    "watchdog_reload_failed": "{title} ({domain}) kunne ikke genindlæses: alle dens enheder havde været utilgængelige siden {since}. Genindlæsning {attempt}/{max}, se loggene.",
+    "watchdog_gave_up_title": "Integration stadig utilgængelig",
+    "watchdog_gave_up": "{title} ({domain}) er stadig utilgængelig efter {attempt} genindlæsninger. Den genindlæses ikke igen, før en af dens enheder er tilgængelig.",
+    "watchdog_power_cycled_title": "Enhed genstartet",
+    "watchdog_power_cycled": "{title} blev genstartet med {switch}: alle dens entiteter var utilgængelige siden {since}. Genstart {attempt}/{max}.",
+    "watchdog_power_cycle_failed_title": "Genstart af enhed mislykkedes",
+    "watchdog_power_cycle_failed": "{title} kunne ikke genstartes med {switch}: alle dens entiteter var utilgængelige siden {since}. Genstart {attempt}/{max}, se logfilerne.",
+    "watchdog_power_cycle_gave_up_title": "Enhed stadig utilgængelig",
+    "watchdog_power_cycle_gave_up": "{title} er stadig utilgængelig efter {attempt} genstarter. {switch} slukkes ikke igen, før en af dens entiteter er tilgængelig.",
+    "security_refused_title": "Login fra internettet afvist",
+    "security_refused": "Home Assistant afviste et login fra {ip} (forespørgsel: {url})."
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "System Hub er ikke indlæst."
+    },
+    "module_disabled": {
+      "message": "Modulet {module} er slået fra i System Hubs indstillinger."
+    },
+    "watchdog_unknown_entry": {
+      "message": "Ingen integrationspost {entry_id}."
+    },
+    "watchdog_reload_failed": {
+      "message": "{title} kunne ikke genindlæses, se logfilerne. Dens genindlæsninger blev nulstillet: System Hub starter forfra."
+    },
+    "marketplace_marketplace_not_loaded": {
+      "message": "Marketplace er ikke indlæst."
+    },
+    "marketplace_marketplace_not_supported": {
+      "message": "Denne version af Marketplace understøttes ikke ({path} mangler); opret venligst et issue på {issues}."
+    },
+    "marketplace_marketplace_disabled": {
+      "message": "Marketplace er deaktiveret ({reason})."
+    },
+    "marketplace_marketplace_disabled_unknown": {
+      "message": "Marketplace er deaktiveret."
+    },
+    "marketplace_not_marketplace_update_entity": {
+      "message": "{entity_id} er ikke en Marketplace-opdateringsentitet."
+    },
+    "marketplace_not_installed": {
+      "message": "{entity_id} er ikke et repository downloadet med Marketplace."
+    },
+    "marketplace_check_failed": {
+      "message": "Kunne ikke kontrollere {failed}."
+    },
+    "marketplace_check_cancelled": {
+      "message": "Kontrollen blev annulleret (System Hub blev genindlæst eller fjernet)."
+    },
+    "marketplace_full_check_failed": {
+      "message": "Den fulde kontrol mislykkedes: {error}"
+    },
+    "marketplace_install_running": {
+      "message": "Der installeres allerede opdateringer."
+    },
+    "marketplace_check_while_installing": {
+      "message": "Der installeres opdateringer: søg efter opdateringer, når de er færdige."
+    },
+    "marketplace_install_failed": {
+      "message": "Kunne ikke installere {failed}."
+    },
+    "marketplace_install_cancelled": {
+      "message": "Installationerne blev annulleret (System Hub blev genindlæst eller fjernet)."
+    },
+    "marketplace_rate_limit_low": {
+      "message": "Ikke nok GitHub-forespørgsler tilbage til at tjekke alle repositories ({remaining} tilbage, {needed} nødvendige): tjekket kører igen, når grænsen nulstilles kl. {reset}."
+    },
+    "containers_read_failed": {
+      "message": "Kunne ikke aflæse containerne fra Supervisor: {error}"
+    },
+    "batteries_title_one": {
+      "message": "1 lavt batteri"
+    },
+    "batteries_title_many": {
+      "message": "{count} lave batterier"
+    },
+    "batteries_line": {
+      "message": "• {name}{area}: {level} %{type}"
+    },
+    "batteries_line_no_level": {
+      "message": "• {name}{area}: lavt{type}"
+    },
+    "batteries_none_title": {
+      "message": "Ingen batterier at tjekke"
+    },
+    "batteries_none": {
+      "message": "Alle batterier er over {threshold} % og tilgængelige."
+    },
+    "batteries_line_unavailable": {
+      "message": "• {name}{area}: utilgængeligt{type}"
+    },
+    "batteries_check_one": {
+      "message": "1 batteri skal tjekkes"
+    },
+    "batteries_check_many": {
+      "message": "{count} batterier skal tjekkes"
+    },
+    "batteries_path_not_allowed": {
+      "message": "{path} er uden for de tilladte mapper (konfigurationsmappen eller allowlist_external_dirs)."
+    },
+    "batteries_path_not_csv": {
+      "message": "{path} er ikke en CSV-fil (.csv): eksporten skriver kun CSV-filer."
+    },
+    "batteries_path_hidden": {
+      "message": "{path} ligger i en skjult mappe (som .storage): eksporten skriver ikke der."
+    },
+    "batteries_spares_short": {
+      "message": "Reservebatterier at købe: {spares}"
+    },
+    "no_ai_task": {
+      "message": "Der er ikke angivet en AI-opgaveentitet i Versionering-indstillingerne."
+    },
+    "ai_task_failed": {
+      "message": "AI-opgaven returnerede ingen commitbesked."
+    },
+    "diverged": {
+      "message": "Den lokale branch og {remote} er divergeret ({ahead} lokale commits, {behind} fjerne commits): intet blev committet eller pushet. Se Indstillinger → Reparationer."
+    },
+    "behind_remote": {
+      "message": "{remote} har {behind} nye commits, og Pull før push er slået fra: intet blev committet eller pushet. Se Indstillinger → Reparationer."
+    },
+    "rebase_conflict": {
+      "message": "Committet er i konflikt med de nye commits i {upstream}: rebasen blev afbrudt, og intet blev pushet. Se Indstillinger → Reparationer."
+    },
+    "sensitive_files": {
+      "message": "Afvist: ændringerne omfatter følsomme filer ({files}), som hverken committes eller sendes til AI-opgaven. Føj dem til .gitignore, eller tillad de sporede i Versionering-indstillingerne."
+    },
+    "export_dir_not_allowed": {
+      "message": "Eksportmappen {path} ligger uden for konfigurationsmappen og allowlist_external_dirs: vælg en anden i Versionering-indstillingerne."
+    },
+    "orphans_starting": {
+      "message": "Home Assistant starter stadig: scan igen, når det kører."
+    },
+    "orphans_no_entities": {
+      "message": "Ingen entiteter at fjerne."
+    },
+    "orphans_too_many": {
+      "message": "Højst {max} entiteter ad gangen."
+    },
+    "orphans_not_orphan": {
+      "message": "Ikke på listen over forældreløse entiteter: {entities}. Scan igen, og prøv igen."
+    },
+    "orphans_not_registered": {
+      "message": "Ikke i entitetsregistret: {entities}."
+    },
+    "orphans_no_devices": {
+      "message": "Ingen enhed angivet."
+    },
+    "orphans_not_orphan_device": {
+      "message": "Ikke forældreløse enheder (scan først): {devices}"
+    },
+    "orphans_device_not_registered": {
+      "message": "Ikke i enhedsregistret: {devices}."
+    },
+    "unknown_repository": {
+      "message": "Ukendt repository {repository}. Opsatte repositories: {repositories}."
+    }
+  },
+  "issues": {
+    "watchdog_gave_up": {
+      "title": "{title} er stadig utilgængelig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "**{title}** ({domain}) er stadig utilgængelig efter {attempt} genindlæsninger fra System Hub, som ikke genindlæser den igen, før en af dens enheder er tilgængelig.\n\nTjek den enhed eller tjeneste, den forbinder til, og logfilerne. Dette problem forsvinder, når integrationen virker igen.\n\nIndsend for at prøve igen nu: System Hub glemmer dens genindlæsninger og genindlæser integrationen."
+          }
+        },
+        "abort": {
+          "not_loaded": "System Hub er ikke indlæst.",
+          "reload_started": "Genindlæser **{title}**: dens genindlæsninger blev nulstillet, og System Hub starter forfra. Dette problem forsvinder, så snart genindlæsningen starter; en fejl står i logfilerne."
+        }
+      }
+    },
+    "diverged": {
+      "title": "Versionering kan ikke pushe {repo}",
+      "description": "Branchen har {ahead} lokale commits, som ikke er på {upstream}, og {upstream} har {behind} commits, som ikke er her. Versionering fletter ikke selv divergerede historikker, så intet pushes.\n\nFor at løse det skal du åbne en terminal i {repo} og køre:\n\n```\ngit pull --rebase\n```\n\nRet eventuelle konflikter (rediger filerne, `git add` dem, og kør så `git rebase --continue`), og tryk så på **Commit og push** igen. Denne reparation forsvinder ved næste vellykkede push."
+    },
+    "behind_remote": {
+      "title": "Versionering kan ikke pushe {repo}",
+      "description": "{upstream} har {behind} commits, som ikke er her, og **Pull før push** er slået fra i Versionering-indstillingerne, så intet pushes. Slå det til, eller kør `git pull --rebase` i en terminal i {repo}. Denne reparation forsvinder ved næste vellykkede push."
+    },
+    "git_sync_gitignore_missing": {
+      "title": ".gitignore i {repo} udelukker ikke hemmelighederne",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Føj de manglende linjer til .gitignore",
+            "description": "Uden disse linjer ville Versionering committe og pushe adgangskoderne, tokens og godkendelseslageret i Home Assistant:\n\n{lines}\n\nIndsend for at tilføje dem til {repo}/.gitignore. En fil, der allerede spores, bliver ved med at blive sporet: fjern den fra repositoriet med `git rm -r --cached secrets.yaml .storage` (filerne bliver på disken)."
+          }
+        },
+        "abort": {
+          "not_loaded": "Versionering-repositoriet er ikke indlæst."
+        }
+      }
+    },
+    "cards_yaml": {
+      "title": "System Hub-kort, der skal ændres i {path}",
+      "description": "System Hub 2.0 har ét kort og ét minikort; `module:` vælger, hvad de viser. {count} kort i {path} bruger stadig en type, der ikke findes længere, og System Hub omskriver ikke en YAML-fil. Ret dem sådan (indstillingerne er de samme):\n\n{types}\n\nDenne reparation forsvinder ved næste start, når der ikke er flere tilbage."
+    }
+  },
+  "selector": {
+    "export_format": {
+      "options": {
+        "json": "JSON (rå kopi)",
+        "yaml": "YAML (kun konfiguration)",
+        "both": "JSON og YAML"
+      }
+    },
+    "commit_language": {
+      "options": {
+        "en": "Engelsk",
+        "fr": "Fransk",
+        "de": "Tysk",
+        "es": "Spansk",
+        "sr": "Serbisk (kyrillisk)",
+        "sr-latn": "Serbisk (latinsk)",
+        "it": "Italiensk",
+        "nl": "Nederlandsk",
+        "pt": "Portugisisk (Portugal)",
+        "pl": "Polsk",
+        "ro": "Rumænsk",
+        "da": "Dansk",
+        "sv": "Svensk",
+        "bg": "Bulgarsk",
+        "ru": "Russisk",
+        "uk": "Ukrainsk",
+        "hu": "Ungarsk",
+        "sk": "Slovakisk",
+        "cs": "Tjekkisk",
+        "sl": "Slovensk",
+        "lv": "Lettisk",
+        "el": "Græsk"
+      }
+    },
+    "panel": {
+      "options": {
+        "system": "System",
+        "settings": "Indstillinger",
+        "loading": "Indlæser…",
+        "not_loaded": "System Hub er ikke indlæst.",
+        "load_failed": "Kunne ikke indlæse: {error}",
+        "refresh": "Opdater",
+        "cpu": "CPU",
+        "ram": "RAM",
+        "swap": "Swap",
+        "temperature": "Temperatur",
+        "load": "Belastning (1, 5, 15 min)",
+        "uptime": "Kørt siden",
+        "disks": "Diske",
+        "download": "Download",
+        "upload": "Upload",
+        "no_system": "Ingen System Monitor-sensor: tilføj integrationen System Monitor for at se systemet her.",
+        "running": "Kører",
+        "stopped": "Stoppet",
+        "down": "Burde køre",
+        "update": "Opdatering {version}",
+        "core": "Core",
+        "supervisor": "Supervisor",
+        "addon": "Tilføjelse",
+        "no_containers": "Ingen container aflæst endnu.",
+        "all_available": "Alle integrationer er tilgængelige.",
+        "unavailable_since": "Utilgængelig siden {date}",
+        "gave_up": "Opgivet",
+        "try_again": "Prøv igen",
+        "history": "Seneste genindlæsninger",
+        "no_history": "Ingen genindlæsning endnu.",
+        "paused": "Sat på pause",
+        "updates": "Opdateringer tilgængelige",
+        "no_updates": "Alt er opdateret.",
+        "progress": "{done} af {total} kontrolleret",
+        "install_all": "Opdater alt",
+        "ha_reload": "Genindlæs konfiguration",
+        "ha_restart": "Genstart Home Assistant",
+        "ha_reload_title": "Genindlæs konfigurationen?",
+        "ha_reload_text": "Al YAML-konfiguration, som Home Assistant kan genindlæse (automatiseringer, scripts, scener, skabeloner, grupper…), læses igen uden genstart.",
+        "ha_restart_title": "Genstart Home Assistant?",
+        "ha_restart_text": "Home Assistant stopper og starter igen: det er utilgængeligt et øjeblik, og dets automatiseringer kører ikke imens.",
+        "ha_checking": "Kontrollerer konfigurationen…",
+        "ha_valid": "Konfigurationen er gyldig.",
+        "ha_invalid": "Konfigurationen er ugyldig: ret den før genstart.",
+        "ha_restarting": "Home Assistant genstarter…",
+        "ha_reboot": "Genstart værten",
+        "ha_reboot_title": "Genstart værten?",
+        "ha_reboot_text": "Maskinen, der kører Home Assistant, genstarter med Home Assistant og alle tilføjelser: alt er utilgængeligt i et par minutter.",
+        "ha_rebooting": "Værten genstarter…",
+        "sc_file_editor": "Fileditor",
+        "sc_marketplace": "Marketplace",
+        "sc_settings": "Indstillinger",
+        "sc_integrations": "Integrationer",
+        "sc_logs": "Logfiler",
+        "sc_developer_tools": "Udviklerværktøjer",
+        "confirm_install": "Installere alle opdateringer nu?",
+        "cancel": "Annuller",
+        "last_check": "Seneste kontrol",
+        "next_check": "Næste kontrol",
+        "never": "Aldrig",
+        "low": "Svage batterier",
+        "unavailable": "Utilgængelige",
+        "all_good": "Alle batterier er over {threshold} %.",
+        "changed": "Ændrede filer",
+        "clean": "Intet at committe.",
+        "message": "Commit-besked (valgfri)",
+        "generate": "Skriv med AI",
+        "ahead": "{n} at pushe",
+        "behind": "{n} at hente",
+        "modules": "Moduler",
+        "modules_hint": "Et modul, der er slået fra, stopper sine kontroller, og dets enheder fjernes; dets indstillinger bevares.",
+        "save": "Gem",
+        "saved": "Gemt",
+        "configure": "Modulindstillinger",
+        "git_needs_repo": "Opsæt først repositoriet: dets formular åbner nedenfor.",
+        "done": "Færdig",
+        "failed": "Mislykkedes: {error}",
+        "by_level": "Efter niveau",
+        "by_room": "Efter rum",
+        "by_type": "Efter batteritype",
+        "by_forecast": "Efter udskiftningsdato",
+        "no_area": "Intet rum",
+        "unknown_type": "Ukendt type",
+        "rechargeable": "Indbygget genopladeligt",
+        "fc_now": "Udskift nu",
+        "fc_month": "Inden for 30 dage",
+        "fc_quarter": "Inden for 3 måneder",
+        "fc_later": "Senere",
+        "fc_none": "Ingen prognose endnu",
+        "forecast": "≈ {d} tilbage",
+        "days": "{n} d",
+        "replace_on": "omkring {date}",
+        "drain": "−{n} % om dagen",
+        "diff": "Vis ændringer",
+        "diff_title": "Ændringer på ‘{branch}’",
+        "diff_loading": "Indlæser ændringer…",
+        "diff_empty": "Ingen ændringer at vise",
+        "diff_binary": "Binær fil",
+        "diff_truncated": "Diff afkortet her: {n} linjer mere",
+        "diff_more_files": "{n} filer mere ikke vist",
+        "diff_added": "Tilføjet",
+        "diff_modified": "Ændret",
+        "diff_deleted": "Slettet",
+        "diff_renamed": "Omdøbt",
+        "diff_mode": "Tilstand ændret",
+        "diff_close": "Luk",
+        "diff_files_one": "{n} fil",
+        "diff_files_many": "{n} filer",
+        "diff_lines_added": "Tilføjede linjer",
+        "diff_lines_deleted": "Fjernede linjer",
+        "chart_system": "CPU, RAM og temperatur",
+        "chart_network": "Netværk",
+        "chart_disks": "Diskforbrug",
+        "period_h": "{n} t",
+        "period_d": "{n} d",
+        "ago_h": "−{n} t",
+        "ago_d": "−{n} d",
+        "now": "nu",
+        "chart_empty": "Ingen historik endnu",
+        "disk": "Disk",
+        "to_check": "{n} skal tjekkes",
+        "count_one": "1 batteri",
+        "count_many": "{n} batterier",
+        "cells_one": "1 batteri",
+        "cells_many": "{n} batterier",
+        "to_replace": "Skal udskiftes",
+        "batt_fine": "I orden",
+        "nothing_to_replace": "Intet at udskifte",
+        "next_replacement": "Næste udskiftning",
+        "hours": "{n} t",
+        "low_for": "lavt i {d}",
+        "unavailable_for": "utilgængeligt i {d}",
+        "unknown_type_hint": "Angiv det i Konfigurer → Batterier: batterityper",
+        "checking": "Kontrollerer repositories…",
+        "remaining": "≈ {t} tilbage",
+        "failed_count": "{n} mislykkedes",
+        "could_not_check": "Kunne ikke kontrolleres",
+        "could_not_install": "Kunne ikke installeres",
+        "not_checked": "{n} repositories ikke kontrolleret: ingen GitHub-konto er forbundet til Marketplace",
+        "rate_limit": "GitHub: {n} forespørgsler tilbage",
+        "sec": "{n} s",
+        "min": "{n} min",
+        "uptime_for": "Oppetid",
+        "ip_address": "IP-adresse",
+        "database": "Database",
+        "disk_wear": "Diskslid",
+        "last_backup": "Seneste backup",
+        "next_backup": "Næste backup",
+        "backing_up": "Laver backup…",
+        "backup_failed": "Seneste backup mislykkedes",
+        "processes": "Processer",
+        "power_cycles": "Genstarter via stik",
+        "pc_line": "utilgængelig {delay} min · slukket {off} s",
+        "pc_count": "genstarter: {n}/{max}",
+        "pc_available": "Tilgængelig",
+        "pc_unavailable": "Utilgængelig",
+        "plug_off": "Stik slukket: røres ikke",
+        "plug_unavailable": "Stik utilgængeligt",
+        "unknown_device": "Enhed fjernet",
+        "open_device": "Enhed",
+        "pc_none": "Ingen genstart via stik endnu: tilføj en i Konfigurer → Vagtpost: tilføj en genstart via stik.",
+        "pc_configure": "Tilføj eller fjern i Konfigurer",
+        "orph_reason_entry_removed": "Integration fjernet",
+        "orph_reason_integration_missing": "Integration ikke indlæst",
+        "orph_reason_not_provided": "Leveres ikke",
+        "orph_reason_unavailable": "Utilgængelig",
+        "orph_reason_unknown": "Ukendt",
+        "orph_search": "Søg",
+        "orph_all_integrations": "Alle integrationer",
+        "orph_list_title": "Forældreløse entiteter",
+        "orph_no_match": "Ingen entiteter matcher filtrene",
+        "orph_empty": "Alle entiteter leveres af deres integration",
+        "orph_for": "i {d}",
+        "orph_disabled": "deaktiveret",
+        "orph_select_all": "Vælg de {n} viste",
+        "orph_show_all": "Vis alle ({n})",
+        "orph_selected_one": "{n} valgt",
+        "orph_selected_many": "{n} valgt",
+        "orph_remove": "Fjern",
+        "orph_ignore": "Ignorer",
+        "orph_clear": "Ryd valget",
+        "orph_confirm_remove_one": "Fjern {n} entitet fra entitetsregistret?",
+        "orph_confirm_remove_many": "Fjern {n} entiteter fra entitetsregistret?",
+        "orph_confirm_remove_text": "Deres historik bliver i databasen. En entitet, der stadig leveres af sin integration, kommer tilbage, hvis integrationen opretter den igen.",
+        "orph_confirm_ignore_one": "Ignorer {n} entitet?",
+        "orph_confirm_ignore_many": "Ignorer {n} entiteter?",
+        "orph_confirm_ignore_text": "De vises ikke længere. Fjern dem fra de ignorerede entiteter i integrationens indstillinger.",
+        "orph_used_by": "Bruges af {n}",
+        "orph_ref_automation": "Automatisering",
+        "orph_ref_script": "Script",
+        "orph_ref_scene": "Scene",
+        "orph_ref_group": "Gruppe",
+        "orph_ref_dashboard": "Dashboard",
+        "orph_confirm_used_one": "{n} valgt entitet er stadig i brug: det, der bruger den, kan holde op med at virke.",
+        "orph_confirm_used_many": "{n} valgte entiteter er stadig i brug: det, der bruger dem, kan holde op med at virke.",
+        "orph_remove_anyway": "Fjern alligevel",
+        "orph_and_more": "og {n} til",
+        "orph_removed_one": "{n} entitet fjernet",
+        "orph_removed_many": "{n} entiteter fjernet",
+        "orph_devices_title": "Forældreløse enheder",
+        "orph_devices_hint": "Deres integration blev fjernet: intet leverer dem længere",
+        "orph_remove_devices": "Fjern enheder",
+        "orph_confirm_devices": "Fjern de forældreløse enheder?",
+        "orph_confirm_devices_text": "De forlader enhedsregistret sammen med deres entiteter. Deres historik bliver i databasen.",
+        "orph_devices_removed": "Forældreløse enheder fjernet: {n}",
+        "orph_confirm_ignore_devices": "Ignorer de valgte enheder?",
+        "orph_devices_ignored": "Forældreløse enheder ignoreret: {n}",
+        "orph_kept": "Beholdt, ikke længere forældreløse: {n}",
+        "orph_dev_entities": "Entiteter: {n}",
+        "orph_ignored_one": "{n} entitet ignoreret",
+        "orph_ignored_many": "{n} entiteter ignoreret",
+        "orph_waiting": "Venter på den første scanning",
+        "orph_never_scanned": "Ikke scannet endnu",
+        "orph_stat_removed": "Fjernet",
+        "orph_stat_removed_hint": "Siden Home Assistant startede",
+        "orph_stat_ignored": "Ignoreret",
+        "orph_all": "Alle",
+        "orph_confirm_devices_used": "Enheder, der stadig bruges af automatiseringer eller scripts: {n}. De kan holde op med at virke.",
+        "network_total": "Modtaget / sendt",
+        "update_to": "Opdater til {versions}",
+        "up_to_date": "Opdateret",
+        "export_csv": "Eksportér CSV",
+        "spares": "Lager",
+        "to_buy": "{n} at købe",
+        "set_stock": "Angiv lager",
+        "stock_type": "Batteritype",
+        "stock_count": "Antal",
+        "search_batteries": "Søg: navn, rum, type",
+        "no_match": "Intet batteri passer",
+        "auto_failed": "Mislykkede automatiseringer",
+        "auto_linked": "Utilgængelige tilknyttede entiteter",
+        "auto_sensor_unavailable": "Sensor utilgængelig",
+        "auto_unavailable": "Automation Monitor-sensorerne er utilgængelige.",
+        "auto_not_found": "Automation Monitor blev ikke fundet. Er Automation Monitor-integrationen installeret?",
+        "auto_all_ok": "Alt er i orden",
+        "auto_step": "Trin",
+        "auto_streak": "{n} fejl i træk",
+        "auto_used_by": "Bruges af",
+        "auto_trace": "Sporing",
+        "auto_edit": "Rediger",
+        "auto_clear": "Ryd",
+        "auto_clear_all": "Ryd alle",
+        "auto_rebuild": "Opdater",
+        "auto_rebuild_title": "Genopbyg listen over entiteter, der bruges af automatiseringer, scripts og scener",
+        "auto_confirm_clear": "Ryd fejlen for {name}? Den bliver rapporteret igen ved næste fejl.",
+        "auto_confirm_clear_all": "Ryd alle mislykkede automatiseringer? De bliver rapporteret igen ved næste fejl.",
+        "auto_show_more": "Vis {n} flere",
+        "auto_show_less": "Vis færre",
+        "auto_last_failure": "Seneste fejl",
+        "unsaved": "Ikke-gemte ændringer",
+        "discard": "Kassér",
+        "containers": "Containere",
+        "mk_title": "{n} opdateringer tilgængelige",
+        "mk_title_one": "1 opdatering tilgængelig",
+        "mk_checked": "Kontrolleret {when}",
+        "mk_next": "næste kontrol {when}",
+        "mk_failed": "{n} kunne ikke kontrolleres",
+        "mk_notes": "Udgivelsesnoter",
+        "mk_install": "Opdater",
+        "mk_major": "major",
+        "mk_minor": "minor",
+        "mk_patch": "patch",
+        "gh_connected": "GitHub forbundet",
+        "gh_not_connected": "Ingen GitHub-konto forbundet",
+        "gh_retry": "grænsen nået, nyt forsøg {when}",
+        "tab_containers": "Containere og processer",
+        "settings_system": "System-tærskler",
+        "settings_system_hint": "Hvornår CPU, RAM, disk, temperatur og swap bliver orange og røde",
+        "settings_unavailable": "Disse indstillinger kan ikke vises her: åbn Konfigurer",
+        "gh_requests": "{n} forespørgsler tilbage",
+        "tab_status": "Status",
+        "st_score": "helbred / 100",
+        "st_point": "1 punkt at se på",
+        "st_points": "{n} punkter at se på",
+        "st_all_good": "Alt er fint",
+        "st_priority": "Håndteres først",
+        "st_priority_hint": "kritiske først",
+        "st_view": "Vis",
+        "st_n_bad": "{n} kritiske",
+        "st_n_warn": "{n} at holde øje med",
+        "st_n_info": "{n} info",
+        "st_n_good": "{n} OK",
+        "st_up": "kørt i {time}",
+        "st_normal": "Alt normalt",
+        "st_high": "Højt: {what}",
+        "st_stopped": "{n} stoppet",
+        "st_all_running": "Alt kører",
+        "st_available": "{n} tilgængelige",
+        "st_gave_up": "{n} opgivet",
+        "st_unavailable": "{n} utilgængelige",
+        "st_failing": "{n} fejler",
+        "st_linked": "{n} tilknyttede entiteter utilgængelige",
+        "st_to_replace": "{n} skal skiftes",
+        "st_changed": "{n} ændrede filer",
+        "st_to_push": "{n} at pushe",
+        "st_error": "Seneste synkronisering mislykkedes",
+        "st_pushed": "pushet {when}",
+        "st_entities": "{n} entiteter",
+        "st_devices": "{n} enheder",
+        "st_none": "Ingen",
+        "st_scanned": "scannet {when}",
+        "st_device": "1 enhed",
+        "modules_tabs": "Moduler og faner",
+        "modules_tabs_hint": "Ordn grupperne med ↑ ↓ og modulerne i en gruppe ved at trække i ═; den første fane åbnes som standard.",
+        "settings_display": "Visning",
+        "hide_header": "Skjul den øverste bjælke",
+        "hide_header_hint": "Bjælken med titlen og menuknappen over fanerne; på en telefon flyttes menuknappen ved siden af fanerne.",
+        "hide_header_off": "Nej",
+        "hide_header_all": "For alle",
+        "hide_header_non_admin": "For ikke-administratorer",
+        "hide_header_non_admin_note": "Panelet er indtil videre kun åbent for administratorer: dette valg gælder, hvis det åbnes for andre brugere.",
+        "shortcuts": "Genveje",
+        "shortcuts_hint": "Runde ikoner ved siden af genstartsknapperne på fanen System; hvert vises kun, når dets side er tilgængelig.",
+        "buttons": "Knapper",
+        "buttons_hint": "Genindlæs konfiguration, Genstart og Genstart værten på fanen System; hver slået fra skjules.",
+        "enabled": "Aktiveret",
+        "disabled": "Deaktiveret",
+        "tab_default": "standard",
+        "drag": "Flyt",
+        "st_hint": "Instansens tilstand med ét blik",
+        "stopped_allowed": "Stoppet (tilladt)",
+        "tab_system": "Ressourcer",
+        "tab_watchdog": "Vagtpost",
+        "tab_marketplace": "Opdateringer",
+        "tab_orphans": "Oprydning",
+        "tab_automations": "Automatiseringer",
+        "tab_batteries": "Batterier",
+        "tab_git_sync": "Versionering",
+        "group_reliability": "Pålidelighed",
+        "group_maintenance": "Vedligeholdelse",
+        "group_devices": "Enheder",
+        "move_up": "Flyt op",
+        "move_down": "Flyt ned",
+        "upd_backup": "Tag backup før installation",
+        "upd_available": "Tilgængelige: {n}",
+        "upd_uptodate": "Opdateret: Home Assistant {system}, tilføjelser {addons}, enheder og tjenester {devices}",
+        "upd_restart_core": "Genstarter Home Assistant",
+        "upd_restart_supervisor": "Genstarter Supervisor",
+        "upd_restart_os": "Genstarter værten",
+        "upd_confirm": "Installér {name} {version}?",
+        "upd_marketplace": "Marketplace",
+        "upd_all_confirm": "Installér de {n} opdateringer efter hinanden?",
+        "upd_all_restart": "Home Assistant genstarter til sidst.",
+        "upd_all_os_later": "Home Assistant OS venter til bagefter: installér det, når Home Assistant er tilbage.",
+        "tab_backups": "Sikkerhedskopier",
+        "bk_ago": "Seneste sikkerhedskopi {when}",
+        "bk_none": "Ingen sikkerhedskopi endnu",
+        "bk_size": "Størrelse på den seneste",
+        "bk_locations": "Placeringer",
+        "bk_locations_ok": "{ok} / {total} opdateret",
+        "bk_days": "Seneste 30 dage",
+        "bk_list": "Sikkerhedskopier",
+        "bk_auto": "Automatisk",
+        "bk_manual": "Manuel",
+        "bk_now": "Tag sikkerhedskopi nu",
+        "bk_settings": "Indstillinger for sikkerhedskopi",
+        "bk_old": "Den seneste vellykkede sikkerhedskopi er ældre end {n} dage.",
+        "bk_failed_location": "Mislykkedes",
+        "bk_ok_location": "Opdateret",
+        "bk_kept": "{n} gemt",
+        "bk_read_failed": "Sikkerhedskopierne kunne ikke læses: {error}",
+        "upd_heading": "Home Assistant, tilføjelser og enheder",
+        "upd_device": "Enhed",
+        "mk_update_marketplace": "Opdater Marketplace",
+        "upd_available_detail": "Tilgængelige: {n} ({system} uden for Marketplace, {marketplace} Marketplace)",
+        "upd_uptodate_short": "Opdateret: {n}",
+        "tab_silent": "Tavse enheder",
+        "sl_silent": "Tavse",
+        "sl_weak": "Svagt signal",
+        "sl_tracked": "Fulgte enheder",
+        "sl_ignored": "Ignoreret",
+        "sl_n_silent": "{n} tavse",
+        "sl_n_weak": "{n} med svagt signal",
+        "sl_all_heard": "Alle hørt",
+        "sl_followed": "{n} enheder fulgt",
+        "sl_all": "Alle",
+        "sl_none": "Alle fulgte enheder har givet lyd fra sig for nylig, med godt signal.",
+        "sl_heard": "hørt {when}",
+        "sl_unavailable_since": "utilgængelig siden {when}",
+        "sl_battery": "batteri {n} %",
+        "sl_battery_unknown": "batteri",
+        "sl_mains": "lysnet",
+        "sl_ignore": "Ignorer",
+        "sl_hint": "Tavs: intet modtaget i over {battery} t på batteri, {mains} t på lysnet. Svagt signal: LQI under 50, RSSI under −80 dBm.",
+        "sl_ignored_done": "Ignoreret: {name}",
+        "sl_view_list": "Liste",
+        "sl_view_zigbee": "Zigbee-netværk",
+        "sl_view_zwave": "Z-Wave-netværk",
+        "sl_view_matter": "Matter-netværk",
+        "sl_net_reload": "Læs igen",
+        "sl_net_loading": "Læser netværket…",
+        "sl_net_scanning": "Zigbee2MQTT scanner sit netværk, det kan tage et par minutter…",
+        "sl_net_failed": "Netværket kunne ikke læses: {error}",
+        "sl_net_timeout": "Zigbee2MQTT svarede ikke på {topic}.",
+        "sl_net_heard": "{n} hørt",
+        "sl_net_only": "Kun tavse",
+        "sl_net_matter_hint": "Matter giver ingen nabotabel: hver enhed vises under sit netværk (Thread, Wi-Fi, Ethernet), routere først, en bros enheder under den.",
+        "sl_net_zwave_hint": "Z-Wave giver for hver enhed den sidste fungerende rute: dens forbindelse peger på den sidste repeater på ruten, de stiplede forbindelser følger ruterne mellem repeatere; signalet er RSSI (dBm).",
+        "sl_role_hub": "Netværk",
+        "sl_role_coordinator": "Koordinator",
+        "sl_role_router": "Router",
+        "sl_role_bridge": "Bro",
+        "sl_role_end": "Slutenhed",
+        "sl_net_legend": "Hver forbindelse peger mod forælderen: grøn stærk, gul middel, rød svag, tykkere når stærkere; stiplet: slutenhed; prikket: mesh mellem routere",
+        "sl_net_map": "Netværkskort",
+        "sl_net_empty": "Ingen enheder fundet på dette netværk.",
+        "sl_net_via": "via {name}",
+        "sl_net_wifi": "Matter over Wi-Fi",
+        "sl_net_ethernet": "Matter over Ethernet",
+        "sl_net_other": "Andre Matter-enheder",
+        "sl_net_tree": "Liste efter router",
+        "sl_net_fit": "Vis alt",
+        "sl_net_labels": "Navne",
+        "sl_net_search": "Søg",
+        "sl_net_ip": "Wi-Fi / Ethernet",
+        "sl_net_role": "Rolle",
+        "sl_net_status": "Status",
+        "sl_net_parent": "Forælder",
+        "sl_net_model": "Model",
+        "sl_net_area": "Område",
+        "tab_logs": "Logfiler",
+        "lg_n_errors": "{n} fejl",
+        "lg_n_warnings": "{n} advarsler",
+        "lg_frequent": "Hyppig",
+        "lg_no_errors": "Ingen fejl",
+        "lg_no_frequent": "Ingen hyppige fejl",
+        "lg_n_occasional": "{n} lejlighedsvise fejl",
+        "lg_errors": "Fejl",
+        "lg_warnings": "Advarsler",
+        "lg_integrations": "Integrationer",
+        "lg_ignored": "Ignoreret",
+        "lg_level": "Niveau",
+        "lg_period": "Periode",
+        "lg_hour": "1 t",
+        "lg_day": "24 t",
+        "lg_since_start": "Siden start",
+        "lg_clear": "Ryd loggen",
+        "lg_clear_confirm": "Ryd Home Assistants log? Beskederne siden start slettes.",
+        "lg_full": "Hele loggen",
+        "lg_reload": "Genindlæs",
+        "lg_traceback": "Traceback",
+        "lg_none": "Ingen advarsler eller fejl i denne periode.",
+        "lg_no_entry": "Ingen post fra denne integration at genindlæse.",
+        "tab_database": "Database",
+        "db_size": "Størrelse",
+        "db_limit": "Advarer over {n} GiB",
+        "db_no_size": "Størrelse ukendt for denne motor",
+        "db_days": "{n} dage",
+        "db_retention": "Opbevaring",
+        "db_no_auto_purge": "Opbevaring, uden automatisk oprydning",
+        "db_states_day": "Tilstande på 24 t",
+        "db_engine": "Motor",
+        "db_repack": "Ryd op og komprimer",
+        "db_repack_confirm": "Slette historikken ældre end {n} dage og komprimere databasen? Databasen er optaget imens.",
+        "db_over": "Over {n} GiB",
+        "db_recount": "Tæl igen",
+        "db_excluded": "Udelukket",
+        "db_purge": "Slet deres historik",
+        "db_purge_confirm": "Slette hele historikken for de {n} valgte entiteter? Det kan ikke fortrydes.",
+        "db_exclude": "For at stoppe med at gemme dem, tilføj til configuration.yaml:",
+        "db_copy": "Kopiér",
+        "db_copied": "Kopieret",
+        "db_adv_title": "Anbefalet konfiguration",
+        "db_adv_sub": "−{pct} % af tilstandene om dagen · {n} enheder → {lines} linjer",
+        "db_adv_pick": "Markér de integrationer, der skal ud af recorder.",
+        "db_adv_none": "Intet at anbefale: ingen integration skriver mange tilstande, som ingen læser.",
+        "db_adv_whole": "Hele domænet",
+        "db_adv_entities": "{n} enheder",
+        "db_adv_lines": "{g} jokertegn + {e} enheder",
+        "db_adv_day": "{n} tilstande om dagen",
+        "db_adv_noisy": "Kun visning",
+        "db_adv_stats": "Mest statistik",
+        "db_adv_kept": "+{n} beholdt",
+        "db_adv_kept_title": "Udelad også de {n} enheder, der beholdes for deres historik eller statistik",
+        "db_adv_replace": "Erstat afsnittet exclude: under recorder: i configuration.yaml med:",
+        "db_adv_add": "configuration.yaml kunne ikke læses: tilføj disse linjer til afsnittet exclude: under recorder: sammen med dem, der allerede er der:",
+        "db_pick_hint": "Vælg enheder, eller fold en ud for at vælge nogle af dens entiteter, for at rydde deres historik eller udelukke dem fra optageren.",
+        "db_none": "Ingen tilstand gemt på 24 timer.",
+        "db_top": "Enheder, der skriver mest (24 t)",
+        "db_counted": "talt {when}",
+        "db_n_states": "{n} tilstande på 24 t",
+        "db_entities_one": "1 entitet",
+        "db_entities_many": "{n} entiteter",
+        "db_excluded_some": "{n} udelukket",
+        "db_more_one": "1 entitet mere",
+        "db_more": "{n} entiteter mere",
+        "db_unfold": "Dens entiteter",
+        "db_no_device": "Ingen enhed",
+        "db_growth": "Vækst på {n} dage",
+        "db_growth_title": "Ændring af størrelsen ud fra de daglige gennemsnit, recorderen gemmer for størrelsessensoren (30 dage tegnet)",
+        "db_free": "Frigivet ved repack",
+        "db_free_title": "Ledig plads i databasen, givet tilbage af “Ryd op og komprimer”",
+        "db_tables": "Tabeller",
+        "db_rows": "{n} rækker",
+        "db_rows_one": "1 række",
+        "tab_security": "Sikkerhed",
+        "sc_refused": "Afviste logins",
+        "sc_refused_day": "Afviste logins · 24 t",
+        "sc_admins_no_mfa": "Admins uden 2FA",
+        "sc_n_of": "{n} af {total}",
+        "sc_tokens": "Langtidstokens",
+        "sc_tokens_unused": "{n} ubrugte",
+        "sc_no_external": "Ingen ekstern URL",
+        "sc_scanned": "scannet {when}",
+        "sc_scan": "Scan nu",
+        "sc_internet": "Internet",
+        "sc_local": "Lokalt netværk",
+        "sc_attempts": "×{n}",
+        "sc_last": "seneste {when}",
+        "sc_banned": "Udelukket",
+        "sc_ignore": "Ignorer",
+        "sc_unignore": "Stop med at ignorere",
+        "sc_ignored": "Ignoreret",
+        "sc_days7": "7 dage",
+        "sc_none_refused": "Ingen afviste logins i 7 dage.",
+        "sc_ban_on": "Automatisk udelukkelse slået til: en IP udelukkes efter {n} fejl (http: login_attempts_threshold).",
+        "sc_ban_off": "Automatisk udelukkelse slået fra (http: ip_ban_enabled).",
+        "sc_n_bans": "{n} IP udelukket i ip_bans.yaml.",
+        "sc_bans_untracked": "IP-blokeringer følges ikke.",
+        "sc_accounts": "Konti",
+        "sc_owner": "Ejer",
+        "sc_admin": "Administrator",
+        "sc_user": "Bruger",
+        "sc_local_only": "kun lokalt login",
+        "sc_active_when": "aktiv {when}",
+        "sc_never_active": "aldrig aktiv",
+        "sc_sessions": "sessioner: {n}",
+        "sc_mfa": "2FA",
+        "sc_no_mfa": "Uden 2FA",
+        "sc_local_pill": "Lokal",
+        "sc_disabled": "Deaktiveret",
+        "sc_created": "oprettet {when}",
+        "sc_used": "brugt {when}",
+        "sc_used_from": "brugt {when} fra {ip}",
+        "sc_never_used": "aldrig brugt",
+        "sc_unused": "Ubrugt",
+        "sc_revoke": "Tilbagekald",
+        "sc_revoke_confirm": "Tilbagekald tokenet \"{name}\"? Det, der bruger det, kan ikke længere forbinde.",
+        "sc_tokens_note": "Kun langtidstokens vises; sessioner fra apps og browsere tælles pr. konto.",
+        "sc_exposure": "Eksponering",
+        "sc_https_ok": "Ekstern URL med HTTPS",
+        "sc_https_no": "Ekstern URL uden HTTPS",
+        "sc_proxy": "Betroede proxyer",
+        "sc_no_proxy": "Ingen betroet proxy",
+        "sc_ip_ban": "IP-udelukkelse",
+        "sc_on_n": "til · {n} forsøg",
+        "sc_off": "fra",
+        "sc_cloud": "Home Assistant Cloud",
+        "sc_connected": "forbundet",
+        "sc_not_connected": "ikke forbundet",
+        "sc_ok": "OK",
+        "sc_info": "Info",
+        "sc_check": "Tjek",
+        "sc_addons": "Tilføjelser",
+        "sc_addons_ok": "{total} · {ok} uden bemærkning",
+        "sc_unprotected": "Ikke beskyttet",
+        "sc_full_access": "Fuld adgang",
+        "sc_host_network": "Værtsnetværk",
+        "sc_protection_off": "beskyttet tilstand slået fra",
+        "sc_full_access_s": "fuld hardwareadgang",
+        "sc_host_network_s": "adgang til værtsnetværket",
+        "sc_rating": "sikkerhedsvurdering {n}/8",
+        "sc_config": "Konfiguration",
+        "sc_in_clear": "Loginoplysning i klartekst",
+        "sc_line": "linje {n}",
+        "sc_config_note": "Værdierne vises aldrig: kun filen, linjen og nøglen. Flyt dem til secrets.yaml.",
+        "sc_config_none": "Ingen loginoplysninger i klartekst i YAML-filerne.",
+        "sc_n_refused": "{n} afviste logins",
+        "sc_n_points": "{n} punkter at tjekke",
+        "sc_all_good": "Intet at rapportere",
+        "sc_n_unprotected": "{n} tilføjelser ikke beskyttet",
+        "sc_n_no_mfa": "{n} admins uden 2FA",
+        "sc_n_in_clear": "{n} loginoplysninger i klartekst",
+        "sc_n_unused": "{n} ubrugte tokens",
+        "card_admin_only": "System Hub: kun for administratorer",
+        "card_module": "Modul",
+        "card_module_off": "System Hub: slå modulet {module} til for at vise dette kort",
+        "card_groups": "Grupper",
+        "card_hide_ok": "Skjul det, der er i orden",
+        "card_show_title": "Vis titel",
+        "card_show_subtitle": "Vis undertitel",
+        "card_illustration": "Illustration",
+        "card_illustration_theme": "Illustrationstema",
+        "card_theme_auto": "Automatisk (følger temaet)",
+        "card_theme_day": "Dag",
+        "card_theme_night": "Nat",
+        "card_zoom": "Detaljeknap",
+        "card_zoom_in": "Vis detaljer",
+        "card_zoom_out": "Tilbage til kompakt visning",
+        "sc_allowed": "Tilladt",
+        "sc_allow": "Tillad",
+        "sc_disallow": "Tilbagekald",
+        "mk_backing_up": "Sikkerhedskopierer Home Assistant…",
+        "mk_installing": "Installerer {n} / {total}: {name}",
+        "mk_queued": "Venter",
+        "sc_outbound": "Udgående forbindelser",
+        "sc_ob_hosts": "Kontaktede værter · 7 dage",
+        "sc_ob_new_n": "{n} nye",
+        "sc_ob_new": "Ny",
+        "sc_ob_all": "Alle",
+        "sc_ob_custom_only": "Kun brugerdefinerede",
+        "sc_ob_all_known": "Markér alle som kendte",
+        "sc_ob_known": "Kendt",
+        "sc_ob_fold": "Skjul værterne for {name}",
+        "sc_ob_unfold": "Vis værterne for {name}",
+        "sc_ob_group_sub": "{hosts} værter · {n} forbindelser · seneste {when}",
+        "sc_ob_custom": "Brugerdefineret",
+        "sc_ob_core": "Core",
+        "sc_ob_connections": "{n} forbindelser",
+        "sc_ob_first": "første kontakt {when}",
+        "sc_ob_learning": "Indlæring indtil {when}: værter set indtil da regnes som kendte.",
+        "sc_ob_note": "Forbindelser åbnet af Home Assistant Core, tilknyttet den integration, der beder om dem; gemt i 7 dage (tilføjelser og Supervisor ses ikke). Omkostning ved sporingen indtil nu: {ms} ms for {n} forbindelser.",
+        "sc_ob_summary": "{integrations} integrationer · {hosts} værter",
+        "sc_ob_off": "Spores ikke. Slå det til under Indstillinger → Sikkerhed; slået fra opfanges intet, og intet forbruges.",
+        "sc_ob_none": "Ingen forbindelse set endnu.",
+        "sc_n_outbound_new": "{n} nye udgående værter",
+        "sc_ob_unattributed": "Ikke tilknyttet",
+        "sc_ob_partial": "aiohttp's resolver kunne ikke opfanges: de fleste HTTP-forbindelser ses ikke.",
+        "sub_security": "Logins",
+        "sub_security_accounts": "Konti",
+        "sub_security_system": "Tilføjelser og konfiguration",
+        "sub_security_outbound": "Udgående",
+        "purge": "Oprydning",
+        "tab_purge": "Oprydning",
+        "pg_folders": "Mapper",
+        "pg_to_delete": "Filer ældre end {n} dage",
+        "pg_reclaim": "Plads at frigøre",
+        "pg_last": "Seneste oprydning",
+        "pg_last_done": "{n} filer slettet, {size} frigjort",
+        "pg_never": "Ikke kørt endnu",
+        "pg_now": "Ryd op nu",
+        "pg_confirm": "Slet {n} filer ({size}), der ikke er ændret i {days} dage? Det kan ikke fortrydes.",
+        "pg_errors": "{n} filer kunne ikke slettes ved seneste oprydning",
+        "pg_files": "{n} filer, {size}",
+        "pg_oldest": "ældste {when}",
+        "pg_n_old": "{n} at slette · {size}",
+        "pg_nothing": "Intet at slette",
+        "pg_missing": "Mappe ikke fundet: intet at rydde op endnu",
+        "pg_missing_short": "Ikke fundet",
+        "pg_left_out": "Udeladt",
+        "pg_refused_root": "Konfigurationsmappen (eller en mappe, der indeholder den) ryddes aldrig op",
+        "pg_refused_protected": "Skjult mappe eller en af Home Assistants egne: ryddes aldrig op",
+        "pg_refused_outside": "Uden for konfigurationsmappen",
+        "pg_n_left_out": "{n} mapper udeladt",
+        "pg_rule": "Hver nat: filer ældre end {n} dage",
+        "pg_none": "Ingen mappe valgt: tilføj en med Konfigurer.",
+        "pk_title": "Vælg mapper, der skal ryddes op",
+        "pk_sub": "Kun mapper i /config",
+        "pk_back": "Tilbage",
+        "pk_up": "Overordnet mappe",
+        "pk_search": "Søg",
+        "pk_name": "Navn",
+        "pk_content": "Indhold",
+        "pk_modified": "Ændret",
+        "pk_protected": "Beskyttet",
+        "pk_empty": "Ingen undermapper her",
+        "pk_old": "{n} ældre end {days} d",
+        "pk_use": "Brug {n} mapper",
+        "pk_open": "Åbn",
+        "pk_many": "{n}+ filer",
+        "pg_choose": "Vælg mapper",
+        "pg_remove": "Fjern",
+        "pk_this": "Vælg denne mappe",
+        "panel_outdated": "System Hub blev opdateret til {version}, mens denne side var åben: genindlæs den for at bruge det nye panel.",
+        "panel_reload": "Genindlæs siden",
+        "sl_view_bluetooth": "Bluetooth-netværk",
+        "sl_net_bluetooth_hint": "Bluetooth har intet mesh: hver enhed hænger på den scanner, Home Assistant bruger til den, de prikkede linjer går til de andre scannere, der hører den; en proxy når Home Assistant via netværket.",
+        "sl_role_adapter": "Bluetooth-adapter",
+        "sl_role_proxy": "Bluetooth-proxy",
+        "sl_role_device": "Enhed",
+        "sl_role_hub_ha": "Home Assistant",
+        "sl_net_bt_legend": "Hver forbindelse peger på den scanner, Home Assistant bruger: grøn over −70 dBm, gul til −80, rød derunder, tykkere når stærkere; prikket: de andre scannere, der hører enheden",
+        "sl_net_scanners": "{n} scannere",
+        "sl_net_unknown": "{n} ukendte sendere",
+        "sl_net_slots": "{used}/{total} pladser",
+        "sl_net_active": "aktiv",
+        "sl_net_passive": "passiv",
+        "sl_net_connected": "forbundet",
+        "sl_net_offline": "offline",
+        "sl_net_scan": "Scanner",
+        "sl_net_grid": "Hvem hører hvem",
+        "sl_net_grid_last": "Sidst hørt",
+        "sl_net_grid_hint": "RSSI i dBm: grøn over −70, gul til −80, rød derunder; omkranset: den scanner, Home Assistant bruger.",
+        "sc_ack": "Kvittér",
+        "sc_unack": "Annullér kvittering",
+        "sc_acked": "Kvitteret"
+      }
+    },
+    "battery_type": {
+      "options": {
+        "rechargeable": "Indbygget genopladeligt batteri"
+      }
+    }
+  }
+}
