@@ -81,8 +81,8 @@ jobs:
           import fs from 'node:fs';
           const file = fs.readFileSync('ha_system_hub/app/server.mjs', 'utf8');
           const required = [
-            'app.set("trust proxy", false)',
-            'redirect: "error"',
+            /app\\.set\\(["']trust proxy["'],\\s*false\\)/,
+            /redirect:\\s*["']error["']/,
             'metadata.google.internal.'
           ];
           const missing = required.filter((value) => !file.includes(value));
