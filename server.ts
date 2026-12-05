@@ -320,6 +320,7 @@ async function fetchCoreEndpoint<T = any>(
           'Content-Type': 'application/json',
           ...(init?.headers || {}),
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {
@@ -343,6 +344,7 @@ async function fetchSupervisorEndpoint<T = any>(subPath: string): Promise<T | nu
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
     if (res.ok) {
