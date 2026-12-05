@@ -41,7 +41,7 @@ jobs:
         id: matrix
         uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
         with:
-          architectures: '["amd64","aarch64","armv7","armhf"]'
+          architectures: '["amd64","aarch64"]'
           image-name: ha-system-hub-ai
           registry-prefix: ghcr.io/uyz61
 
