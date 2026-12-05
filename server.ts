@@ -352,6 +352,40 @@ app.post('/api/ha/fetch-logs', async (req: Request, res: Response) => {
   }
 });
 
+app.post('/api/ha/live-telemetry', async (req: Request, res: Response) => {
+  try {
+    const { haUrl, haToken } = req.body ?? {};
+    const effectiveHaUrl =
+      typeof haUrl === 'string' && haUrl.trim()
+        ? haUrl.trim()
+        : process.env.HA_URL?.trim() || process.env.HA_INTERNAL_URL?.trim() || '';
+    const effectiveHaToken =
+      typeof haToken === 'string' && haToken.trim()
+        ? haToken.trim()
+        : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || '';
+
+    if (!effectiveHaUrl || !effectiveHaToken) {
+      res.status(400).json({ error: 'haUrl ve haToken alanları gereklidir.' });
+      return;
+    }
+
+    const base = validateSafeHaUrl(effectiveHaUrl);
+    const headers = { Authorization: `Bearer ${effectiveHaToken}` };
+
+    const [configResp, statesResp] = await Promise.all([
+      fetch(new URL('/api/config', base).toString(), { headers }),
+      fetch(new URL('/api/states', base).toString(), { headers }),
+    ]);
+
+    const config = configResp.ok ? await configResp.json() : {};
+    const states = statesResp.ok ? await statesResp.json() : [];
+
+    res.json({ ok: true, config, states });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Home Assistant canlı verileri çekilemedi.' });
+  }
+});
+
 app.get('/api/git/status', async (_req: Request, res: Response) => {
   if (!fs.existsSync(path.join(__dirname, '.git'))) {
     res.json({

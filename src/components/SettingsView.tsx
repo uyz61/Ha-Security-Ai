@@ -1,4 +1,4 @@
-import { BellRing, CheckCircle2, CloudDownload, GitBranch, Send, UploadCloud } from 'lucide-react';
+import { BellRing, CheckCircle2, CloudDownload, Send } from 'lucide-react';
 import { useState } from 'react';
 import type { Language } from '../lib/systemHubEngine';
 
@@ -8,10 +8,6 @@ export interface HubSettings {
   haUrl: string;
   haToken: string;
   haNotifyService: string;
-  githubRepoUrl: string;
-  githubBranch: string;
-  gitAuthorName: string;
-  gitAuthorEmail: string;
 }
 
 interface SettingsViewProps {
@@ -23,7 +19,6 @@ interface SettingsViewProps {
   onSaveSettings: (next: HubSettings) => void;
   onTestHaNotify: () => Promise<{ ok: boolean; message: string }>;
   onPullHaLogs: () => Promise<{ ok: boolean; message: string }>;
-  onOpenGitHubPush?: () => void;
 }
 
 export function SettingsView({
@@ -35,7 +30,6 @@ export function SettingsView({
   onSaveSettings,
   onTestHaNotify,
   onPullHaLogs,
-  onOpenGitHubPush,
 }: SettingsViewProps) {
   const [draft, setDraft] = useState<HubSettings>(settings);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -82,8 +76,8 @@ export function SettingsView({
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {lang === 'tr'
-            ? 'Gemini AI otomatik analiz davranışını, tarayıcı uyarılarını ve isteğe bağlı canlı Home Assistant bağlantısını yapılandırın.'
-            : 'Configure Gemini AI auto-diagnosis behavior, browser alerts, and optional live Home Assistant integration.'}
+            ? 'Gemini AI otomatik analiz davranışını, tarayıcı uyarılarını ve canlı Home Assistant bağlantısını yapılandırın.'
+            : 'Configure Gemini AI auto-diagnosis behavior, browser alerts, and live Home Assistant integration.'}
         </p>
       </div>
 
@@ -146,7 +140,7 @@ export function SettingsView({
           <div className="flex items-center gap-2">
             <BellRing className="h-4 w-4 text-sky-600" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              {lang === 'tr' ? 'Canlı Home Assistant Bildirim Köprüsü (İsteğe Bağlı)' : 'Live Home Assistant Notification Bridge (Optional)'}
+              {lang === 'tr' ? 'Canlı Home Assistant Bağlantısı & Bildirim Köprüsü' : 'Live Home Assistant Connection & Notification Bridge'}
             </h2>
           </div>
 
@@ -200,7 +194,7 @@ export function SettingsView({
               className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-medium text-white hover:bg-sky-700"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{lang === 'tr' ? 'Ayarları Kaydet' : 'Save Settings'}</span>
+              <span>{lang === 'tr' ? 'Ayarları Kaydet ve Canlı Bağlan' : 'Save & Connect Live'}</span>
             </button>
 
             <button
@@ -234,101 +228,6 @@ export function SettingsView({
               {statusMsg.text}
             </p>
           )}
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-sky-600" />
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                {lang === 'tr' ? 'GitHub Tek Tıkla Yükleme Ayarları' : 'One-Click GitHub Upload Settings'}
-              </h2>
-            </div>
-
-            {onOpenGitHubPush && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSaveSettings(draft);
-                  onOpenGitHubPush();
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-950"
-              >
-                <UploadCloud className="h-3.5 w-3.5" />
-                <span>{lang === 'tr' ? 'GitHub Yükle Panelini Aç' : 'Open GitHub Push Panel'}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label htmlFor="settings-github-url" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                {lang === 'tr' ? 'Varsayılan GitHub Depo URL' : 'Default GitHub Repository URL'}
-              </label>
-              <input
-                id="settings-github-url"
-                type="url"
-                value={draft.githubRepoUrl}
-                onChange={(e) => setDraft({ ...draft, githubRepoUrl: e.target.value })}
-                placeholder="https://github.com/kullanici/ha-system-hub-ai"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="settings-github-branch" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                {lang === 'tr' ? 'Hedef Dal (Branch)' : 'Target Branch'}
-              </label>
-              <input
-                id="settings-github-branch"
-                type="text"
-                value={draft.githubBranch}
-                onChange={(e) => setDraft({ ...draft, githubBranch: e.target.value })}
-                placeholder="main"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="settings-git-author-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                {lang === 'tr' ? 'Commit Yazar Adı (İsteğe bağlı)' : 'Git Author Name (Optional)'}
-              </label>
-              <input
-                id="settings-git-author-name"
-                type="text"
-                value={draft.gitAuthorName}
-                onChange={(e) => setDraft({ ...draft, gitAuthorName: e.target.value })}
-                placeholder="Adınız Soyadınız"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="settings-git-author-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                {lang === 'tr' ? 'Commit E-posta (İsteğe bağlı)' : 'Git Author Email (Optional)'}
-              </label>
-              <input
-                id="settings-git-author-email"
-                type="email"
-                value={draft.gitAuthorEmail}
-                onChange={(e) => setDraft({ ...draft, gitAuthorEmail: e.target.value })}
-                placeholder="ornek@github.com"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-start">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-medium text-white hover:bg-sky-700"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{lang === 'tr' ? 'GitHub Ayarlarını Kaydet' : 'Save GitHub Settings'}</span>
-            </button>
-          </div>
         </section>
       </form>
     </div>

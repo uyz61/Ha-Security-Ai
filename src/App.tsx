@@ -7,18 +7,15 @@ import {
   Settings,
   ShieldAlert,
   Sun,
-  UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FaultsAndAlertsView } from './components/FaultsAndAlertsView';
-import { GitHubPushDrawer } from './components/GitHubPushDrawer';
 import { PanelHeaderScene } from './components/HubIllustrations';
 import { ModulesView } from './components/ModulesView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { RepoFilesView } from './components/RepoFilesView';
 import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
-import type { GitStatusPayload } from './lib/gitHelpers';
 import { GROUP_LABELS, UI_COPY } from './lib/i18n';
 import { fetchApiJson } from './lib/safeFetch';
 import { INITIAL_FAULTS, INITIAL_NOTIFICATIONS, INITIAL_SNAPSHOT } from './lib/seedData';
@@ -54,10 +51,6 @@ const DEFAULT_SETTINGS: HubSettings = {
   haUrl: '',
   haToken: '',
   haNotifyService: 'notify.mobile_app',
-  githubRepoUrl: '',
-  githubBranch: 'main',
-  gitAuthorName: '',
-  gitAuthorEmail: '',
 };
 
 const GROUP_ORDER: GroupId[] = ['system', 'security', 'reliability', 'maintenance', 'devices'];
@@ -125,40 +118,40 @@ export default function App() {
   const [batchAnalyzing, setBatchAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [githubDrawerOpen, setGithubDrawerOpen] = useState(false);
-  const [gitStatus, setGitStatus] = useState<GitStatusPayload | null>(null);
-  const [gitLoading, setGitLoading] = useState(false);
-  const [gitPushing, setGitPushing] = useState(false);
-  const [githubToken, setGithubToken] = useState('');
-  const [gitFeedback, setGitFeedback] = useState<{ ok: boolean; text: string; webUrl?: string } | null>(null);
   const [toastNotification, setToastNotification] = useState<NotificationItem | null>(null);
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
   );
 
-  const refreshGitStatus = useCallback(async () => {
-    setGitLoading(true);
+  const fetchLiveHaTelemetry = useCallback(async () => {
+    if (!settings.haUrl || !settings.haToken) return;
     try {
-      const { ok, data } = await fetchApiJson<GitStatusPayload>('api/git/status');
-      if (!ok) return;
-      setGitStatus(data);
-      if (data.remoteUrl) {
-        setSettings((prev) =>
-          prev.githubRepoUrl
-            ? prev
-            : { ...prev, githubRepoUrl: data.remoteUrl, githubBranch: data.branch || prev.githubBranch }
-        );
-      }
+      const { ok, data } = await fetchApiJson<{
+        config?: { version?: string; os_version?: string };
+        states?: Array<{ entity_id: string; state: string; attributes?: Record<string, unknown> }>;
+        error?: string;
+      }>('api/ha/live-telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ haUrl: settings.haUrl, haToken: settings.haToken }),
+      });
+      if (!ok || !data.config) return;
+      const cfg = data.config;
+      const states = Array.isArray(data.states) ? data.states : [];
+
+      setSnapshot((prev) => ({
+        ...prev,
+        haVersion: String(cfg.version || prev.haVersion),
+        osVersion: String(cfg.os_version || prev.osVersion),
+      }));
     } catch {
-      // Non-blocking status check
-    } finally {
-      setGitLoading(false);
+      // Non-blocking real telemetry fetch
     }
-  }, []);
+  }, [settings.haUrl, settings.haToken]);
 
   useEffect(() => {
-    refreshGitStatus();
-  }, [refreshGitStatus]);
+    fetchLiveHaTelemetry();
+  }, [fetchLiveHaTelemetry]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -401,135 +394,6 @@ export default function App() {
     }
   }
 
-  async function handleSaveGitRemote(repoUrl: string) {
-    setGitFeedback(null);
-    try {
-      const { ok, data } = await fetchApiJson<{ remoteUrl?: string; webUrl?: string; error?: string }>(
-        'api/git/remote',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repoUrl }),
-        }
-      );
-      if (!ok) {
-        setGitFeedback({ ok: false, text: data.error || 'Uzak depo kaydedilemedi.' });
-        return;
-      }
-      setSettings((prev) => ({ ...prev, githubRepoUrl: data.remoteUrl || prev.githubRepoUrl }));
-      setGitFeedback({
-        ok: true,
-        text: lang === 'tr' ? 'GitHub deposu bağlandı.' : 'GitHub remote saved.',
-        webUrl: data.webUrl,
-      });
-      await refreshGitStatus();
-    } catch (err) {
-      setGitFeedback({
-        ok: false,
-        text: err instanceof Error ? err.message : 'Ağ hatası',
-      });
-    }
-  }
-
-  async function handlePushToGithub(commitMessage: string, forcePush = false) {
-    setGitPushing(true);
-    setGitFeedback(null);
-    try {
-      const targetRepoUrl = settings.githubRepoUrl.trim() || gitStatus?.remoteUrl || '';
-      const targetBranch = settings.githubBranch.trim() || gitStatus?.branch || 'main';
-      const { ok, data } = await fetchApiJson<{
-        committed?: boolean;
-        branch?: string;
-        remoteUrl?: string;
-        webUrl?: string;
-        lastCommit?: GitStatusPayload['lastCommit'];
-        changedFiles?: GitStatusPayload['changedFiles'];
-        error?: string;
-      }>('api/git/push', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          repoUrl: targetRepoUrl,
-          branch: targetBranch,
-          commitMessage,
-          githubToken,
-          authorName: settings.gitAuthorName,
-          authorEmail: settings.gitAuthorEmail,
-          forcePush,
-        }),
-      });
-      if (!ok) {
-        setGitFeedback({ ok: false, text: data.error || 'GitHub yükleme başarısız oldu.' });
-        return;
-      }
-
-      setSettings((prev) => ({
-        ...prev,
-        githubRepoUrl: data.remoteUrl || prev.githubRepoUrl,
-        githubBranch: data.branch || prev.githubBranch,
-      }));
-      setGitStatus((prev) =>
-        prev
-          ? {
-              ...prev,
-              branch: data.branch || prev.branch,
-              remoteUrl: data.remoteUrl || prev.remoteUrl,
-              webUrl: data.webUrl || prev.webUrl,
-              ahead: 0,
-              lastCommit: data.lastCommit || prev.lastCommit,
-              changedFiles: Array.isArray(data.changedFiles) ? data.changedFiles : [],
-            }
-          : prev
-      );
-      setSnapshot((prev) => ({
-        ...prev,
-        gitSync: {
-          ...prev.gitSync,
-          branch: data.branch || prev.gitSync.branch,
-          remoteRepo: data.webUrl?.replace('https://github.com/', '') || prev.gitSync.remoteRepo,
-          changedFiles: 0,
-          ahead: 0,
-          changedFileList: [],
-          lastCommitHash: data.lastCommit?.shortHash || prev.gitSync.lastCommitHash,
-          lastCommitMessage: data.lastCommit?.message || prev.gitSync.lastCommitMessage,
-          lastCommitAgo: lang === 'tr' ? 'Az önce' : 'Just now',
-          lastPushAgo: lang === 'tr' ? 'Az önce' : 'Just now',
-          lastError: null,
-        },
-      }));
-      setGitFeedback({
-        ok: true,
-        text:
-          lang === 'tr'
-            ? data.committed
-              ? `Değişiklikler commit edildi ve GitHub (${data.branch}) dalına yüklendi.`
-              : `Depo güncel; mevcut commitler GitHub (${data.branch}) dalına gönderildi.`
-            : data.committed
-              ? `Committed and pushed cleanly to ${data.branch}.`
-              : `Pushed cleanly to ${data.branch}.`,
-        webUrl: data.webUrl,
-      });
-    } catch (err) {
-      setGitFeedback({
-        ok: false,
-        text: err instanceof Error ? err.message : 'GitHub yükleme hatası',
-      });
-    } finally {
-      setGitPushing(false);
-    }
-  }
-
-  async function handleQuickGitPush() {
-    const hasRepo = Boolean(settings.githubRepoUrl.trim() || gitStatus?.remoteUrl);
-    const hasToken = Boolean(githubToken.trim() || gitStatus?.hasServerToken);
-    if (!hasRepo || !hasToken) {
-      setGithubDrawerOpen(true);
-      return;
-    }
-    setGithubDrawerOpen(true);
-    await handlePushToGithub('');
-  }
-
   const t = UI_COPY[lang];
   const issueModulesCount = health.counts.bad + health.counts.warn + health.counts.info;
 
@@ -614,7 +478,7 @@ export default function App() {
 
           {/* Right Architectural Scene + Frosted Action Buttons */}
           <div className="relative flex w-full items-center justify-end sm:h-full sm:w-auto sm:shrink-0">
-            <div className="pointer-events-none hidden items-end self-end md:flex mr-48 lg:mr-56">
+            <div className="pointer-events-none hidden items-end self-end md:flex mr-36 lg:mr-44">
               <PanelHeaderScene
                 score={health.score}
                 tone={health.tone}
@@ -626,28 +490,10 @@ export default function App() {
             <div className="relative z-10 flex w-full items-center justify-end gap-1.5 sm:w-auto">
               <button
                 type="button"
-                onClick={() => {
-                  setGithubDrawerOpen(true);
-                  refreshGitStatus();
-                }}
-                aria-label={t.githubUpload}
-                className="relative mr-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-white/85 px-2.5 text-xs font-semibold text-slate-800 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white sm:mr-0 dark:bg-slate-800/85 dark:text-slate-100 dark:ring-slate-700"
-              >
-                <UploadCloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                <span>{t.githubUpload}</span>
-                {gitStatus && gitStatus.changedFiles.length > 0 && (
-                  <span className="grid h-4 min-w-[16px] place-items-center rounded-full bg-[#f5a623] px-1 font-mono text-[10px] font-bold text-white">
-                    {gitStatus.changedFiles.length}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
                 aria-label={lang === 'tr' ? 'Durumu yenile' : 'Refresh status'}
                 onClick={() => {
                   setRefreshingTop(true);
-                  refreshGitStatus();
+                  fetchLiveHaTelemetry();
                   setTimeout(() => setRefreshingTop(false), 600);
                 }}
                 className="grid h-8 w-8 place-items-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700"
@@ -825,11 +671,6 @@ export default function App() {
             dark={darkMode}
             activeGroup={activeNav as GroupId}
             snapshot={snapshot}
-            gitStatus={gitStatus}
-            gitPushing={gitPushing}
-            onRefreshGitStatus={refreshGitStatus}
-            onOpenGitHubPush={() => setGithubDrawerOpen(true)}
-            onQuickGitPush={handleQuickGitPush}
             onUpdateSnapshot={setSnapshot}
             onDiagnoseTelemetry={(payload) => {
               handleCreateFault({
@@ -871,7 +712,6 @@ export default function App() {
             onSaveSettings={setSettings}
             onTestHaNotify={handleTestHaNotify}
             onPullHaLogs={handlePullHaLogs}
-            onOpenGitHubPush={() => setGithubDrawerOpen(true)}
           />
         )}
       </main>
@@ -933,24 +773,6 @@ export default function App() {
           setDrawerOpen(false);
         }}
         onRequestBrowserPush={handleRequestBrowserPush}
-      />
-
-      <GitHubPushDrawer
-        open={githubDrawerOpen}
-        lang={lang}
-        gitStatus={gitStatus}
-        loadingStatus={gitLoading}
-        pushing={gitPushing}
-        settings={settings}
-        githubToken={githubToken}
-        pushFeedback={gitFeedback}
-        onClose={() => setGithubDrawerOpen(false)}
-        onRefreshStatus={refreshGitStatus}
-        onChangeRepoUrl={(url) => setSettings((prev) => ({ ...prev, githubRepoUrl: url }))}
-        onChangeBranch={(branch) => setSettings((prev) => ({ ...prev, githubBranch: branch }))}
-        onChangeToken={setGithubToken}
-        onSaveRemote={handleSaveGitRemote}
-        onPush={handlePushToGithub}
       />
     </div>
   );

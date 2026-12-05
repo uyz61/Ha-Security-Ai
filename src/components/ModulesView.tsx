@@ -57,11 +57,6 @@ interface ModulesViewProps {
   dark: boolean;
   activeGroup: GroupId;
   snapshot: SystemHubSnapshot;
-  gitStatus?: GitStatusPayload | null;
-  gitPushing?: boolean;
-  onRefreshGitStatus?: () => void;
-  onOpenGitHubPush?: () => void;
-  onQuickGitPush?: () => Promise<void>;
   onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
   onDiagnoseTelemetry: (payload: {
     module: ModuleId;
@@ -144,11 +139,6 @@ export function ModulesView({
   dark,
   activeGroup,
   snapshot,
-  gitStatus,
-  gitPushing = false,
-  onRefreshGitStatus,
-  onOpenGitHubPush,
-  onQuickGitPush,
   onUpdateSnapshot,
   onDiagnoseTelemetry,
 }: ModulesViewProps) {
@@ -1095,19 +1085,13 @@ export function ModulesView({
           {/* Git Sync Card matching card-git-sync_932c5500.png */}
           {(() => {
             const g = snapshot.gitSync;
-            const liveChangedFiles = gitStatus
-              ? gitStatus.changedFiles.map((f) => `${f.status} ${f.path}`)
-              : g.changedFileList ?? [];
-            const liveChangedCount = gitStatus ? gitStatus.changedFiles.length : g.changedFiles;
-            const liveBranch = gitStatus?.branch || g.branch;
-            const liveRemoteLabel =
-              gitStatus?.webUrl?.replace('https://github.com/', '') ||
-              g.remoteRepo ||
-              'homeassistant-config';
-            const liveCommitHash = gitStatus?.lastCommit?.shortHash || g.lastCommitHash || '3f9c2ab';
-            const liveCommitMsg =
-              gitStatus?.lastCommit?.message || g.lastCommitMessage || 'chore(config): automated sync';
-            const liveCommitAgo = gitStatus?.lastCommit?.relativeTime || g.lastCommitAgo || '42 dk önce';
+            const liveChangedFiles = g.changedFileList ?? [];
+            const liveChangedCount = g.changedFiles;
+            const liveBranch = g.branch;
+            const liveRemoteLabel = g.remoteRepo || 'homeassistant-config';
+            const liveCommitHash = g.lastCommitHash || '3f9c2ab';
+            const liveCommitMsg = g.lastCommitMessage || 'chore(config): automated sync';
+            const liveCommitAgo = g.lastCommitAgo || '42 dk önce';
 
             const gTone: Tone = g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
 
@@ -1134,21 +1118,8 @@ export function ModulesView({
                 dark={dark}
                 refreshing={refreshingKey === 'git'}
                 onRefresh={() => {
-                  onRefreshGitStatus?.();
                   pulseRefresh('git', tr ? 'Git çalışma ağacı tarandı.' : 'Git tree refreshed.');
                 }}
-                headerAction={
-                  onOpenGitHubPush ? (
-                    <button
-                      type="button"
-                      onClick={onOpenGitHubPush}
-                      className="inline-flex h-6 items-center gap-1 rounded-full bg-white/75 px-2 text-[11px] font-semibold text-sky-800 ring-1 ring-white/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-white/12 dark:text-sky-200 dark:ring-white/20 dark:hover:bg-white/20"
-                    >
-                      <UploadCloud className="h-3 w-3" />
-                      <span>{tr ? 'Ayarla' : 'Setup'}</span>
-                    </button>
-                  ) : undefined
-                }
               >
                 <div className="rounded-xl bg-[#f1f3f5] p-3.5 dark:bg-slate-800/70">
                   <div className="text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
@@ -1215,30 +1186,6 @@ export function ModulesView({
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
-                    disabled={gitPushing}
-                    onClick={async () => {
-                      if (onQuickGitPush) {
-                        await onQuickGitPush();
-                      } else if (onOpenGitHubPush) {
-                        onOpenGitHubPush();
-                      }
-                    }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-sky-400 bg-white px-3.5 py-2 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 disabled:opacity-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-slate-800"
-                  >
-                    <GitCommit className="h-3.5 w-3.5" />
-                    <span>
-                      {gitPushing
-                        ? tr
-                          ? 'Yükleniyor...'
-                          : 'Pushing...'
-                        : tr
-                          ? "GitHub'a Yükle"
-                          : 'Commit & push'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => {
                       onUpdateSnapshot((prev) => ({
                         ...prev,
@@ -1253,7 +1200,7 @@ export function ModulesView({
                         tr ? 'Lovelace panoları YAML olarak dışa aktarıldı.' : 'Dashboards exported.'
                       );
                     }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-sky-400 bg-white px-3.5 py-2 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-slate-800"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-sky-400 bg-white px-3.5 py-2 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-slate-800"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>{tr ? 'Panoları dışa aktar' : 'Export dashboards'}</span>
