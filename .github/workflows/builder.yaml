@@ -83,8 +83,9 @@ jobs:
           const required = [
             /app\.set\(["']trust proxy["'],\s*false\)/,
             /redirect:\s*["']error["']/,
-            'metadata.google.internal.'
-          ];          const missing = required.filter((value) => !file.includes(value));
+            /metadata\.google\.internal\./
+          ];
+          const missing = required.filter((pattern) => !pattern.test(file));
           if (missing.length) {
             console.error('Generated add-on bundle is missing expected security controls:', missing);
             process.exit(1);
