@@ -62,6 +62,36 @@ jobs:
         with:
           persist-credentials: false
 
+      # Rebuild the frontend and bundle server.ts before Docker sees ./ha_system_hub.
+      # Without this step the image can silently ship a stale committed server.mjs.
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build add-on runtime bundle
+        run: bun run build:addon
+
+      - name: Verify generated security hardening
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = fs.readFileSync('ha_system_hub/app/server.mjs', 'utf8');
+          const required = [
+            'app.set("trust proxy", false)',
+            'redirect: "error"',
+            'metadata.google.internal.'
+          ];
+          const missing = required.filter((value) => !file.includes(value));
+          if (missing.length) {
+            console.error('Generated add-on bundle is missing expected security controls:', missing);
+            process.exit(1);
+          }
+          NODE
+
       - name: Build add-on image (no publish)
         uses: home-assistant/builder/actions/build-image@2026.09.0
         with:
