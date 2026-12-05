@@ -6,8 +6,6 @@ url: "https://github.com/uyz61/Ha-Security-Ai"
 arch:
   - amd64
   - aarch64
-  - armv7
-  - armhf
 startup: application
 boot: auto
 init: false
