@@ -93,18 +93,18 @@ export default function App() {
   const [faults, setFaults] = useState<FaultRecord[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.faults);
-      return raw ? (JSON.parse(raw) as FaultRecord[]) : INITIAL_FAULTS;
+      return raw ? (JSON.parse(raw) as FaultRecord[]) : [];
     } catch {
-      return INITIAL_FAULTS;
+      return [];
     }
   });
 
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.notifications);
-      return raw ? (JSON.parse(raw) as NotificationItem[]) : INITIAL_NOTIFICATIONS;
+      return raw ? (JSON.parse(raw) as NotificationItem[]) : [];
     } catch {
-      return INITIAL_NOTIFICATIONS;
+      return [];
     }
   });
 
@@ -117,7 +117,7 @@ export default function App() {
     }
   });
 
-  const [selectedFaultId, setSelectedFaultId] = useState<string | null>(INITIAL_FAULTS[0]?.id ?? null);
+  const [selectedFaultId, setSelectedFaultId] = useState<string | null>(null);
   const [analyzingFaultId, setAnalyzingFaultId] = useState<string | null>(null);
   const [batchAnalyzing, setBatchAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -779,6 +779,7 @@ export default function App() {
         {activeNav === 'status' && (
           <StatusOverview
             lang={lang}
+            haConnected={haConnected}
             health={health}
             areas={areas}
             faults={faults}
