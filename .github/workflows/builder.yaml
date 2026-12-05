@@ -81,11 +81,10 @@ jobs:
           import fs from 'node:fs';
           const file = fs.readFileSync('ha_system_hub/app/server.mjs', 'utf8');
           const required = [
-            /app\\.set\\(["']trust proxy["'],\\s*false\\)/,
-            /redirect:\\s*["']error["']/,
+            /app\.set\(["']trust proxy["'],\s*false\)/,
+            /redirect:\s*["']error["']/,
             'metadata.google.internal.'
-          ];
-          const missing = required.filter((value) => !file.includes(value));
+          ];          const missing = required.filter((value) => !file.includes(value));
           if (missing.length) {
             console.error('Generated add-on bundle is missing expected security controls:', missing);
             process.exit(1);
