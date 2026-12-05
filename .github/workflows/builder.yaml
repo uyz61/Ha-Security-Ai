@@ -12,7 +12,7 @@ on:
       - "src/**"
       - "scripts/sync-addon.mjs"
       - "package.json"
-      - "package-lock.json"
+      - "bun.lock"
 
 jobs:
   build:
@@ -32,7 +32,8 @@ jobs:
 
       - name: Regenerate add-on server bundle
         run: |
-          npm ci
+          npm install --global bun
+          bun install --frozen-lockfile
           npm run build:addon
 
       - name: Set up QEMU
