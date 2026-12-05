@@ -2,6 +2,18 @@ name: Build HA System Hub AI Add-on
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "ha_system_hub/**"
+      - "server.ts"
+      - "src/**"
+      - "scripts/sync-addon.mjs"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/builder.yaml"
   push:
     branches:
       - main
@@ -13,6 +25,7 @@ on:
       - "scripts/sync-addon.mjs"
       - "package.json"
       - "bun.lock"
+      - ".github/workflows/builder.yaml"
 
 jobs:
   build:
