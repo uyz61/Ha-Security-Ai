@@ -93,7 +93,9 @@ export default function App() {
   const [faults, setFaults] = useState<FaultRecord[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.faults);
-      return raw ? (JSON.parse(raw) as FaultRecord[]) : [];
+      return raw
+        ? (JSON.parse(raw) as FaultRecord[]).filter((fault) => !INITIAL_FAULTS.some((seed) => seed.id === fault.id))
+        : [];
     } catch {
       return [];
     }
@@ -102,7 +104,9 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.notifications);
-      return raw ? (JSON.parse(raw) as NotificationItem[]) : [];
+      return raw
+        ? (JSON.parse(raw) as NotificationItem[]).filter((item) => !item.id.startsWith('notif-seed-'))
+        : [];
     } catch {
       return [];
     }
