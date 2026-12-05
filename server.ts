@@ -107,14 +107,24 @@ function validateSafeHaUrl(rawUrl: string): URL {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('Home Assistant URL yalnızca http veya https olmalıdır.');
   }
-  if (parsed.hostname === '169.254.169.254' || parsed.hostname === 'metadata.google.internal') {
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('Home Assistant URL kullanıcı bilgisi, sorgu veya fragment içeremez.');
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    hostname === '169.254.169.254' ||
+    hostname === 'metadata.google.internal' ||
+    hostname === 'metadata.google.internal.' ||
+    hostname === '0.0.0.0'
+  ) {
     throw new Error('Bu hedef adres güvenlik nedeniyle engellendi.');
   }
   return parsed;
 }
 
 const app = express();
-app.set('trust proxy', true);
+// Do not trust client-supplied X-Forwarded-* headers. The add-on runs behind HA Ingress.
+app.set('trust proxy', false);
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/health', '/healthz'], (_req: Request, res: Response) => {
@@ -265,22 +275,32 @@ function buildHaEndpoint(baseUrl: string, subPath: string): string {
 }
 
 function getCoreUrlCandidates(explicitUrl?: string): string[] {
-  const candidates: string[] = [];
-  if (explicitUrl && explicitUrl.trim()) {
-    candidates.push(explicitUrl.trim());
+  const supervisorToken = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
+  const serverHaToken = Boolean(process.env.HA_TOKEN?.trim());
+
+  // Never send a server-held credential to a URL supplied by an HTTP client.
+  // In add-on mode the Supervisor endpoint is the trusted default. Optional
+  // HA_* URLs are operator-controlled environment configuration.
+  if (supervisorToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim(),
+      'http://supervisor/core',
+    ].filter((value): value is string => Boolean(value)))];
   }
-  if (process.env.HA_URL?.trim()) {
-    candidates.push(process.env.HA_URL.trim());
+  if (serverHaToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim(),
+    ].filter((value): value is string => Boolean(value)))];
   }
-  if (process.env.HA_INTERNAL_URL?.trim()) {
-    candidates.push(process.env.HA_INTERNAL_URL.trim());
-  }
-  if (process.env.SUPERVISOR_TOKEN?.trim()) {
-    candidates.push('http://supervisor/core');
-    candidates.push('http://homeassistant:8123');
-    candidates.push('http://172.30.32.1:8123');
-  }
-  return [...new Set(candidates.filter(Boolean))];
+
+  // Standalone mode: the URL and token are both supplied by the user.
+  return [...new Set([
+    explicitUrl?.trim(),
+    process.env.HA_INTERNAL_URL?.trim(),
+    process.env.HA_URL?.trim(),
+  ].filter((value): value is string => Boolean(value)))];
 }
 
 async function fetchCoreEndpoint<T = any>(
