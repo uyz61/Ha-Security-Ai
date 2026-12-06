@@ -247,7 +247,7 @@ export function ModulesView({
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
-                subtitle={`Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${r.load1m}`}
+                subtitle={resourcesAvailable ? `Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${r.load1m}` : (tr ? 'Canlı kaynak ölçümleri alınamadı' : 'Live resource measurements unavailable')}
                 statusText={
                   !resourcesAvailable
                     ? (tr ? 'Kaynak verisi yok' : 'No resource data')
@@ -275,23 +275,23 @@ export function ModulesView({
                 }
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <CpuGauge label="CPU" value={r.cpuPercent} display={`${r.cpuPercent}%`} tone={tones[0]} />
-                  <CpuGauge label="RAM" value={r.ramPercent} display={`${r.ramPercent}%`} tone={tones[1]} />
-                  <CpuGauge label="Disk" value={r.diskPercent} display={`${r.diskPercent}%`} tone={tones[2]} />
+                  <CpuGauge label="CPU" value={resourcesAvailable ? r.cpuPercent : 0} display={resourcesAvailable ? `${r.cpuPercent}%` : '—'} tone={resourcesAvailable ? tones[0] : 'info'} />
+                  <CpuGauge label="RAM" value={resourcesAvailable ? r.ramPercent : 0} display={resourcesAvailable ? `${r.ramPercent}%` : '—'} tone={resourcesAvailable ? tones[1] : 'info'} />
+                  <CpuGauge label="Disk" value={resourcesAvailable ? r.diskPercent : 0} display={resourcesAvailable ? `${r.diskPercent}%` : '—'} tone={resourcesAvailable ? tones[2] : 'info'} />
                   <CpuGauge
                     label={tr ? 'Sıcaklık' : 'Temp'}
-                    value={r.temperatureC}
-                    display={`${r.temperatureC}°C`}
-                    tone={tones[3]}
+                    value={resourcesAvailable ? r.temperatureC : 0}
+                    display={resourcesAvailable ? `${r.temperatureC}°C` : '—'}
+                    tone={resourcesAvailable ? tones[3] : 'info'}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <HubStatBox
-                    value={`↓${r.networkInKbps} KB/s`}
+                    value={resourcesAvailable ? `↓${r.networkInKbps} KB/s` : '—'}
                     label={tr ? 'Ağ indirme hızı' : 'Network inbound'}
                   />
                   <HubStatBox
-                    value={`↑${r.networkOutKbps} KB/s`}
+                    value={resourcesAvailable ? `↑${r.networkOutKbps} KB/s` : '—'}
                     label={tr ? 'Ağ yükleme hızı' : 'Network outbound'}
                   />
                 </div>
@@ -356,8 +356,9 @@ export function ModulesView({
           {/* Database Recorder Card */}
           {(() => {
             const db = snapshot.database;
-            const pct = Math.min(100, Math.round((db.sizeMb / db.maxSizeMb) * 100));
-            const dbTone: Tone = pct >= 90 ? 'warn' : pct >= 40 ? 'info' : 'good';
+            const databaseAvailable = hasLiveData('database');
+            const pct = databaseAvailable && db.maxSizeMb > 0 ? Math.min(100, Math.round((db.sizeMb / db.maxSizeMb) * 100)) : 0;
+            const dbTone: Tone = !databaseAvailable ? 'info' : pct >= 90 ? 'warn' : pct >= 40 ? 'info' : 'good';
             const maxWriter = Math.max(...db.topWriters.map((w) => w.events24h), 1);
             return (
               <HubCard
@@ -365,7 +366,7 @@ export function ModulesView({
                 subtitle={`${db.keepDays} ${tr ? 'gün saklama' : 'days retention'} · ${db.statesPerDay.toLocaleString()} ${
                   tr ? 'durum/gün' : 'states/day'
                 }`}
-                statusText={`${(db.sizeMb / 1024).toFixed(2)} GiB`}
+                statusText={databaseAvailable ? `${(db.sizeMb / 1024).toFixed(2)} GiB` : (tr ? 'Veritabanı ölçümü yok' : 'No database measurement')}
                 tone={dbTone}
                 scene="database"
                 icon={<Database className="h-5 w-5" />}
@@ -1641,7 +1642,8 @@ export function ModulesView({
             {/* Silent Devices Card */}
             {(() => {
               const silentCount = snapshot.silentDevices.filter((d) => d.silent).length;
-              const sTone: Tone = silentCount > 0 ? 'warn' : 'good';
+              const silentAvailable = hasLiveData('silent');
+              const sTone: Tone = !silentAvailable ? 'info' : silentCount > 0 ? 'warn' : 'good';
               return (
                 <HubCard
                   title={tr ? 'Sessiz Cihazlar' : 'Silent Devices'}
@@ -1651,9 +1653,9 @@ export function ModulesView({
                       ? tr
                         ? `${silentCount} sessiz`
                         : `${silentCount} silent`
-                      : tr
-                        ? 'Tümü aktif'
-                        : 'All active'
+                      : !silentAvailable
+                      ? (tr ? 'Veri yok' : 'No data')
+                      : tr ? 'Erişilemeyen varlık yok' : 'No unavailable entities'
                   }
                   tone={sTone}
                   scene="silent"
