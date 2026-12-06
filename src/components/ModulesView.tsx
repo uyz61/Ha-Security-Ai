@@ -164,7 +164,7 @@ export function ModulesView({
 
   useEffect(() => {
     const stillPending = requestedUpdateIds.filter((id) =>
-      snapshot.updates.marketplaceUpdates.some((item) => item.id === id)
+      snapshot.updates.marketplaceUpdates.some((item) => 'id' in item && item.id === id)
     );
     if (stillPending.length !== requestedUpdateIds.length) {
       setRequestedUpdateIds(stillPending);
@@ -865,7 +865,7 @@ export function ModulesView({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Live Home Assistant update entities. Actions call update.install; no optimistic success state. */}
           {(() => {
-            const updates = snapshot.updates.marketplaceUpdates;
+            const updates = snapshot.updates.marketplaceUpdates.filter((item) => 'id' in item);
             const marketplaceAvailable = hasLiveData('marketplace');
             const pendingCount = requestedUpdateIds.length;
             return (
