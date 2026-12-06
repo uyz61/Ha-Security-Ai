@@ -136,7 +136,7 @@ export function StatusOverview({
               <div className={`font-mono text-xl font-bold leading-tight tabular-nums ${healthColor}`}>
                 {health.score} / 100
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t.healthScore}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{t.healthScore} · {lang === 'tr' ? `%${health.coveragePercent} veri kapsamı` : `${health.coveragePercent}% data coverage`}</div>
             </div>
           </div>
 
