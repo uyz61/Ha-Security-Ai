@@ -60,7 +60,6 @@ interface ModulesViewProps {
   snapshot: SystemHubSnapshot;
   haUrl: string;
   haToken: string;
-  onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
   onRefreshTelemetry: () => Promise<void>;
   onDiagnoseTelemetry: (payload: {
     module: ModuleId;
@@ -145,7 +144,6 @@ export function ModulesView({
   snapshot,
   haUrl,
   haToken,
-  onUpdateSnapshot,
   onDiagnoseTelemetry,
   onRefreshTelemetry,
 }: ModulesViewProps) {
@@ -157,11 +155,9 @@ export function ModulesView({
   const [secExpanded, setSecExpanded] = useState(false);
   const [autoShowFailed, setAutoShowFailed] = useState(false);
   const [autoShowLinked, setAutoShowLinked] = useState(false);
-  const [gitShowFiles, setGitShowFiles] = useState(true);
   const [orphanSearch, setOrphanSearch] = useState('');
   const [orphanIntegration, setOrphanIntegration] = useState('all');
   const [orphanReasonFilter, setOrphanReasonFilter] = useState<'all' | OrphanReason>('all');
-  const [selectedOrphans, setSelectedOrphans] = useState<string[]>([]);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [requestedUpdateIds, setRequestedUpdateIds] = useState<string[]>([]);
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -965,99 +961,6 @@ export function ModulesView({
             );
           })()}
 
-          {/* Git Sync Card matching card-git-sync_932c5500.png */}
-          {(() => {
-            const g = snapshot.gitSync;
-            const liveChangedFiles = g.changedFileList ?? [];
-            const liveChangedCount = g.changedFiles;
-            const gitAvailable = hasLiveData('git_sync');
-            const liveBranch = gitAvailable ? (g.branch || '—') : '—';
-            const liveRemoteLabel = gitAvailable ? (g.remoteRepo || '—') : '—';
-            const liveCommitHash = gitAvailable ? (g.lastCommitHash || '—') : '—';
-            const liveCommitMsg = gitAvailable ? (g.lastCommitMessage || (tr ? 'Commit verisi yok' : 'No commit data')) : (tr ? 'Git bağlantısı yok' : 'Git source unavailable');
-            const liveCommitAgo = gitAvailable ? (g.lastCommitAgo || '—') : '—';
-
-            const gTone: Tone = !gitAvailable ? 'info' : g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
-
-            return (
-              <HubCard
-                title="Git Sync"
-                subtitle={`${liveBranch} → ${liveRemoteLabel}`}
-                statusText={!gitAvailable ? (tr ? 'Git verisi yok' : 'No Git data') : (g.lastError ? (tr ? 'Hata' : 'Error') : liveChangedCount > 0 ? (tr ? 'Değişiklik var' : 'Changes') : (tr ? 'Temiz' : 'Clean'))}
-                tone={gTone}
-                scene="git"
-                icon={<GitBranch className="h-5 w-5" />}
-                dark={dark}
-                refreshing={refreshingKey === 'git'}
-                onRefresh={undefined}
-              >
-                <div className="rounded-xl bg-[#f1f3f5] p-3.5 dark:bg-slate-800/70">
-                  <div className="text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                    {tr ? 'SON COMMIT' : 'LAST COMMIT'}
-                  </div>
-                  <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    {liveCommitMsg}
-                  </p>
-                  <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
-                    {liveCommitHash} · {liveCommitAgo}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setGitShowFiles((v) => !v)}
-                  className="flex w-full items-center justify-between pt-0.5 text-left text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  <span className="inline-flex items-center gap-1.5 font-semibold">
-                    {gitShowFiles ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    )}
-                    <span>{tr ? 'Değişen dosyalar' : 'Changed files'}</span>
-                  </span>
-                  <span className="font-mono text-slate-500 dark:text-slate-400">
-                    {liveChangedCount} {tr ? 'dosya' : 'files'}
-                  </span>
-                </button>
-
-                {gitShowFiles && liveChangedFiles.length > 0 && (
-                  <div className="max-h-40 space-y-1 overflow-y-auto pl-5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                    {liveChangedFiles.map((f) => (
-                      <div key={f} className="truncate">
-                        {f}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-2">
-                      <UploadCloud className="h-4 w-4 text-slate-400" />
-                      <span>{tr ? 'Son push' : 'Last push'}</span>
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {g.lastPushAgo ?? liveCommitAgo}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-2">
-                      <Layers className="h-4 w-4 text-slate-400" />
-                      <span>{tr ? 'Pano dışa aktarma' : 'Dashboard export'}</span>
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {g.lastExportAgo ?? '6 saat önce'} · {g.exportFilesCount ?? 3}{' '}
-                      {tr ? 'dosya' : 'files'}
-                    </span>
-                  </div>
-                </div>
-
-
-              </HubCard>
-            );
-          })()}
-
           {/* Backups Card */}
           {(() => {
             const bk = snapshot.backups;
@@ -1340,36 +1243,6 @@ export function ModulesView({
                 })}
               </div>
 
-              {/* Select All + Bulk Actions */}
-              {filteredOrphans.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-0.5">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={
-                        filteredOrphans.length > 0 &&
-                        filteredOrphans.every((o) => selectedOrphans.includes(o.id))
-                      }
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedOrphans(filteredOrphans.map((o) => o.id));
-                        } else {
-                          setSelectedOrphans([]);
-                        }
-                      }}
-                      className="h-4 w-4 rounded accent-sky-600"
-                    />
-                    <span>
-                      {tr
-                        ? `Gösterilen ${filteredOrphans.length} varlığı seç`
-                        : `Select the ${filteredOrphans.length} shown`}
-                    </span>
-                  </label>
-
-
-                </div>
-              )}
-
               {/* Orphan Rows */}
               <div className="space-y-2">
                 {filteredOrphans.length === 0 ? (
@@ -1384,26 +1257,10 @@ export function ModulesView({
                       item.reason === 'integration_removed' ||
                       item.reason === 'not_loaded' ||
                       item.reason === 'not_provided';
-                    const checked = selectedOrphans.includes(item.id);
                     return (
                       <HubRow
                         key={item.id}
                         tone={isCriticalReason ? 'bad' : 'warn'}
-                        leading={
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            aria-label={`Select ${item.name}`}
-                            onChange={(e) => {
-                              setSelectedOrphans((prev) =>
-                                e.target.checked
-                                  ? [...prev, item.id]
-                                  : prev.filter((id) => id !== item.id)
-                              );
-                            }}
-                            className="h-4 w-4 shrink-0 rounded accent-sky-600"
-                          />
-                        }
                         icon={
                           item.reason === 'not_provided' ? (
                             <Ghost className="h-4 w-4" />
