@@ -464,7 +464,7 @@ export function mapHaTelemetryToSnapshot(
     logs: Array.isArray(payload.logs),
     watchdog: false,
     automations: false,
-    marketplace: Array.isArray(payload.states),
+    marketplace: states.some((state) => state.entity_id.startsWith('update.')),
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
     git_sync: false,
