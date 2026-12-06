@@ -458,14 +458,14 @@ export function mapHaTelemetryToSnapshot(
       (typeof sup?.host?.memory_percent === 'number' || (typeof sup?.host?.memory_used === 'number' && typeof sup?.host?.memory_total === 'number' && sup.host.memory_total > 0) || parseNumericSensor(findStateByPatterns(states, [/memory_use_percent/i])) !== null) &&
       ((typeof sup?.host?.disk_used === 'number' && typeof sup?.host?.disk_total === 'number' && sup.host.disk_total > 0) || parseNumericSensor(findStateByPatterns(states, [/disk_use_percent/i])) !== null)
     ),
-    containers: Array.isArray(sup?.addons?.addons),
+    containers: Array.isArray(sup?.addons?.addons) && sup.addons.addons.length > 0,
     database: parseNumericSensor(findStateByPatterns(states, [/db_size/i, /database_size/i])) !== null,
     security: false,
     logs: Array.isArray(payload.logs),
     watchdog: false,
     automations: false,
-    marketplace: states.some((state) => state.entity_id.startsWith('update.')),
-    backups: Array.isArray(sup?.backups?.backups),
+    marketplace: Array.isArray(payload.states),
+    backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
     git_sync: false,
     silent: Array.isArray(payload.states),
