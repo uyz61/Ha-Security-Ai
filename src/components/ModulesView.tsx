@@ -414,7 +414,7 @@ export function ModulesView({
             return (
               <HubCard
                 title={db.engine === 'Unknown' ? (tr ? 'Veritabanı' : 'Recorder') : `${db.engine} Recorder`}
-                subtitle={!databaseAvailable ? (tr ? 'Veritabanı ölçüm kaynağı yok' : 'Database measurement source unavailable') : `${db.keepDays > 0 ? `${db.keepDays} ${tr ? 'gün saklama' : 'days retention'}` : (tr ? 'Saklama süresi ölçülmüyor' : 'Retention not measured')} · ${db.statesPerDay > 0 ? `${db.statesPerDay.toLocaleString()} ${tr ? 'durum/gün' : 'states/day'}` : (tr ? 'Kayıt sayısı ölçülmüyor' : 'State count not measured')}`}
+                subtitle={!databaseAvailable ? (tr ? 'MariaDB bağlantısı veya Recorder ölçümü yok' : 'MariaDB connection or Recorder metrics unavailable') : `${db.keepDays > 0 ? `${db.keepDays} ${tr ? 'gün saklama' : 'days retention'}` : (tr ? 'Saklama süresi HA Recorder ayarlarından okunmuyor' : 'Retention not exposed by HA Recorder')} · ${db.statesPerDay > 0 ? `${db.statesPerDay.toLocaleString()} ${tr ? 'kayıt/gün' : 'records/day'}` : (tr ? 'Kayıt sayısı ölçülmüyor' : 'Record count unavailable')}`}
                 statusText={databaseAvailable ? `${(db.sizeMb / 1024).toFixed(2)} GiB` : (tr ? 'Veritabanı ölçümü yok' : 'No database measurement')}
                 tone={dbTone}
                 scene="database"
@@ -435,8 +435,8 @@ export function ModulesView({
                   <HubRow
                     tone="info"
                     icon={<HelpCircle className="h-4 w-4" />}
-                    primary={tr ? 'Veritabanı ölçümü alınamıyor.' : 'Database measurements are unavailable.'}
-                    secondary={tr ? 'Boyut, kapasite ve kayıt istatistikleri gösterilmiyor.' : 'Size, capacity and recorder statistics are not shown without a live source.'}
+                    primary={tr ? 'MariaDB bağlantısı kurulamadı veya Recorder verisi bulunamadı.' : 'MariaDB connection or Recorder data is unavailable.'}
+                    secondary={tr ? 'Eklenti ayarlarında MariaDB host, veritabanı, kullanıcı ve parolayı kontrol edin.' : 'Check MariaDB host, database, username and password in add-on configuration.'}
                   />
                 ) : (
                   <>
