@@ -532,7 +532,9 @@ export default function App() {
       ? 'bg-gradient-to-r from-[#f7efef] via-[#f4eded] to-[#f2e9e9] dark:from-[#2c252c] dark:via-[#262934] dark:to-[#222733]'
       : health.tone === 'warn'
         ? 'bg-gradient-to-r from-[#f5f1ea] via-[#f2efe8] to-[#eeeae0] dark:from-[#2a2930] dark:via-[#262a35] dark:to-[#212632]'
-        : 'bg-gradient-to-r from-[#eef1f6] via-[#ebf0f6] to-[#e4eaf2] dark:from-[#262c3a] dark:via-[#222836] dark:to-[#1b212e]';
+        : health.tone === 'info'
+          ? 'bg-gradient-to-r from-[#edf4fc] via-[#e9f1fb] to-[#e3edf9] dark:from-[#222b3a] dark:via-[#202a39] dark:to-[#1c2635]'
+          : 'bg-gradient-to-r from-[#eef1f6] via-[#ebf0f6] to-[#e4eaf2] dark:from-[#262c3a] dark:via-[#222836] dark:to-[#1b212e]';
 
   const isGroupTab = GROUP_ORDER.includes(activeNav as GroupId);
 
@@ -549,7 +551,9 @@ export default function App() {
                   ? 'text-[#d1383e] ring-red-500/25 dark:text-red-400'
                   : health.tone === 'warn'
                     ? 'text-[#bd7b06] ring-amber-500/25 dark:text-amber-400'
-                    : 'text-[#2e7d32] ring-emerald-500/25 dark:text-emerald-400'
+                    : health.tone === 'info'
+                      ? 'text-[#2563eb] ring-sky-500/25 dark:text-sky-300'
+                      : 'text-[#2e7d32] ring-emerald-500/25 dark:text-emerald-400'
               }`}
             >
               <HeartPulse className="h-5 w-5" />
