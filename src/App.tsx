@@ -22,7 +22,7 @@ import { GROUP_LABELS, UI_COPY } from './lib/i18n';
 import type { GitStatusPayload } from './lib/gitHelpers';
 import { mapHaTelemetryToSnapshot, type LiveHaDataPayload } from './lib/haTelemetryMapper';
 import { fetchApiJson } from './lib/safeFetch';
-import { INITIAL_FAULTS, INITIAL_NOTIFICATIONS, INITIAL_SNAPSHOT } from './lib/seedData';
+import { createEmptySnapshot, INITIAL_FAULTS, INITIAL_NOTIFICATIONS } from './lib/seedData';
 import {
   buildNotificationFromFault,
   computeHealthScore,
@@ -87,7 +87,7 @@ export default function App() {
   });
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem(STORAGE_KEYS.theme) === 'dark');
   const [activeNav, setActiveNav] = useState<NavTab>('status');
-  const [snapshot, setSnapshot] = useState<SystemHubSnapshot>(INITIAL_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState<SystemHubSnapshot>(createEmptySnapshot());
   const [refreshingTop, setRefreshingTop] = useState(false);
 
   const [faults, setFaults] = useState<FaultRecord[]>(() => {
@@ -780,6 +780,14 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
+        {!haConnected && (
+          <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <strong>{lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.'}</strong>{' '}
+            {lang === 'tr'
+              ? 'Gerçek sistem verileri alınamıyor. Modüller doğrulanmamış verileri sağlıklı olarak göstermeyecek.'
+              : 'Live system data is unavailable. Modules will not present unverified data as healthy.'}
+          </div>
+        )}
         {activeNav === 'status' && (
           <StatusOverview
             lang={lang}
