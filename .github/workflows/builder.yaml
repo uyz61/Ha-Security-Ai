@@ -27,6 +27,10 @@ on:
       - "bun.lock"
       - ".github/workflows/builder.yaml"
 
+concurrency:
+  group: ha-system-hub-ai-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
