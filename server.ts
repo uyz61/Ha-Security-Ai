@@ -450,17 +450,17 @@ async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
       connectTimeout: 5000,
       enableKeepAlive: true,
     });
-    const [sizeRows] = await connection.query<any[]>(
+    const [sizeRows] = await connection.query(
       'SELECT COALESCE(SUM(data_length + index_length), 0) AS size_bytes FROM information_schema.tables WHERE table_schema = DATABASE()'
     );
     const sizeMb = Math.round(Number(sizeRows?.[0]?.size_bytes || 0) / (1024 * 1024));
     let statesPerDay = 0;
     let topWriters: Array<{ entityId: string; events24h: number }> = [];
     try {
-      const [writerRows] = await connection.query<any[]>(
+      const [writerRows] = await connection.query(
         'SELECT sm.entity_id, COUNT(*) AS events24h FROM states s INNER JOIN states_meta sm ON sm.metadata_id = s.metadata_id WHERE s.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY) GROUP BY sm.entity_id ORDER BY events24h DESC LIMIT 10'
       );
-      const [dailyRows] = await connection.query<any[]>(
+      const [dailyRows] = await connection.query(
         'SELECT COUNT(*) AS total FROM states WHERE last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY)'
       );
       topWriters = writerRows.map((row) => ({
