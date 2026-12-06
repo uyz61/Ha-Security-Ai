@@ -469,6 +469,7 @@ export function mapHaTelemetryToSnapshot(
   const scrubAddress = (value: string) => value.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP]');
   const loginFailurePattern = /login attempt|failed authentication|authentication failed|invalid authentication|invalid auth|login failed|banned.*(?:ip|address)|too many (?:login|authentication) attempts/i;
   const failedLogins = logEntries.filter((entry) => loginFailurePattern.test(toLogText(entry)));
+  const failedLoginCount = failedLogins.reduce((sum, entry) => sum + Math.max(1, Number(entry.count || 1)), 0);
   if (payload.logsSourceAvailable) {
     next.security = failedLogins.length > 0
       ? [{
@@ -476,11 +477,11 @@ export function mapHaTelemetryToSnapshot(
           category: 'refused_login',
           title: lang === 'tr' ? 'Başarısız oturum açma girişimleri' : 'Failed login attempts',
           detail: lang === 'tr'
-            ? `${failedLogins.length} eşleşme bulundu. Son kayıt: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`
-            : `${failedLogins.length} matching log entries. Latest: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`,
-          severity: failedLogins.length >= 5 ? 'critical' : 'warning',
-          rightLabel: String(failedLogins.length),
-          count: failedLogins.length,
+            ? `${failedLoginCount} eşleşme bulundu. Son kayıt: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`
+            : `${failedLoginCount} matching log entries. Latest: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`,
+          severity: failedLoginCount >= 5 ? 'critical' : 'warning',
+          rightLabel: String(failedLoginCount),
+          count: failedLoginCount,
         }]
       : [];
     next.securityRestSummary = lang === 'tr'
