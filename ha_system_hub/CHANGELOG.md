@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+- Read live CPU and memory metrics from the Supervisor `host/stats` endpoint.
+- Merge host stats with host information so system resource cards can display real measurements when available.
+
+
 ## 1.0.3
 - Removed project source-file browsing from the user interface and add-on runtime image.
 - Replaced simulated marketplace update actions with real Home Assistant `update.install` service calls.
