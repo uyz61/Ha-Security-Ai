@@ -312,7 +312,7 @@ export function createEmptySnapshot(): SystemHubSnapshot {
   snapshot.uptimeHours = 0;
   snapshot.resources = { cpuPercent: 0, ramPercent: 0, diskPercent: 0, temperatureC: 0, load1m: 0, networkInKbps: 0, networkOutKbps: 0 };
   snapshot.containers = [];
-  snapshot.database = { engine: 'SQLite', sizeMb: 0, maxSizeMb: 0, keepDays: 0, statesPerDay: 0, topWriters: [] };
+  snapshot.database = { engine: 'Unknown', sizeMb: 0, maxSizeMb: 0, keepDays: 0, statesPerDay: 0, topWriters: [] };
   snapshot.security = [];
   snapshot.securityExtraCount = 0;
   snapshot.securityRestSummary = undefined;
