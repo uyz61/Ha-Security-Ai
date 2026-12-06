@@ -1,5 +1,5 @@
 name: "HA System Hub AI"
-version: "1.0.4"
+version: "1.0.5"
 slug: "ha_system_hub"
 description: "Home Assistant System Hub izleme konsolu ve Gemini AI destekli arıza teşhis, akıllı bildirim ve çözüm rehberi eklentisi."
 url: "https://github.com/uyz61/Ha-Security-Ai"
@@ -31,6 +31,11 @@ options:
   ha_url: ""
   ha_token: ""
   ha_notify_service: "notify.mobile_app"
+  mariadb_host: "core-mariadb"
+  mariadb_port: 3306
+  mariadb_database: "homeassistant"
+  mariadb_username: "homeassistant"
+  mariadb_password: ""
   trusted_proxies:
     - "172.30.32.0/23"
     - "172.30.33.0/24"
@@ -70,5 +75,10 @@ schema:
   ha_url: str?
   ha_token: str?
   ha_notify_service: str?
+  mariadb_host: str?
+  mariadb_port: int?
+  mariadb_database: str?
+  mariadb_username: str?
+  mariadb_password: password?
   trusted_proxies:
     - str
