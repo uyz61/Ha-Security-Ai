@@ -95,3 +95,47 @@ test('mapHaTelemetryToSnapshot generates FaultRecord items from HA error logs', 
   assert.equal(newFaults[0].occurrences, 5);
   assert.match(newFaults[0].title, /mqtt/i);
 });
+
+
+test('mapHaTelemetryToSnapshot exposes live MariaDB Recorder metrics', () => {
+  const payload = {
+    connected: true,
+    source: 'supervisor' as const,
+    config: { version: '2026.12.0' },
+    states: [],
+    database: {
+      connected: true,
+      engine: 'MariaDB' as const,
+      sizeMb: 256,
+      statesPerDay: 12000,
+      topWriters: [
+        { entityId: 'sensor.power_meter', events24h: 4200 },
+        { entityId: 'sensor.temperature', events24h: 1800 },
+      ],
+    },
+  };
+
+  const { snapshot } = mapHaTelemetryToSnapshot(INITIAL_SNAPSHOT, payload, 'tr');
+  assert.equal(snapshot.database.engine, 'MariaDB');
+  assert.equal(snapshot.database.sizeMb, 256);
+  assert.equal(snapshot.database.statesPerDay, 12000);
+  assert.equal(snapshot.database.topWriters.length, 2);
+  assert.equal(snapshot.database.topWriters[0].entityId, 'sensor.power_meter');
+  assert.equal(snapshot.dataAvailability?.database, true);
+});
+
+test('mapHaTelemetryToSnapshot keeps MariaDB unavailable and exposes a safe connection error', () => {
+  const payload = {
+    connected: true,
+    states: [],
+    database: {
+      connected: false,
+      engine: 'MariaDB' as const,
+      error: 'MariaDB kullanıcı adı veya parolası kabul edilmedi.',
+    },
+  };
+
+  const { snapshot } = mapHaTelemetryToSnapshot(INITIAL_SNAPSHOT, payload, 'tr');
+  assert.equal(snapshot.dataAvailability?.database, false);
+  assert.equal(snapshot.database.connectionError, 'MariaDB kullanıcı adı veya parolası kabul edilmedi.');
+});
