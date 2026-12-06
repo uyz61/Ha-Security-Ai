@@ -1,6 +1,5 @@
 import {
   Bell,
-  FolderCode,
   HeartPulse,
   Moon,
   RefreshCw,
@@ -15,7 +14,6 @@ import { GitHubPushDrawer } from './components/GitHubPushDrawer';
 import { PanelHeaderScene } from './components/HubIllustrations';
 import { ModulesView } from './components/ModulesView';
 import { NotificationDrawer } from './components/NotificationDrawer';
-import { RepoFilesView } from './components/RepoFilesView';
 import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
 import { GROUP_LABELS, UI_COPY } from './lib/i18n';
@@ -39,7 +37,7 @@ import {
   type Tone,
 } from './lib/systemHubEngine';
 
-type NavTab = 'status' | GroupId | 'alerts' | 'files' | 'settings';
+type NavTab = 'status' | GroupId | 'alerts' | 'settings';
 
 const STORAGE_KEYS = {
   faults: 'ha_system_hub_faults_v1',
@@ -522,9 +520,7 @@ export default function App() {
         ? GROUP_LABELS[lang][activeNav as GroupId]
         : activeNav === 'alerts'
           ? t.navAlerts
-          : activeNav === 'files'
-            ? t.navFiles
-            : t.navSettings;
+          : t.navSettings;
 
   const uptimeDays = Math.floor(snapshot.uptimeHours / 24);
   const uptimeRemHours = snapshot.uptimeHours % 24;
@@ -756,18 +752,6 @@ export default function App() {
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveNav('files')}
-            className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-3 text-sm transition-colors whitespace-nowrap ${
-              activeNav === 'files'
-                ? 'border-[#2f80ed] font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <FolderCode className="h-3.5 w-3.5" />
-            <span>{t.navFiles}</span>
-          </button>
 
           <button
             type="button"
@@ -858,7 +842,6 @@ export default function App() {
           />
         )}
 
-        {activeNav === 'files' && <RepoFilesView lang={lang} />}
 
         {activeNav === 'settings' && (
           <SettingsView
