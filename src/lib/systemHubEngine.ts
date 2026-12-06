@@ -226,6 +226,7 @@ export interface SystemHubSnapshot {
   };
   silentDevices: SilentDevice[];
   batteries: BatteryDevice[];
+  dataAvailability?: Partial<Record<ModuleId, boolean>>;
   orphans: {
     entities: number;
     devices: number;
@@ -250,6 +251,7 @@ export interface SystemHubSnapshot {
 }
 
 export interface ModuleAreaStatus {
+  dataAvailable?: boolean;
   module: ModuleId;
   group: GroupId;
   tone: Tone;
