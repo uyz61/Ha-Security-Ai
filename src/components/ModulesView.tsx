@@ -1118,9 +1118,7 @@ export function ModulesView({
                         secondary={
                           subParts.length > 0
                             ? subParts.join(' · ')
-                            : bat.daysRemaining
-                              ? `≈ ${bat.daysRemaining} ${tr ? 'gün kaldı' : 'd left'}`
-                              : bat.batteryType
+                            : bat.batteryType
                         }
                         action={
                           <div className="flex w-20 flex-col items-end gap-1">
@@ -1139,8 +1137,8 @@ export function ModulesView({
                                   : 'Unavailable'
                                 : bat.level === null
                                   ? tr
-                                    ? 'Düşük'
-                                    : 'Low'
+                                    ? 'Seviye yok'
+                                    : 'Level unavailable'
                                   : `${bat.level} %`}
                             </span>
                             {bat.level !== null && (
@@ -1247,9 +1245,11 @@ export function ModulesView({
               <div className="space-y-2">
                 {filteredOrphans.length === 0 ? (
                   <HubRow
-                    tone="good"
-                    icon={<Check className="h-4 w-4" />}
-                    primary={tr ? 'Gösterilecek yetim varlık yok' : 'No orphan entities matching filter'}
+                    tone={!hasLiveData('orphans') ? 'neutral' : 'good'}
+                    icon={!hasLiveData('orphans') ? <HelpCircle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                    primary={!hasLiveData('orphans')
+                      ? (tr ? 'Yetim varlık taraması henüz desteklenmiyor; sonuç çıkarılamaz.' : 'Orphan scan is not implemented; no conclusion can be made.')
+                      : (tr ? 'Gösterilecek yetim varlık yok' : 'No orphan entities matching filter')}
                   />
                 ) : (
                   filteredOrphans.map((item) => {
@@ -1323,7 +1323,7 @@ export function ModulesView({
                         tone={dev.silent ? 'warn' : 'neutral'}
                         icon={<Radio className="h-4 w-4" />}
                         primary={dev.name}
-                        secondary={`${dev.protocol} · ${dev.lastSeenMinutesAgo} dk · LQI ${dev.signalLqi ?? '—'}`}
+                        secondary={`${dev.protocol} · ${dev.unavailableMinutes == null ? '—' : (tr ? `${dev.unavailableMinutes} dk erişilemiyor` : `unavailable ${dev.unavailableMinutes} min`)} · LQI ${dev.signalLqi ?? '—'}`}
                         rightPrimary={dev.silent ? (tr ? 'Sessiz' : 'Silent') : tr ? 'Çevrimiçi' : 'Online'}
                         action={
                           dev.silent
