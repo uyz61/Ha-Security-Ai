@@ -410,64 +410,68 @@ export function ModulesView({
             const maxWriter = Math.max(...db.topWriters.map((w) => w.events24h), 1);
             return (
               <HubCard
-                title={`${db.engine} Recorder`}
-                subtitle={`${db.keepDays} ${tr ? 'gün saklama' : 'days retention'} · ${db.statesPerDay.toLocaleString()} ${
-                  tr ? 'durum/gün' : 'states/day'
-                }`}
+                title={db.engine === 'Unknown' ? (tr ? 'Veritabanı' : 'Recorder') : `${db.engine} Recorder`}
+                subtitle={!databaseAvailable ? (tr ? 'Veritabanı ölçüm kaynağı yok' : 'Database measurement source unavailable') : `${db.keepDays > 0 ? `${db.keepDays} ${tr ? 'gün saklama' : 'days retention'}` : (tr ? 'Saklama süresi ölçülmüyor' : 'Retention not measured')} · ${db.statesPerDay > 0 ? `${db.statesPerDay.toLocaleString()} ${tr ? 'durum/gün' : 'states/day'}` : (tr ? 'Kayıt sayısı ölçülmüyor' : 'State count not measured')}`}
                 statusText={databaseAvailable ? `${(db.sizeMb / 1024).toFixed(2)} GiB` : (tr ? 'Veritabanı ölçümü yok' : 'No database measurement')}
                 tone={dbTone}
                 scene="database"
                 icon={<Database className="h-5 w-5" />}
                 dark={dark}
-                aiLabel={tr ? 'Optimize Et' : 'Optimize'}
-                onAiDiagnose={() =>
+                aiLabel={databaseAvailable ? (tr ? 'Analiz Et' : 'Analyze') : undefined}
+                onAiDiagnose={databaseAvailable ? () =>
                   onDiagnoseTelemetry({
                     module: 'database',
                     integration: `Recorder (${db.engine})`,
                     severity: 'warning',
                     title: `${db.engine} veritabanı büyümesi (${db.sizeMb} MB)`,
-                    rawError: `Top writers: ${db.topWriters.map((w) => `${w.entityId}=${w.events24h}`).join(', ')}`,
+                    rawError: `Recorder size=${db.sizeMb} MB; top writers: ${db.topWriters.map((w) => `${w.entityId}=${w.events24h}`).join(', ') || 'not available'}`,
                   })
-                }
+                : undefined}
               >
-                <div className="rounded-xl bg-[#f1f3f5] p-3 dark:bg-slate-800/70">
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
-                    <span className="font-mono font-semibold tabular-nums">
-                      {(db.sizeMb / 1024).toFixed(2)} / {(db.maxSizeMb / 1024).toFixed(1)} GiB ({pct}%)
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-[#2f80ed]" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-
-                <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'EN ÇOK KAYIT YAZAN VARLIKLAR (24 SA)' : 'TOP STATE WRITERS (24H)'}
-                </div>
-                <div className="space-y-2">
-                  {db.topWriters.map((w) => (
-                    <div
-                      key={w.entityId}
-                      className="rounded-xl bg-[#f1f3f5] px-3 py-2 dark:bg-slate-800/65"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-mono font-medium text-slate-800 dark:text-slate-200">
-                          {w.entityId}
-                        </span>
-                        <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-600 dark:text-slate-300">
-                          {w.events24h.toLocaleString()}
+                {!databaseAvailable ? (
+                  <HubRow
+                    tone="info"
+                    icon={<HelpCircle className="h-4 w-4" />}
+                    primary={tr ? 'Veritabanı ölçümü alınamıyor.' : 'Database measurements are unavailable.'}
+                    secondary={tr ? 'Boyut, kapasite ve kayıt istatistikleri gösterilmiyor.' : 'Size, capacity and recorder statistics are not shown without a live source.'}
+                  />
+                ) : (
+                  <>
+                    <div className="rounded-xl bg-[#f1f3f5] p-3 dark:bg-slate-800/70">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                        <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
+                        <span className="font-mono font-semibold tabular-nums">
+                          ${(db.sizeMb / 1024).toFixed(2)} GiB${db.maxSizeMb > 0 ? ` / ${(db.maxSizeMb / 1024).toFixed(1)} GiB (${pct}%)` : ''}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                        <div
-                          className="h-full rounded-full bg-amber-500"
-                          style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }}
-                        />
-                      </div>
+                      {db.maxSizeMb > 0 && (
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                          <div className="h-full rounded-full bg-[#2f80ed]" style={{ width: `${pct}%` }} />
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
+                    <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
+                      {tr ? 'EN ÇOK KAYIT YAZAN VARLIKLAR (24 SA)' : 'TOP STATE WRITERS (24H)'}
+                    </div>
+                    {db.topWriters.length > 0 ? (
+                      <div className="space-y-2">
+                        {db.topWriters.map((w) => (
+                          <div key={w.entityId} className="rounded-xl bg-[#f1f3f5] px-3 py-2 dark:bg-slate-800/65">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate font-mono font-medium text-slate-800 dark:text-slate-200">{w.entityId}</span>
+                              <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-600 dark:text-slate-300">{w.events24h.toLocaleString()}</span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                              <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={tr ? 'Kayıt yazan varlık verisi mevcut değil.' : 'Top state writer data is unavailable.'} />
+                    )}
+                  </>
+                )}
               </HubCard>
             );
           })()}
