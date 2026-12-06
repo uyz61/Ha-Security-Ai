@@ -78,7 +78,7 @@ test('computeHealthScore deducts 15 per bad and 5 per warn module', () => {
   assert.equal(health.counts.bad, 1);
   assert.equal(health.counts.warn, 1);
   assert.equal(health.score, 80);
-  assert.equal(health.tone, 'good');
+  assert.equal(health.tone, 'bad');
 });
 
 test('unresolved faults escalate their module tone and clear when resolved', () => {
