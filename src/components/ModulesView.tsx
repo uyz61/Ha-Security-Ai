@@ -171,6 +171,14 @@ export function ModulesView({
     }
   }, [snapshot.updates.marketplaceUpdates, requestedUpdateIds]);
 
+  useEffect(() => {
+    if (requestedUpdateIds.length === 0) return;
+    const interval = window.setInterval(() => {
+      void onRefreshTelemetry();
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [requestedUpdateIds.length, onRefreshTelemetry]);
+
   async function installHaUpdate(entityId: string) {
     setUpdateError(null);
     setRequestedUpdateIds((current) => current.includes(entityId) ? current : [...current, entityId]);
