@@ -188,6 +188,7 @@ export interface SystemHubSnapshot {
     keepDays: number;
     statesPerDay: number;
     topWriters: { entityId: string; events24h: number }[];
+    connectionError?: string;
   };
   security: SecurityFinding[];
   securityRestSummary?: string;
