@@ -64,11 +64,11 @@ export interface NotificationItem {
 export interface ContainerInfo {
   name: string;
   slug: string;
-  state: 'started' | 'stopped' | 'error';
+  state: 'started' | 'stopped' | 'error' | 'unknown';
   version: string;
-  updateAvailable: boolean;
-  cpuPercent: number;
-  memoryMb: number;
+  updateAvailable?: boolean;
+  cpuPercent: number | null;
+  memoryMb: number | null;
 }
 
 export interface LogGroup {
