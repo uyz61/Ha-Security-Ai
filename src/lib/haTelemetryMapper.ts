@@ -107,6 +107,8 @@ export interface LiveHaDataPayload {
   states?: HaEntityState[];
   supervisor?: SupervisorDataPayload;
   logs?: HaLogEntry[];
+  logsSourceAvailable?: boolean;
+  statesSourceAvailable?: boolean;
 }
 
 function parseNumericSensor(state: HaEntityState | undefined): number | null {
@@ -452,6 +454,131 @@ export function mapHaTelemetryToSnapshot(
     });
   }
 
+  // 12. Security signals from actual Home Assistant Core logs.
+  const logEntries = Array.isArray(payload.logs) ? payload.logs : [];
+  const toLogText = (entry: HaLogEntry) =>
+    (Array.isArray(entry.message) ? entry.message.join(' ') : String(entry.message || '')).slice(0, 2000);
+  const scrubAddress = (value: string) => value.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP]');
+  const loginFailurePattern = /login attempt|failed authentication|authentication failed|invalid authentication|invalid auth|login failed|banned.*(?:ip|address)|too many (?:login|authentication) attempts/i;
+  const failedLogins = logEntries.filter((entry) => loginFailurePattern.test(toLogText(entry)));
+  if (payload.logsSourceAvailable) {
+    next.security = failedLogins.length > 0
+      ? [{
+          id: 'ha-log-failed-login',
+          category: 'refused_login',
+          title: lang === 'tr' ? 'Başarısız oturum açma girişimleri' : 'Failed login attempts',
+          detail: lang === 'tr'
+            ? `${failedLogins.length} eşleşme bulundu. Son kayıt: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`
+            : `${failedLogins.length} matching log entries. Latest: ${scrubAddress(toLogText(failedLogins[failedLogins.length - 1]))}`,
+          severity: failedLogins.length >= 5 ? 'critical' : 'warning',
+          rightLabel: String(failedLogins.length),
+          count: failedLogins.length,
+        }]
+      : [];
+    next.securityRestSummary = lang === 'tr'
+      ? 'Yalnızca erişilebilen Core günlüklerinde başarısız giriş izleri tarandı; bu tam güvenlik denetimi değildir.'
+      : 'Only failed-login indicators in accessible Core logs were checked; this is not a full security audit.';
+  }
+
+  // 13. Log-derived integration recovery signals (not a standalone watchdog daemon).
+  const recoveryPattern = /failed to set up|setup failed|unable to set up|retrying setup|platform .* not ready|config entry .* failed|giving up.*setup/i;
+  const recoveryLogs = logEntries.filter((entry) => recoveryPattern.test(toLogText(entry)));
+  const recoveryGroups = new Map<string, HaLogEntry[]>();
+  for (const entry of recoveryLogs) {
+    const key = String(entry.domain || entry.name || 'homeassistant');
+    recoveryGroups.set(key, [...(recoveryGroups.get(key) || []), entry]);
+  }
+  if (payload.logsSourceAvailable) {
+    next.watchdog.events = Array.from(recoveryGroups.entries()).slice(0, 12).map(([domain, entries], index) => {
+      const latest = entries[entries.length - 1];
+      const raw = toLogText(latest);
+      const timestamp = typeof latest.timestamp === 'number'
+        ? new Date(latest.timestamp * 1000).toISOString()
+        : new Date().toISOString();
+      const gaveUp = /giving up|gave up|abandon/i.test(raw);
+      return {
+        id: `ha-log-recovery-${domain}-${index}`,
+        integration: domain.split('.').pop() || domain,
+        domain,
+        entryId: domain,
+        kind: gaveUp ? 'gave_up' as const : 'reload_failed' as const,
+        attempts: entries.length,
+        maxAttempts: 3,
+        timestamp,
+        details: scrubAddress(raw),
+      };
+    });
+    next.watchdog.recentReloads = next.watchdog.events.slice(0, 5);
+    next.watchdog.ignoredCount = 0;
+  }
+
+  // 14. Automation inventory and explicit failures from entity state / Core logs.
+  const automationStates = states.filter((state) => state.entity_id.startsWith('automation.'));
+  const unavailableAutomations = automationStates.filter((state) => state.state === 'unavailable' || state.state === 'unknown');
+  next.automationLinkedEntities = unavailableAutomations.map((state) => ({
+    entityId: state.entity_id,
+    automationName: String(state.attributes?.friendly_name || state.entity_id),
+    state: state.state,
+  }));
+  const automationFailureLogs = logEntries.filter((entry) =>
+    /automation\.[a-z0-9_]+/i.test(toLogText(entry)) &&
+    /error|failed|exception|traceback|not found|unable to/i.test(toLogText(entry))
+  );
+  const issueMap = new Map<string, { entries: HaLogEntry[]; name: string }>();
+  for (const entry of automationFailureLogs) {
+    const raw = toLogText(entry);
+    const entityId = raw.match(/automation\.[a-z0-9_]+/i)?.[0]?.toLowerCase() || String(entry.domain || 'automation');
+    const state = automationStates.find((item) => item.entity_id === entityId);
+    const name = String(state?.attributes?.friendly_name || entityId);
+    const existing = issueMap.get(entityId) || { entries: [], name };
+    existing.entries.push(entry);
+    issueMap.set(entityId, existing);
+  }
+  for (const state of unavailableAutomations) {
+    const existing = issueMap.get(state.entity_id) || {
+      entries: [],
+      name: String(state.attributes?.friendly_name || state.entity_id),
+    };
+    issueMap.set(state.entity_id, existing);
+  }
+  next.automations = Array.from(issueMap.entries()).slice(0, 30).map(([id, group]) => {
+    const latest = group.entries[group.entries.length - 1];
+    const raw = latest ? toLogText(latest) : (lang === 'tr' ? 'Otomasyon varlığı kullanılamıyor.' : 'Automation entity is unavailable.');
+    return {
+      id,
+      name: group.name,
+      consecutiveFailures: Math.max(1, group.entries.length),
+      unavailableEntities: unavailableAutomations.some((state) => state.entity_id === id) ? [id] : [],
+      lastError: scrubAddress(raw),
+      lastTriggered: automationStates.find((state) => state.entity_id === id)?.attributes?.last_triggered
+        ? String(automationStates.find((state) => state.entity_id === id)?.attributes?.last_triggered)
+        : undefined,
+    };
+  });
+
+  // 15. Aggregate real log groups for the reliability screen.
+  const logGroups = new Map<string, { errors: number; warnings: number; lastSeen: number; sample: string }>();
+  for (const entry of logEntries) {
+    const level = String(entry.level || '').toUpperCase();
+    if (level !== 'ERROR' && level !== 'CRITICAL' && level !== 'WARNING' && level !== 'WARN') continue;
+    const domain = String(entry.domain || entry.name || 'homeassistant');
+    const current = logGroups.get(domain) || { errors: 0, warnings: 0, lastSeen: 0, sample: '' };
+    if (level === 'ERROR' || level === 'CRITICAL') current.errors += Math.max(1, Number(entry.count || 1));
+    else current.warnings += Math.max(1, Number(entry.count || 1));
+    current.lastSeen = Math.max(current.lastSeen, Number(entry.timestamp || 0));
+    if (!current.sample) current.sample = scrubAddress(toLogText(entry));
+    logGroups.set(domain, current);
+  }
+  if (payload.logsSourceAvailable) {
+    next.logs.groups = Array.from(logGroups.entries()).map(([domain, group]) => ({
+      domain,
+      errors24h: group.errors,
+      warnings24h: group.warnings,
+      lastSeen: group.lastSeen ? new Date(group.lastSeen * 1000).toISOString() : new Date().toISOString(),
+      sampleMessage: group.sample,
+    })).sort((a, b) => (b.errors24h + b.warnings24h) - (a.errors24h + a.warnings24h)).slice(0, 30);
+  }
+
   next.dataAvailability = {
     temperature: parseNumericSensor(findStateByPatterns(states, [/processor_temperature/i, /cpu_temperature/i])) !== null,
     network: false,
@@ -463,10 +590,10 @@ export function mapHaTelemetryToSnapshot(
     ),
     containers: Array.isArray(sup?.addons?.addons) && sup.addons.addons.length > 0,
     database: parseNumericSensor(findStateByPatterns(states, [/db_size/i, /database_size/i])) !== null,
-    security: false,
-    logs: Array.isArray(payload.logs),
-    watchdog: false,
-    automations: false,
+    security: payload.logsSourceAvailable === true,
+    logs: payload.logsSourceAvailable === true,
+    watchdog: payload.logsSourceAvailable === true,
+    automations: payload.statesSourceAvailable === true,
     marketplace: states.some((state) => state.entity_id.startsWith('update.')),
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
