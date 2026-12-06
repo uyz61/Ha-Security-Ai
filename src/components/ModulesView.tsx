@@ -58,6 +58,7 @@ interface ModulesViewProps {
   activeGroup: GroupId;
   snapshot: SystemHubSnapshot;
   onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
+  onRefreshTelemetry: () => Promise<void>;
   onDiagnoseTelemetry: (payload: {
     module: ModuleId;
     integration: string;
@@ -141,9 +142,11 @@ export function ModulesView({
   snapshot,
   onUpdateSnapshot,
   onDiagnoseTelemetry,
+  onRefreshTelemetry,
 }: ModulesViewProps) {
   const t = UI_COPY[lang];
   const tr = lang === 'tr';
+  const hasLiveData = (module: ModuleId | 'temperature' | 'network' | 'load') => snapshot.dataAvailability?.[module] !== false;
 
   const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
   const [secExpanded, setSecExpanded] = useState(false);
@@ -241,19 +244,18 @@ export function ModulesView({
               evaluateTone(r.diskPercent, th.disk[0], th.disk[1]),
               evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
             ];
-            const cardTone: Tone = tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'good';
+            const resourcesAvailable = hasLiveData('system');
+            const cardTone: Tone = !resourcesAvailable ? 'info' : tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'good';
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
-                subtitle={`Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${r.load1m}`}
+                subtitle={resourcesAvailable ? `Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${hasLiveData('load') ? r.load1m : '—'}` : (tr ? 'Canlı kaynak ölçümleri alınamadı' : 'Live resource measurements unavailable')}
                 statusText={
-                  cardTone === 'good'
-                    ? tr
-                      ? 'Tümü normal'
-                      : 'All normal'
-                    : tr
-                      ? 'Yüksek kaynak yükü'
-                      : 'High load'
+                  !resourcesAvailable
+                    ? (tr ? 'Kaynak verisi yok' : 'No resource data')
+                    : cardTone === 'good'
+                      ? tr ? 'Tümü normal' : 'All normal'
+                      : tr ? 'Yüksek kaynak yükü' : 'High load'
                 }
                 tone={cardTone}
                 scene="system"
@@ -275,23 +277,23 @@ export function ModulesView({
                 }
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <CpuGauge label="CPU" value={r.cpuPercent} display={`${r.cpuPercent}%`} tone={tones[0]} />
-                  <CpuGauge label="RAM" value={r.ramPercent} display={`${r.ramPercent}%`} tone={tones[1]} />
-                  <CpuGauge label="Disk" value={r.diskPercent} display={`${r.diskPercent}%`} tone={tones[2]} />
+                  <CpuGauge label="CPU" value={resourcesAvailable ? r.cpuPercent : 0} display={resourcesAvailable ? `${r.cpuPercent}%` : '—'} tone={resourcesAvailable ? tones[0] : 'info'} />
+                  <CpuGauge label="RAM" value={resourcesAvailable ? r.ramPercent : 0} display={resourcesAvailable ? `${r.ramPercent}%` : '—'} tone={resourcesAvailable ? tones[1] : 'info'} />
+                  <CpuGauge label="Disk" value={resourcesAvailable ? r.diskPercent : 0} display={resourcesAvailable ? `${r.diskPercent}%` : '—'} tone={resourcesAvailable ? tones[2] : 'info'} />
                   <CpuGauge
                     label={tr ? 'Sıcaklık' : 'Temp'}
-                    value={r.temperatureC}
-                    display={`${r.temperatureC}°C`}
-                    tone={tones[3]}
+                    value={hasLiveData('temperature') ? r.temperatureC : 0}
+                    display={hasLiveData('temperature') ? `${r.temperatureC}°C` : '—'}
+                    tone={hasLiveData('temperature') ? tones[3] : 'info'}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <HubStatBox
-                    value={`↓${r.networkInKbps} KB/s`}
+                    value={hasLiveData('network') ? `↓${r.networkInKbps} KB/s` : '—'}
                     label={tr ? 'Ağ indirme hızı' : 'Network inbound'}
                   />
                   <HubStatBox
-                    value={`↑${r.networkOutKbps} KB/s`}
+                    value={hasLiveData('network') ? `↑${r.networkOutKbps} KB/s` : '—'}
                     label={tr ? 'Ağ yükleme hızı' : 'Network outbound'}
                   />
                 </div>
@@ -302,21 +304,18 @@ export function ModulesView({
           {/* Containers Card */}
           {(() => {
             const down = snapshot.containers.filter((c) => c.state !== 'started');
-            const cTone: Tone = down.length > 0 ? 'bad' : 'good';
+            const containersAvailable = hasLiveData('containers');
+            const cTone: Tone = !containersAvailable ? 'info' : down.length > 0 ? 'bad' : 'good';
             return (
               <HubCard
                 title={tr ? 'Konteynerler & Eklentiler' : 'Containers & Add-ons'}
-                subtitle={`${snapshot.containers.length - down.length}/${snapshot.containers.length} ${
-                  tr ? 'aktif çalışıyor' : 'running'
-                }`}
+                subtitle={containersAvailable ? `${snapshot.containers.length - down.length}/${snapshot.containers.length} ${tr ? 'aktif çalışıyor' : 'running'}` : (tr ? 'Konteyner verisi yok' : 'No container data')}
                 statusText={
-                  down.length > 0
-                    ? tr
-                      ? `${down.length} durdu`
-                      : `${down.length} stopped`
-                    : tr
-                      ? 'Tümü çalışıyor'
-                      : 'All running'
+                  !containersAvailable
+                    ? (tr ? 'Veri yok' : 'No data')
+                    : down.length > 0
+                      ? tr ? `${down.length} durdu` : `${down.length} stopped`
+                      : tr ? 'Tümü çalışıyor' : 'All running'
                 }
                 tone={cTone}
                 scene="containers"
@@ -359,8 +358,9 @@ export function ModulesView({
           {/* Database Recorder Card */}
           {(() => {
             const db = snapshot.database;
-            const pct = Math.min(100, Math.round((db.sizeMb / db.maxSizeMb) * 100));
-            const dbTone: Tone = pct >= 90 ? 'warn' : pct >= 40 ? 'info' : 'good';
+            const databaseAvailable = hasLiveData('database');
+            const pct = databaseAvailable && db.maxSizeMb > 0 ? Math.min(100, Math.round((db.sizeMb / db.maxSizeMb) * 100)) : 0;
+            const dbTone: Tone = !databaseAvailable ? 'info' : pct >= 90 ? 'warn' : pct >= 40 ? 'info' : 'good';
             const maxWriter = Math.max(...db.topWriters.map((w) => w.events24h), 1);
             return (
               <HubCard
@@ -368,7 +368,7 @@ export function ModulesView({
                 subtitle={`${db.keepDays} ${tr ? 'gün saklama' : 'days retention'} · ${db.statesPerDay.toLocaleString()} ${
                   tr ? 'durum/gün' : 'states/day'
                 }`}
-                statusText={`${(db.sizeMb / 1024).toFixed(2)} GiB`}
+                statusText={databaseAvailable ? `${(db.sizeMb / 1024).toFixed(2)} GiB` : (tr ? 'Veritabanı ölçümü yok' : 'No database measurement')}
                 tone={dbTone}
                 scene="database"
                 icon={<Database className="h-5 w-5" />}
@@ -434,7 +434,8 @@ export function ModulesView({
           {(() => {
             const critCount = snapshot.security.filter((s) => s.severity === 'critical').length;
             const warnCount = snapshot.security.filter((s) => s.severity === 'warning').length;
-            const secTone: Tone = critCount > 0 ? 'bad' : warnCount > 0 ? 'warn' : 'good';
+            const securityAvailable = hasLiveData('security');
+            const secTone: Tone = !securityAvailable ? 'info' : critCount > 0 ? 'bad' : warnCount > 0 ? 'warn' : 'info';
             const displayed = secExpanded ? snapshot.security : snapshot.security.slice(0, 6);
 
             const secIcon = (cat: string) => {
@@ -448,20 +449,17 @@ export function ModulesView({
             return (
               <HubCard
                 title={tr ? 'Güvenlik' : 'Security'}
-                subtitle={tr ? '15 dakika önce tarandı' : 'Scanned 15 minutes ago'}
-                statusText={
-                  tr
-                    ? `${critCount} düzeltilecek · ${warnCount + (snapshot.securityExtraCount ?? 0)} kontrol`
-                    : `${critCount} to fix · ${warnCount + (snapshot.securityExtraCount ?? 0)} to check`
-                }
+                subtitle={securityAvailable ? (tr ? 'Home Assistant Core günlükleri taranıyor' : 'Scanning Home Assistant Core logs') : (tr ? 'Günlük kaynağına erişilemiyor' : 'Core log source unavailable')}
+                statusText={!securityAvailable ? (tr ? 'Veri yok · güvenlik doğrulanmadı' : 'No data · security unverified') : (critCount + warnCount > 0 ? (tr ? `${critCount + warnCount} şüpheli günlük kaydı` : `${critCount + warnCount} suspicious log entries`) : (tr ? 'Başarısız giriş izi bulunmadı' : 'No failed-login indicators found'))}
                 tone={secTone}
                 scene="security"
                 icon={<ShieldAlert className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'security'}
-                onRefresh={() =>
-                  pulseRefresh('security', tr ? 'Güvenlik denetimi yeniden tarandı.' : 'Security audit refreshed.')
-                }
+                onRefresh={() => {
+                  void onRefreshTelemetry();
+                  pulseRefresh('security', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
+                }}
               >
                 <div className="space-y-2">
                   {displayed.map((sec) => (
@@ -511,28 +509,11 @@ export function ModulesView({
                     </button>
                   )}
 
-                  {secExpanded && (
-                    <div className="space-y-2">
-                      <HubRow
-                        tone="warn"
-                        icon={<KeyRound className="h-4 w-4" />}
-                        primary="secrets.yaml"
-                        secondary={tr ? '2 zayıf şifre politikası uyarısı' : '2 weak credential hints'}
-                        rightPrimary={tr ? 'Zayıf' : 'Weak'}
-                      />
-                    </div>
-                  )}
-
                   <HubRow
-                    tone="good"
-                    icon={<CheckCircle2 className="h-4 w-4" />}
-                    primary={tr ? 'Diğer güvenlik kontrolleri yolunda' : 'The rest is in order'}
-                    secondary={
-                      snapshot.securityRestSummary ??
-                      (tr
-                        ? 'HTTPS aktif · IP yasaklama açık · 2FA etkin'
-                        : 'HTTPS · IP ban on · 1 of 2 admins with 2FA')
-                    }
+                    tone="info"
+                    icon={<HelpCircle className="h-4 w-4" />}
+                    primary={tr ? 'Denetim kapsamı' : 'Audit scope'}
+                    secondary={snapshot.securityRestSummary || (tr ? 'Yalnızca erişilebilen günlükler incelenir.' : 'Only accessible logs are inspected.')}
                   />
                 </div>
               </HubCard>
@@ -547,50 +528,47 @@ export function ModulesView({
           {/* Watchdog Card matching card-watchdog_f42df47d.png */}
           {(() => {
             const events = snapshot.watchdog.events;
-            const recent = snapshot.watchdog.recentReloads ?? [];
             const gaveUpCount = events.filter((e) => e.kind === 'gave_up' || e.kind === 'reload_failed').length;
-            const wdTone: Tone = gaveUpCount > 0 ? 'bad' : events.length > 0 ? 'warn' : 'good';
+            const watchdogAvailable = hasLiveData('watchdog');
+            const wdTone: Tone = !watchdogAvailable ? 'info' : gaveUpCount > 0 ? 'bad' : events.length > 0 ? 'warn' : 'info';
 
             return (
               <HubCard
-                title="Watchdog"
-                subtitle={tr ? '2 dakika önce kontrol edildi' : 'Checked 2 minutes ago'}
-                statusText={
-                  tr
-                    ? `${events.length} ulaşılamıyor · ${gaveUpCount} vazgeçildi`
-                    : `${events.length} unavailable · ${gaveUpCount} given up`
-                }
+                title={tr ? 'Entegrasyon Kurtarma İzleyicisi' : 'Integration Recovery Monitor'}
+                subtitle={watchdogAvailable ? (tr ? 'Home Assistant Core günlüklerinden' : 'From Home Assistant Core logs') : (tr ? 'Core günlük kaynağına erişilemiyor' : 'Core log source unavailable')}
+                statusText={!watchdogAvailable ? (tr ? 'Veri yok' : 'No data') : (events.length > 0 ? (tr ? `${events.length} kurulum hatası` : `${events.length} setup errors`) : (tr ? 'Eşleşen kurulum hatası bulunmadı' : 'No matching setup errors found'))}
                 tone={wdTone}
                 scene="watchdog"
                 icon={<ShieldOff className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'watchdog'}
-                onRefresh={() =>
-                  pulseRefresh('watchdog', tr ? 'Watchdog entegrasyon durumu yenilendi.' : 'Watchdog refreshed.')
-                }
+                onRefresh={() => {
+                  void onRefreshTelemetry();
+                  pulseRefresh('watchdog', tr ? 'Core günlükleri yeniden alınıyor.' : 'Refreshing Core logs.');
+                }}
               >
                 <div className="grid grid-cols-3 gap-2.5">
                   <HubStatBox
                     value={events.length}
-                    label={tr ? 'Erişilemeyen' : 'Unavailable'}
+                    label={tr ? 'Kurulum hatası' : 'Setup errors'}
                     tone={events.length > 0 ? 'warn' : 'neutral'}
                   />
-                  <HubStatBox value={recent.length + 1} label={tr ? 'Yeniden yükleme' : 'Reloads'} />
+                  <HubStatBox value="—" label={tr ? 'Gerçek yeniden yükleme verisi yok' : 'Reload data unavailable'} />
                   <HubStatBox
-                    value={snapshot.watchdog.ignoredCount ?? 0}
+                    value="—"
                     label={tr ? 'Yok sayılan' : 'Ignored'}
                   />
                 </div>
 
                 <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'ULAŞILAMAYAN ENTEGRASYONLAR' : 'UNAVAILABLE INTEGRATIONS'}
+                  {tr ? 'GÜNLÜKLERDEKİ KURULUM HATALARI' : 'SETUP ERRORS IN LOGS'}
                 </div>
                 <div className="space-y-2">
                   {events.length === 0 ? (
                     <HubRow
-                      tone="good"
-                      icon={<CheckCircle2 className="h-4 w-4" />}
-                      primary={tr ? 'Tüm entegrasyonlar sağlıklı' : 'All integrations healthy'}
+                      tone={watchdogAvailable ? 'info' : 'info'}
+                      icon={<HelpCircle className="h-4 w-4" />}
+                      primary={!watchdogAvailable ? (tr ? 'Günlük verisi yok' : 'No log data') : (tr ? 'Erişilebilen günlüklerde kurulum hatası bulunmadı' : 'No setup failures found in accessible logs')}
                     />
                   ) : (
                     events.map((ev) => {
@@ -604,7 +582,7 @@ export function ModulesView({
                             ? tr
                               ? 'Bekleme süresi'
                               : 'Grace period'
-                            : `${ev.attempts}/${ev.maxAttempts ?? 3} ${tr ? 'deneme' : 'reloads'}`;
+                            : `${ev.attempts} ${tr ? 'günlük kaydı' : 'log entries'}`;
 
                       return (
                         <HubRow
@@ -621,42 +599,10 @@ export function ModulesView({
                                   module: 'watchdog',
                                   integration: ev.integration,
                                   severity: 'critical',
-                                  title: `Watchdog ${ev.integration} entegrasyonundan vazgeçti`,
+                                  title: `Core log: ${ev.integration} setup failure`,
                                   rawError: ev.details,
                                 })}
-                              <button
-                                type="button"
-                                title={tr ? 'Entegrasyonu yeniden yükle' : 'Reload integration'}
-                                onClick={() => {
-                                  onUpdateSnapshot((prev) => ({
-                                    ...prev,
-                                    watchdog: {
-                                      ...prev.watchdog,
-                                      events: prev.watchdog.events.filter((item) => item.id !== ev.id),
-                                      recentReloads: [
-                                        {
-                                          ...ev,
-                                          id: `reload-${Date.now()}`,
-                                          kind: 'reloaded' as const,
-                                          attempts: 1,
-                                          relativeTime: tr ? 'Az önce' : 'Just now',
-                                          details: `${ev.domain ?? ev.entryId} · manuel reload`,
-                                        },
-                                        ...(prev.watchdog.recentReloads ?? []),
-                                      ].slice(0, 5),
-                                    },
-                                  }));
-                                  pulseRefresh(
-                                    'watchdog',
-                                    tr
-                                      ? `${ev.integration} manuel olarak yeniden yüklendi.`
-                                      : `${ev.integration} reloaded.`
-                                  );
-                                }}
-                                className="grid h-8 w-8 place-items-center rounded-full border border-red-200 bg-white text-[#d1383e] transition-colors hover:bg-red-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-300"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" />
-                              </button>
+
                             </div>
                           }
                         />
@@ -665,33 +611,6 @@ export function ModulesView({
                   )}
                 </div>
 
-                <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'SON YENİDEN YÜKLEMELER' : 'RECENT RELOADS'}
-                </div>
-                <div className="space-y-2">
-                  {recent.map((r) => {
-                    const isBad = r.kind === 'gave_up' || r.kind === 'reload_failed';
-                    return (
-                      <HubRow
-                        key={r.id}
-                        tone={isBad ? 'bad' : 'neutral'}
-                        icon={isBad ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                        primary={r.integration}
-                        secondary={r.details}
-                        rightPrimary={
-                          isBad
-                            ? tr
-                              ? 'Vazgeçildi'
-                              : 'Given up'
-                            : tr
-                              ? 'Yenilendi'
-                              : 'Reloaded'
-                        }
-                        rightSecondary={r.relativeTime}
-                      />
-                    );
-                  })}
-                </div>
               </HubCard>
             );
           })()}
@@ -702,7 +621,8 @@ export function ModulesView({
               const failedAutos = snapshot.automations;
               const linked = snapshot.automationLinkedEntities ?? [];
               const totalProblems = failedAutos.length + linked.length;
-              const autoTone: Tone = failedAutos.length > 0 ? 'bad' : linked.length > 0 ? 'warn' : 'good';
+              const automationsAvailable = hasLiveData('automations');
+              const autoTone: Tone = !automationsAvailable ? 'info' : failedAutos.length > 0 ? 'bad' : linked.length > 0 ? 'warn' : 'good';
 
               return (
                 <HubCard
@@ -712,30 +632,26 @@ export function ModulesView({
                       ? tr
                         ? `Son hata ${failedAutos[0].lastTriggered}`
                         : `Last failure ${failedAutos[0].lastTriggered}`
-                      : tr
-                        ? 'Kesintisiz çalışıyor'
-                        : 'Operating cleanly'
+                      : !automationsAvailable
+                        ? (tr ? 'Otomasyon verisi yok' : 'No automation data')
+                        : tr ? 'Erişilebilen kaynaklarda hata bulunmadı' : 'No failures found in accessible sources'
                   }
                   statusText={
-                    totalProblems > 0
-                      ? tr
-                        ? `${totalProblems} sorun`
-                        : `${totalProblems} problems`
-                      : tr
-                        ? 'Sorunsuz'
-                        : 'Healthy'
+                    !automationsAvailable
+                      ? (tr ? 'Veri yok' : 'No data')
+                      : totalProblems > 0
+                        ? tr ? `${totalProblems} sorun` : `${totalProblems} problems`
+                        : tr ? 'Erişilebilen kaynaklarda hata bulunmadı' : 'No failures found in accessible sources'
                   }
                   tone={autoTone}
                   scene="automations"
                   icon={<Bot className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'automations'}
-                  onRefresh={() =>
-                    pulseRefresh(
-                      'automations',
-                      tr ? 'Otomasyon izleme kayıtları güncellendi.' : 'Automation monitor refreshed.'
-                    )
-                  }
+                  onRefresh={() => {
+                    void onRefreshTelemetry();
+                    pulseRefresh('automations', tr ? 'Otomasyon durumları ve günlükler yenileniyor.' : 'Refreshing automation states and logs.');
+                  }}
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <HubStatBox
@@ -838,7 +754,7 @@ export function ModulesView({
                     <span className="inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-600 dark:text-slate-300">
                       <Link2 className="h-3.5 w-3.5" />
                       <span>
-                        {tr ? 'BAĞLI ERİŞİLEMEYEN VARLIKLAR' : 'UNAVAILABLE LINKED ENTITIES'}
+                        {tr ? 'ERİŞİLEMEYEN OTOMASYONLAR' : 'UNAVAILABLE AUTOMATIONS'}
                       </span>
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-500 dark:text-slate-400">
@@ -861,8 +777,8 @@ export function ModulesView({
                           tone="warn"
                           monoPrimary
                           icon={<Link2 className="h-4 w-4" />}
-                          primary={le.entityId}
-                          secondary={le.automationName}
+                          primary={le.automationName}
+                          secondary={le.entityId}
                           rightPrimary={le.state}
                         />
                       ))}
@@ -878,7 +794,8 @@ export function ModulesView({
                 (g) => g.errors24h >= snapshot.logs.errorThreshold
               );
               const totalFreq = frequent.reduce((s, g) => s + g.errors24h, 0);
-              const logTone: Tone = frequent.length > 0 ? 'bad' : 'good';
+              const logsAvailable = hasLiveData('logs');
+              const logTone: Tone = !logsAvailable ? 'info' : frequent.length > 0 ? 'bad' : 'info';
               return (
                 <HubCard
                   title={tr ? 'Sistem Günlükleri' : 'System Logs'}
@@ -887,21 +804,21 @@ export function ModulesView({
                       ? `24 saatlik eşik ≥ ${snapshot.logs.errorThreshold} hata`
                       : `24h threshold ≥ ${snapshot.logs.errorThreshold} errors`
                   }
-                  statusText={
-                    totalFreq > 0
-                      ? tr
-                        ? `${totalFreq} sık hata`
-                        : `${totalFreq} frequent errors`
-                      : tr
-                        ? 'Temiz'
-                        : 'Clean'
-                  }
+                  statusText={!logsAvailable ? (tr ? 'Günlük verisi yok' : 'No log data') : (totalFreq > 0 ? (tr ? `${totalFreq} sık hata` : `${totalFreq} frequent errors`) : (tr ? 'Eşik üstü hata bulunmadı' : 'No threshold breaches found'))}
                   tone={logTone}
                   scene="logs"
                   icon={<FileWarning className="h-5 w-5" />}
                   dark={dark}
+                  refreshing={refreshingKey === 'logs'}
+                  onRefresh={() => {
+                    void onRefreshTelemetry();
+                    pulseRefresh('logs', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
+                  }}
                 >
                   <div className="space-y-2">
+                    {logsAvailable && snapshot.logs.groups.length === 0 && (
+                      <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={tr ? 'Erişilebilen günlüklerde hata veya uyarı kaydı yok' : 'No error or warning entries in accessible logs'} />
+                    )}
                     {snapshot.logs.groups.map((g) => (
                       <div
                         key={g.domain}
@@ -943,7 +860,8 @@ export function ModulesView({
           {(() => {
             const updates = snapshot.updates.marketplaceUpdates;
             const failed = snapshot.updates.failedChecks ?? [];
-            const mTone: Tone = updates.length > 0 || failed.length > 0 ? 'warn' : 'good';
+            const marketplaceAvailable = hasLiveData('marketplace');
+            const mTone: Tone = !marketplaceAvailable ? 'info' : updates.length > 0 || failed.length > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
@@ -958,13 +876,11 @@ export function ModulesView({
                       }`
                 }
                 statusText={
-                  updates.length === 0 && failed.length === 0
-                    ? tr
-                      ? 'Tüm paketler güncel'
-                      : 'Up to date'
-                    : tr
-                      ? `${updates.length} güncelleme · ${failed.length} hata`
-                      : `${updates.length} updates · ${failed.length} failed`
+                  !marketplaceAvailable
+                    ? (tr ? 'Güncelleme verisi yok' : 'No update data')
+                    : updates.length === 0 && failed.length === 0
+                      ? tr ? 'Tüm paketler güncel' : 'Up to date'
+                      : tr ? `${updates.length} güncelleme · ${failed.length} hata` : `${updates.length} updates · ${failed.length} failed`
                 }
                 tone={mTone}
                 scene="marketplace"
@@ -1087,31 +1003,20 @@ export function ModulesView({
             const g = snapshot.gitSync;
             const liveChangedFiles = g.changedFileList ?? [];
             const liveChangedCount = g.changedFiles;
-            const liveBranch = g.branch;
-            const liveRemoteLabel = g.remoteRepo || 'homeassistant-config';
-            const liveCommitHash = g.lastCommitHash || '3f9c2ab';
-            const liveCommitMsg = g.lastCommitMessage || 'chore(config): automated sync';
-            const liveCommitAgo = g.lastCommitAgo || '42 dk önce';
+            const gitAvailable = hasLiveData('git_sync');
+            const liveBranch = gitAvailable ? (g.branch || '—') : '—';
+            const liveRemoteLabel = gitAvailable ? (g.remoteRepo || '—') : '—';
+            const liveCommitHash = gitAvailable ? (g.lastCommitHash || '—') : '—';
+            const liveCommitMsg = gitAvailable ? (g.lastCommitMessage || (tr ? 'Commit verisi yok' : 'No commit data')) : (tr ? 'Git bağlantısı yok' : 'Git source unavailable');
+            const liveCommitAgo = gitAvailable ? (g.lastCommitAgo || '—') : '—';
 
-            const gTone: Tone = g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
+            const gTone: Tone = !gitAvailable ? 'info' : g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title="Git Sync"
                 subtitle={`${liveBranch} → ${liveRemoteLabel}`}
-                statusText={
-                  g.lastError
-                    ? tr
-                      ? 'Hata'
-                      : 'Error'
-                    : liveChangedCount > 0
-                      ? tr
-                        ? 'Değişiklik var'
-                        : 'Changes'
-                      : tr
-                        ? 'Temiz'
-                        : 'Clean'
-                }
+                statusText={!gitAvailable ? (tr ? 'Git verisi yok' : 'No Git data') : (g.lastError ? (tr ? 'Hata' : 'Error') : liveChangedCount > 0 ? (tr ? 'Değişiklik var' : 'Changes') : (tr ? 'Temiz' : 'Clean'))}
                 tone={gTone}
                 scene="git"
                 icon={<GitBranch className="h-5 w-5" />}
@@ -1213,30 +1118,15 @@ export function ModulesView({
           {/* Backups Card */}
           {(() => {
             const bk = snapshot.backups;
-            const bkTone: Tone = bk.lastFailed
-              ? 'bad'
-              : bk.lastSuccessHoursAgo > bk.maxAgeHours
-                ? 'warn'
-                : 'good';
+            const backupsAvailable = hasLiveData('backups');
+            const bkTone: Tone = !backupsAvailable ? 'info' : bk.lastFailed ? 'bad' : bk.lastSuccessHoursAgo > bk.maxAgeHours ? 'warn' : 'good';
             const history = bk.dailyHistory ?? [];
 
             return (
               <HubCard
                 title={tr ? 'Yedeklemeler' : 'Backups'}
-                subtitle={
-                  tr
-                    ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde`
-                    : `Next backup in ${bk.nextBackupInHours}h`
-                }
-                statusText={
-                  bk.lastFailed
-                    ? tr
-                      ? 'Son yedekleme başarısız'
-                      : 'Backup failed'
-                    : tr
-                      ? `${bk.lastSuccessHoursAgo} sa önce alındı`
-                      : `${bk.lastSuccessHoursAgo}h ago`
-                }
+                subtitle={!backupsAvailable ? (tr ? 'Yedekleme kaynağı bağlı değil' : 'Backup source unavailable') : (tr ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde` : `Next backup in ${bk.nextBackupInHours}h`)}
+                statusText={!backupsAvailable ? (tr ? 'Yedekleme verisi yok' : 'No backup data') : (bk.lastFailed ? (tr ? 'Son yedekleme başarısız' : 'Backup failed') : (tr ? `${bk.lastSuccessHoursAgo} sa önce alındı` : `${bk.lastSuccessHoursAgo}h ago`))}
                 tone={bkTone}
                 scene="backups"
                 icon={<HardDriveDownload className="h-5 w-5" />}
@@ -1320,17 +1210,14 @@ export function ModulesView({
           {(() => {
             const lowCount = snapshot.batteries.filter((b) => b.low).length;
             const unavailCount = snapshot.batteries.filter((b) => b.unavailable).length;
-            const bTone: Tone = unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
+            const batteriesAvailable = hasLiveData('batteries') && snapshot.batteries.length > 0;
+            const bTone: Tone = !batteriesAvailable ? 'info' : unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title={tr ? 'Piller' : 'Batteries'}
                 subtitle={`${snapshot.batteries.length} ${tr ? 'pil sensörü izleniyor' : 'battery sensors tracked'}`}
-                statusText={
-                  tr
-                    ? `${lowCount} düşük · ${unavailCount} erişilemiyor`
-                    : `${lowCount} low · ${unavailCount} unavailable`
-                }
+                statusText={!batteriesAvailable ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
                 tone={bTone}
                 scene="batteries"
                 icon={<BatteryWarning className="h-5 w-5" />}
@@ -1429,17 +1316,9 @@ export function ModulesView({
           <div className="space-y-5">
             <HubCard
               title={tr ? 'Yetim Varlıklar' : 'Orphan Entities'}
-              subtitle={tr ? '2 dakika önce tarandı' : 'Scanned 2 minutes ago'}
-              statusText={
-                activeOrphans.length > 0
-                  ? tr
-                    ? `${activeOrphans.length} yetim`
-                    : `${activeOrphans.length} orphans`
-                  : tr
-                    ? 'Temiz'
-                    : 'Clean'
-              }
-              tone={activeOrphans.length > 0 ? 'warn' : 'good'}
+              subtitle={hasLiveData('orphans') ? (tr ? '2 dakika önce tarandı' : 'Scanned 2 minutes ago') : (tr ? 'Yetim taraması henüz desteklenmiyor' : 'Orphan scan is not available yet')}
+              statusText={!hasLiveData('orphans') ? (tr ? 'Veri yok' : 'No data') : activeOrphans.length > 0 ? (tr ? `${activeOrphans.length} yetim` : `${activeOrphans.length} orphans`) : (tr ? 'Temiz' : 'Clean')}
+              tone={!hasLiveData('orphans') ? 'info' : activeOrphans.length > 0 ? 'warn' : 'good'}
               scene="orphans"
               icon={<Ghost className="h-5 w-5" />}
               dark={dark}
@@ -1670,19 +1549,20 @@ export function ModulesView({
             {/* Silent Devices Card */}
             {(() => {
               const silentCount = snapshot.silentDevices.filter((d) => d.silent).length;
-              const sTone: Tone = silentCount > 0 ? 'warn' : 'good';
+              const silentAvailable = hasLiveData('silent');
+              const sTone: Tone = !silentAvailable ? 'info' : silentCount > 0 ? 'warn' : 'good';
               return (
                 <HubCard
                   title={tr ? 'Sessiz Cihazlar' : 'Silent Devices'}
-                  subtitle={`${snapshot.silentDevices.length} ${tr ? 'cihaz izleniyor' : 'devices monitored'}`}
+                  subtitle={silentAvailable ? (tr ? 'Home Assistant varlık durumları tarandı' : 'Home Assistant entity states scanned') : (tr ? 'Cihaz durumu verisi yok' : 'No device state data')}
                   statusText={
                     silentCount > 0
                       ? tr
                         ? `${silentCount} sessiz`
                         : `${silentCount} silent`
-                      : tr
-                        ? 'Tümü aktif'
-                        : 'All active'
+                      : !silentAvailable
+                      ? (tr ? 'Veri yok' : 'No data')
+                      : tr ? 'Erişilemeyen varlık yok' : 'No unavailable entities'
                   }
                   tone={sTone}
                   scene="silent"

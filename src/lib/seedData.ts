@@ -300,6 +300,41 @@ export const INITIAL_SNAPSHOT: SystemHubSnapshot = {
   },
 };
 
+
+/**
+ * Runtime baseline: intentionally contains no demo telemetry.
+ * Unknown values are kept empty until a live Home Assistant source supplies them.
+ */
+export function createEmptySnapshot(): SystemHubSnapshot {
+  const snapshot = JSON.parse(JSON.stringify(INITIAL_SNAPSHOT)) as SystemHubSnapshot;
+  snapshot.haVersion = '—';
+  snapshot.osVersion = '—';
+  snapshot.uptimeHours = 0;
+  snapshot.resources = { cpuPercent: 0, ramPercent: 0, diskPercent: 0, temperatureC: 0, load1m: 0, networkInKbps: 0, networkOutKbps: 0 };
+  snapshot.containers = [];
+  snapshot.database = { engine: 'Unknown', sizeMb: 0, maxSizeMb: 0, keepDays: 0, statesPerDay: 0, topWriters: [] };
+  snapshot.security = [];
+  snapshot.securityExtraCount = 0;
+  snapshot.securityRestSummary = undefined;
+  snapshot.logs = { errorThreshold: 10, groups: [] };
+  snapshot.watchdog = { events: [], ignoredCount: 0, recentReloads: [] };
+  snapshot.automations = [];
+  snapshot.automationLinkedEntities = [];
+  snapshot.updates = { marketplaceUpdates: [], failedChecks: [], checkedAgo: '', nextCheckIn: '' };
+  snapshot.backups = { lastSuccessHoursAgo: 0, maxAgeHours: 72, lastFailed: false, nextBackupInHours: 0, dailyHistory: [] };
+  snapshot.purge = undefined;
+  snapshot.silentDevices = [];
+  snapshot.batteries = [];
+  snapshot.orphans = { entities: 0, devices: 0, removedCount: 0, ignoredCount: 0, items: [] };
+  snapshot.gitSync = { branch: '—', changedFiles: 0, ahead: 0, lastError: null, changedFileList: [], exportFilesCount: 0 };
+  snapshot.dataAvailability = {
+    system: false, temperature: false, network: false, load: false, containers: false, database: false, security: false, logs: false,
+    watchdog: false, automations: false, marketplace: false, backups: false,
+    purge: false, git_sync: false, silent: false, batteries: false, orphans: false,
+  };
+  return snapshot;
+}
+
 export const INITIAL_FAULTS: FaultRecord[] = [
   {
     id: 'fault-z2m-adapter',

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+- Hardened Home Assistant API access against browser-supplied URL/redirect abuse and disabled direct host-port exposure.
+- Added live telemetry availability handling; unavailable sources are shown as unknown instead of fabricated healthy/demo values.
+- Added log-derived security indicators, integration recovery signals, automation error detection, and sensitive-value masking.
+- Added AMD64 and AArch64 build validation.
+
+
 ## 1.0.0
 - Added official Home Assistant Add-on Repository layout (`repository.yaml`, `.github/workflows/builder.yaml`, `ha_system_hub/config.yaml`, `build.yaml`, `Dockerfile`, `run.sh`, `DOCS.md`).
 - Added Ingress relative asset & API path support (`base: './'`, relative `api/*` calls) plus `/health` watchdog endpoint on port `8099`.

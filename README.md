@@ -1,4 +1,4 @@
-# Home Assistant Add-on: HA System Hub AI (v1.0.0)
+# Home Assistant Add-on: HA System Hub AI (v1.0.1)
 
 [![Home Assistant Add-on](https://img.shields.io/badge/Home%20Assistant-Add--on%20Store-41BDF5?logo=home-assistant)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fuyz61%2FHa-Security-Ai)
 

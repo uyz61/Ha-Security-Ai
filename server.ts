@@ -107,14 +107,24 @@ function validateSafeHaUrl(rawUrl: string): URL {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('Home Assistant URL yalnızca http veya https olmalıdır.');
   }
-  if (parsed.hostname === '169.254.169.254' || parsed.hostname === 'metadata.google.internal') {
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('Home Assistant URL kullanıcı bilgisi, sorgu veya fragment içeremez.');
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    hostname === '169.254.169.254' ||
+    hostname === 'metadata.google.internal' ||
+    hostname === 'metadata.google.internal.' ||
+    hostname === '0.0.0.0'
+  ) {
     throw new Error('Bu hedef adres güvenlik nedeniyle engellendi.');
   }
   return parsed;
 }
 
 const app = express();
-app.set('trust proxy', true);
+// Do not trust client-supplied X-Forwarded-* headers. The add-on runs behind HA Ingress.
+app.set('trust proxy', false);
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/health', '/healthz'], (_req: Request, res: Response) => {
@@ -265,22 +275,32 @@ function buildHaEndpoint(baseUrl: string, subPath: string): string {
 }
 
 function getCoreUrlCandidates(explicitUrl?: string): string[] {
-  const candidates: string[] = [];
-  if (explicitUrl && explicitUrl.trim()) {
-    candidates.push(explicitUrl.trim());
+  const supervisorToken = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
+  const serverHaToken = Boolean(process.env.HA_TOKEN?.trim());
+
+  // Never send a server-held credential to a URL supplied by an HTTP client.
+  // In add-on mode the Supervisor endpoint is the trusted default. Optional
+  // HA_* URLs are operator-controlled environment configuration.
+  if (supervisorToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim(),
+      'http://supervisor/core',
+    ].filter((value): value is string => Boolean(value)))];
   }
-  if (process.env.HA_URL?.trim()) {
-    candidates.push(process.env.HA_URL.trim());
+  if (serverHaToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim(),
+    ].filter((value): value is string => Boolean(value)))];
   }
-  if (process.env.HA_INTERNAL_URL?.trim()) {
-    candidates.push(process.env.HA_INTERNAL_URL.trim());
-  }
-  if (process.env.SUPERVISOR_TOKEN?.trim()) {
-    candidates.push('http://supervisor/core');
-    candidates.push('http://homeassistant:8123');
-    candidates.push('http://172.30.32.1:8123');
-  }
-  return [...new Set(candidates.filter(Boolean))];
+
+  // Standalone mode: the URL and token are both supplied by the user.
+  return [...new Set([
+    explicitUrl?.trim(),
+    process.env.HA_INTERNAL_URL?.trim(),
+    process.env.HA_URL?.trim(),
+  ].filter((value): value is string => Boolean(value)))];
 }
 
 async function fetchCoreEndpoint<T = any>(
@@ -300,6 +320,7 @@ async function fetchCoreEndpoint<T = any>(
           'Content-Type': 'application/json',
           ...(init?.headers || {}),
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {
@@ -313,6 +334,55 @@ async function fetchCoreEndpoint<T = any>(
   return { ok: false, data: null };
 }
 
+async function fetchCoreTextEndpoint(candidates: string[], subPath: string, token: string): Promise<string | null> {
+  for (const base of candidates) {
+    try {
+      validateSafeHaUrl(base);
+      const url = buildHaEndpoint(base, subPath);
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'text/plain' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(6000),
+      });
+      if (response.ok) return await response.text();
+    } catch {
+      // Try the next operator-configured Home Assistant URL.
+    }
+  }
+  return null;
+}
+
+async function fetchSupervisorTextEndpoint(subPath: string): Promise<string | null> {
+  const token = process.env.SUPERVISOR_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const url = buildHaEndpoint('http://supervisor', subPath);
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'text/plain' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(6000),
+    });
+    if (response.ok) return await response.text();
+  } catch {
+    // Supervisor logs are optional and must not break telemetry.
+  }
+  return null;
+}
+
+function parseHomeAssistantLogText(raw: string): Array<Record<string, unknown>> {
+  return raw.split(/\r?\n/).filter(Boolean).slice(-1500).map((line) => {
+    const match = line.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s+(?:\([^)]*\)\s+)?(?:\[([^\]]+)\]\s*)?(.*)$/i);
+    if (!match) return { level: 'INFO', domain: 'homeassistant', message: line.slice(0, 2000), timestamp: undefined };
+    const timestamp = Date.parse(match[1]);
+    return {
+      level: match[2].toUpperCase() === 'WARN' ? 'WARNING' : match[2].toUpperCase(),
+      domain: match[3] || 'homeassistant',
+      message: (match[4] || line).slice(0, 2000),
+      timestamp: Number.isFinite(timestamp) ? Math.floor(timestamp / 1000) : undefined,
+    };
+  });
+}
+
 async function fetchSupervisorEndpoint<T = any>(subPath: string): Promise<T | null> {
   const token = process.env.SUPERVISOR_TOKEN?.trim();
   if (!token) return null;
@@ -323,6 +393,7 @@ async function fetchSupervisorEndpoint<T = any>(subPath: string): Promise<T | nu
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
     if (res.ok) {
@@ -435,11 +506,12 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
       return;
     }
 
-    const [configRes, statesRes, logsRes, hostInfo, coreInfo, osInfo, addonsData, resolutionData, backupsData] =
+    const [configRes, statesRes, logsRes, coreLogText, hostInfo, coreInfo, osInfo, addonsData, resolutionData, backupsData] =
       await Promise.all([
         effectiveHaToken ? fetchCoreEndpoint<Record<string, unknown>>(candidates, 'api/config', effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
         effectiveHaToken ? fetchCoreEndpoint<any[]>(candidates, 'api/states', effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
-        effectiveHaToken ? fetchCoreEndpoint<any[]>(candidates, 'api/error/all', effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
+        effectiveHaToken ? fetchCoreEndpoint<any[]> (candidates, 'api/error/all', effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
+        hasSupervisor ? fetchSupervisorTextEndpoint('core/logs') : Promise.resolve(null),
         hasSupervisor ? fetchSupervisorEndpoint<Record<string, unknown>>('host/info') : Promise.resolve(null),
         hasSupervisor ? fetchSupervisorEndpoint<Record<string, unknown>>('core/info') : Promise.resolve(null),
         hasSupervisor ? fetchSupervisorEndpoint<Record<string, unknown>>('os/info') : Promise.resolve(null),
@@ -447,6 +519,15 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
         hasSupervisor ? fetchSupervisorEndpoint<Record<string, unknown>>('resolution/info') : Promise.resolve(null),
         hasSupervisor ? fetchSupervisorEndpoint<Record<string, unknown>>('backups/info') : Promise.resolve(null),
       ]);
+
+    let rawCoreLogText: string | null = coreLogText;
+    if (!Array.isArray(logsRes.data) && effectiveHaToken) {
+      rawCoreLogText = rawCoreLogText || await fetchCoreTextEndpoint(candidates, 'api/error_log', effectiveHaToken);
+    }
+    const structuredLogs = Array.isArray(logsRes.data) ? logsRes.data : [];
+    const textLogs = rawCoreLogText ? parseHomeAssistantLogText(rawCoreLogText) : [];
+    const logs = [...structuredLogs, ...textLogs].slice(-1500);
+    const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
 
     const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || coreInfo);
 
@@ -464,7 +545,9 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
         resolution: resolutionData,
         backups: backupsData,
       },
-      logs: Array.isArray(logsRes.data) ? logsRes.data : [],
+      logs,
+      logsSourceAvailable,
+      statesSourceAvailable: statesRes.ok,
     });
   } catch (err) {
     res.status(500).json({

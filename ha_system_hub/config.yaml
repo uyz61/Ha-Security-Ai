@@ -1,13 +1,11 @@
 name: "HA System Hub AI"
-version: "1.0.0"
+version: "1.0.1"
 slug: "ha_system_hub"
 description: "Home Assistant System Hub izleme konsolu ve Gemini AI destekli arıza teşhis, akıllı bildirim ve çözüm rehberi eklentisi."
 url: "https://github.com/uyz61/Ha-Security-Ai"
 arch:
   - amd64
   - aarch64
-  - armv7
-  - armhf
 startup: application
 boot: auto
 init: false
@@ -20,7 +18,7 @@ watchdog: "http://[HOST]:8099/health"
 panel_icon: mdi:heart-pulse
 panel_title: "System Hub AI"
 ports:
-  8099/tcp: 8099
+  8099/tcp: null
 ports_description:
   8099/tcp: "Yerel ağdan web paneline doğrudan erişim portu (yalnızca Ingress için boş bırakın)"
 map:

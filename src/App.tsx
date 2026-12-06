@@ -22,7 +22,7 @@ import { GROUP_LABELS, UI_COPY } from './lib/i18n';
 import type { GitStatusPayload } from './lib/gitHelpers';
 import { mapHaTelemetryToSnapshot, type LiveHaDataPayload } from './lib/haTelemetryMapper';
 import { fetchApiJson } from './lib/safeFetch';
-import { INITIAL_FAULTS, INITIAL_NOTIFICATIONS, INITIAL_SNAPSHOT } from './lib/seedData';
+import { createEmptySnapshot, INITIAL_FAULTS, INITIAL_NOTIFICATIONS } from './lib/seedData';
 import {
   buildNotificationFromFault,
   computeHealthScore,
@@ -87,24 +87,28 @@ export default function App() {
   });
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem(STORAGE_KEYS.theme) === 'dark');
   const [activeNav, setActiveNav] = useState<NavTab>('status');
-  const [snapshot, setSnapshot] = useState<SystemHubSnapshot>(INITIAL_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState<SystemHubSnapshot>(createEmptySnapshot());
   const [refreshingTop, setRefreshingTop] = useState(false);
 
   const [faults, setFaults] = useState<FaultRecord[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.faults);
-      return raw ? (JSON.parse(raw) as FaultRecord[]) : INITIAL_FAULTS;
+      return raw
+        ? (JSON.parse(raw) as FaultRecord[]).filter((fault) => !INITIAL_FAULTS.some((seed) => seed.id === fault.id))
+        : [];
     } catch {
-      return INITIAL_FAULTS;
+      return [];
     }
   });
 
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.notifications);
-      return raw ? (JSON.parse(raw) as NotificationItem[]) : INITIAL_NOTIFICATIONS;
+      return raw
+        ? (JSON.parse(raw) as NotificationItem[]).filter((item) => !item.id.startsWith('notif-seed-'))
+        : [];
     } catch {
-      return INITIAL_NOTIFICATIONS;
+      return [];
     }
   });
 
@@ -117,7 +121,7 @@ export default function App() {
     }
   });
 
-  const [selectedFaultId, setSelectedFaultId] = useState<string | null>(INITIAL_FAULTS[0]?.id ?? null);
+  const [selectedFaultId, setSelectedFaultId] = useState<string | null>(null);
   const [analyzingFaultId, setAnalyzingFaultId] = useState<string | null>(null);
   const [batchAnalyzing, setBatchAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -253,9 +257,11 @@ export default function App() {
         });
       } else {
         setHaConnected(false);
+        setSnapshot(createEmptySnapshot());
       }
     } catch {
       setHaConnected(false);
+      setSnapshot(createEmptySnapshot());
     }
   }, [settings.haUrl, settings.haToken, lang]);
 
@@ -528,7 +534,9 @@ export default function App() {
       ? 'bg-gradient-to-r from-[#f7efef] via-[#f4eded] to-[#f2e9e9] dark:from-[#2c252c] dark:via-[#262934] dark:to-[#222733]'
       : health.tone === 'warn'
         ? 'bg-gradient-to-r from-[#f5f1ea] via-[#f2efe8] to-[#eeeae0] dark:from-[#2a2930] dark:via-[#262a35] dark:to-[#212632]'
-        : 'bg-gradient-to-r from-[#eef1f6] via-[#ebf0f6] to-[#e4eaf2] dark:from-[#262c3a] dark:via-[#222836] dark:to-[#1b212e]';
+        : health.tone === 'info'
+          ? 'bg-gradient-to-r from-[#edf4fc] via-[#e9f1fb] to-[#e3edf9] dark:from-[#222b3a] dark:via-[#202a39] dark:to-[#1c2635]'
+          : 'bg-gradient-to-r from-[#eef1f6] via-[#ebf0f6] to-[#e4eaf2] dark:from-[#262c3a] dark:via-[#222836] dark:to-[#1b212e]';
 
   const isGroupTab = GROUP_ORDER.includes(activeNav as GroupId);
 
@@ -545,7 +553,9 @@ export default function App() {
                   ? 'text-[#d1383e] ring-red-500/25 dark:text-red-400'
                   : health.tone === 'warn'
                     ? 'text-[#bd7b06] ring-amber-500/25 dark:text-amber-400'
-                    : 'text-[#2e7d32] ring-emerald-500/25 dark:text-emerald-400'
+                    : health.tone === 'info'
+                      ? 'text-[#2563eb] ring-sky-500/25 dark:text-sky-300'
+                      : 'text-[#2e7d32] ring-emerald-500/25 dark:text-emerald-400'
               }`}
             >
               <HeartPulse className="h-5 w-5" />
@@ -776,6 +786,18 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
+        {(!haConnected || areas.some((area) => area.dataAvailable === false)) && (
+          <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <strong>
+              {!haConnected
+                ? (lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.')
+                : (lang === 'tr' ? 'Bazı modüllerde gerçek veri kaynağı yok.' : 'Some modules have no live data source.')}
+            </strong>{' '}
+            {lang === 'tr'
+              ? 'Veri alınamayan alanlar “Veri yok” olarak gösterilir; sağlıklı kabul edilmez.'
+              : 'Modules without data are marked “No data” and are not counted as healthy.'}
+          </div>
+        )}
         {activeNav === 'status' && (
           <StatusOverview
             lang={lang}
@@ -807,6 +829,7 @@ export default function App() {
             activeGroup={activeNav as GroupId}
             snapshot={snapshot}
             onUpdateSnapshot={setSnapshot}
+            onRefreshTelemetry={fetchLiveHaTelemetry}
             onDiagnoseTelemetry={(payload) => {
               handleCreateFault({
                 ...payload,

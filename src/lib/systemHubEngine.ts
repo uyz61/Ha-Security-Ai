@@ -182,7 +182,7 @@ export interface SystemHubSnapshot {
   };
   containers: ContainerInfo[];
   database: {
-    engine: 'SQLite' | 'MariaDB' | 'PostgreSQL';
+    engine: 'Unknown' | 'SQLite' | 'MariaDB' | 'PostgreSQL';
     sizeMb: number;
     maxSizeMb: number;
     keepDays: number;
@@ -226,6 +226,7 @@ export interface SystemHubSnapshot {
   };
   silentDevices: SilentDevice[];
   batteries: BatteryDevice[];
+  dataAvailability?: Partial<Record<ModuleId | 'temperature' | 'network' | 'load', boolean>>;
   orphans: {
     entities: number;
     devices: number;
@@ -250,6 +251,7 @@ export interface SystemHubSnapshot {
 }
 
 export interface ModuleAreaStatus {
+  dataAvailable?: boolean;
   module: ModuleId;
   group: GroupId;
   tone: Tone;
@@ -383,7 +385,9 @@ export function evaluateModuleStatuses(
       group: 'system',
       tone: worstToneFromFaults('system', sysBase),
       headline: sysBase === 'good' ? (tr ? 'Tümü normal' : 'All normal') : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
-      details: `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
+      details: snapshot.dataAvailability?.temperature === false
+        ? `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · Disk ${Math.round(r.diskPercent)}%`
+        : `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
       faultCount: (unresolvedByModule.get('system') ?? []).length,
     },
     {
@@ -453,9 +457,9 @@ export function evaluateModuleStatuses(
               ? `${snapshot.watchdog.events.length} kurtarma işlemi`
               : `${snapshot.watchdog.events.length} recoveries`
             : tr
-              ? 'Tüm entegrasyonlar aktif'
-              : 'All integrations active',
-      details: gaveUp[0]?.integration ?? snapshot.watchdog.events[0]?.integration ?? (tr ? 'Sentinel izlemede' : 'Sentinel monitoring'),
+              ? 'Günlüklerde kurulum hatası bulunmadı'
+              : 'No setup failures found in logs',
+      details: gaveUp[0]?.integration ?? snapshot.watchdog.events[0]?.integration ?? (tr ? 'Home Assistant Core günlükleri incelendi' : 'Home Assistant Core logs inspected'),
       faultCount: (unresolvedByModule.get('watchdog') ?? []).length,
     },
     {
@@ -468,9 +472,9 @@ export function evaluateModuleStatuses(
             ? `${snapshot.automations.length} otomasyon hatalı`
             : `${snapshot.automations.length} failing`
           : tr
-            ? 'Otomasyonlar sorunsuz'
-            : 'All automations OK',
-      details: snapshot.automations[0]?.name ?? (tr ? 'Kesintisiz çalışıyor' : 'Running normally'),
+            ? 'Erişilebilen kaynaklarda hata bulunmadı'
+            : 'No failures found in accessible sources',
+      details: snapshot.automations[0]?.name ?? (tr ? 'Home Assistant durumları ve günlükleri incelendi' : 'Home Assistant states and logs inspected'),
       faultCount: (unresolvedByModule.get('automations') ?? []).length,
     },
     {
@@ -547,8 +551,8 @@ export function evaluateModuleStatuses(
               ? `${weakCount} zayıf sinyal`
               : `${weakCount} weak signals`
             : tr
-              ? 'Tüm cihazlar aktif'
-              : 'All devices heard',
+              ? 'Erişilemeyen varlık yok'
+              : 'No unavailable entities',
       details: snapshot.silentDevices.filter((d) => d.silent).slice(0, 2).map((d) => d.name).join(' · ') || `${snapshot.silentDevices.length} ${tr ? 'izlenen cihaz' : 'tracked'}`,
       faultCount: (unresolvedByModule.get('silent') ?? []).length,
     },
@@ -556,7 +560,12 @@ export function evaluateModuleStatuses(
       module: 'batteries',
       group: 'devices',
       tone: worstToneFromFaults('batteries', batBase),
-      headline: lowBats.length > 0 ? (tr ? `${lowBats.length} değiştirilmeli` : `${lowBats.length} to replace`) : tr ? 'Piller iyi' : 'Batteries healthy',
+      headline:
+        snapshot.batteries.length === 0
+          ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found')
+          : lowBats.length > 0
+            ? (tr ? `${lowBats.length} değiştirilmeli` : `${lowBats.length} to replace`)
+            : tr ? 'Piller iyi' : 'Batteries healthy',
       details:
         lowBats
           .slice(0, 2)
@@ -581,13 +590,29 @@ export function evaluateModuleStatuses(
     },
   ];
 
-  return areas;
+  return areas.map((area) => {
+    const available = snapshot.dataAvailability?.[area.module] !== false;
+    if (available) return { ...area, dataAvailable: true };
+    const moduleFaults = unresolvedByModule.get(area.module) ?? [];
+    return {
+      ...area,
+      dataAvailable: false,
+      tone: worstToneFromFaults(area.module, 'info'),
+      headline: moduleFaults.length > 0
+        ? (tr ? `${moduleFaults.length} açık arıza` : `${moduleFaults.length} active faults`)
+        : (tr ? 'Veri yok' : 'No data'),
+      details: tr
+        ? 'Bu modül için gerçek veri kaynağı henüz bağlı değil'
+        : 'No live data source is connected for this module',
+    };
+  });
 }
 
 export interface HealthScoreSummary {
   score: number;
   tone: Tone;
   counts: Record<Tone, number>;
+  coveragePercent: number;
 }
 
 export function computeHealthScore(areas: ModuleAreaStatus[]): HealthScoreSummary {
@@ -595,13 +620,20 @@ export function computeHealthScore(areas: ModuleAreaStatus[]): HealthScoreSummar
   for (const area of areas) {
     counts[area.tone] += 1;
   }
-  const penalty = (Object.entries(counts) as [Tone, number][]).reduce(
-    (sum, [tone, count]) => sum + SH_STATUS_WEIGHTS[tone] * count,
-    0
-  );
-  const score = Math.max(0, 100 - penalty);
-  const tone: Tone = score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
-  return { score, tone, counts };
+  const knownAreas = areas.filter((area) => area.dataAvailable !== false);
+  const coverage = knownAreas.length / Math.max(1, areas.length);
+  const coveragePercent = Math.round(coverage * 100);
+  if (knownAreas.length === 0) return { score: 0, tone: 'info', counts, coveragePercent };
+  const penalty = knownAreas.reduce((sum, area) => sum + SH_STATUS_WEIGHTS[area.tone], 0);
+  const score = Math.max(0, Math.round((100 - penalty) * coverage));
+  const tone: Tone = knownAreas.some((area) => area.tone === 'bad')
+    ? 'bad'
+    : knownAreas.some((area) => area.tone === 'warn')
+      ? 'warn'
+      : coverage < 1
+        ? 'info'
+        : score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
+  return { score, tone, counts, coveragePercent };
 }
 
 export function filterAndSortFaults(
