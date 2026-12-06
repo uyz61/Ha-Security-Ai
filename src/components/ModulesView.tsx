@@ -436,7 +436,7 @@ export function ModulesView({
                     tone="info"
                     icon={<HelpCircle className="h-4 w-4" />}
                     primary={tr ? 'MariaDB bağlantısı kurulamadı veya Recorder verisi bulunamadı.' : 'MariaDB connection or Recorder data is unavailable.'}
-                    secondary={tr ? 'Eklenti ayarlarında MariaDB host, veritabanı, kullanıcı ve parolayı kontrol edin.' : 'Check MariaDB host, database, username and password in add-on configuration.'}
+                    secondary={db.connectionError || (tr ? 'Eklenti ayarlarında MariaDB host, veritabanı, kullanıcı ve parolayı kontrol edin.' : 'Check MariaDB host, database, username and password in add-on configuration.')}
                   />
                 ) : (
                   <>
