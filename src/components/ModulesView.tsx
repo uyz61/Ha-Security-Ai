@@ -194,12 +194,15 @@ export function ModulesView({
     }
   }
 
-  function pulseRefresh(key: string, label: string) {
+  async function refreshLiveData(key: string) {
     setRefreshingKey(key);
-    setActionToast(label);
-    setTimeout(() => setRefreshingKey((curr) => (curr === key ? null : curr)), 600);
-    setTimeout(() => setActionToast((curr) => (curr === label ? null : curr)), 2600);
+    try {
+      await onRefreshTelemetry();
+    } finally {
+      setRefreshingKey((current) => current === key ? null : current);
+    }
   }
+
 
   function renderAiBtn(payload: {
     module: ModuleId;
@@ -297,9 +300,7 @@ export function ModulesView({
                 icon={<Cpu className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'resources'}
-                onRefresh={() =>
-                  pulseRefresh('resources', tr ? 'Sistem metrikleri yenilendi.' : 'System telemetry refreshed.')
-                }
+                onRefresh={() => refreshLiveData('resources')}
                 aiLabel={t.analyzeWithAi}
                 onAiDiagnose={() =>
                   onDiagnoseTelemetry({
@@ -357,9 +358,7 @@ export function ModulesView({
                 icon={<Box className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'containers'}
-                onRefresh={() =>
-                  pulseRefresh('containers', tr ? 'Konteyner durumları doğrulandı.' : 'Containers inspected.')
-                }
+                onRefresh={() => refreshLiveData('containers')}
               >
                 <div className="space-y-2">
                   {snapshot.containers.map((c) => (
@@ -491,10 +490,7 @@ export function ModulesView({
                 icon={<ShieldAlert className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'security'}
-                onRefresh={() => {
-                  void onRefreshTelemetry();
-                  pulseRefresh('security', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
-                }}
+                onRefresh={() => refreshLiveData('security')}
               >
                 <div className="space-y-2">
                   {displayed.map((sec) => (
@@ -577,10 +573,7 @@ export function ModulesView({
                 icon={<ShieldOff className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'watchdog'}
-                onRefresh={() => {
-                  void onRefreshTelemetry();
-                  pulseRefresh('watchdog', tr ? 'Core günlükleri yeniden alınıyor.' : 'Refreshing Core logs.');
-                }}
+                onRefresh={() => refreshLiveData('watchdog')}
               >
                 <div className="grid grid-cols-3 gap-2.5">
                   <HubStatBox
@@ -683,10 +676,7 @@ export function ModulesView({
                   icon={<Bot className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'automations'}
-                  onRefresh={() => {
-                    void onRefreshTelemetry();
-                    pulseRefresh('automations', tr ? 'Otomasyon durumları ve günlükler yenileniyor.' : 'Refreshing automation states and logs.');
-                  }}
+                  onRefresh={() => refreshLiveData('automations')}
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <HubStatBox
@@ -725,22 +715,7 @@ export function ModulesView({
                     </button>
 
                     <div className="flex items-center gap-2">
-                      {failedAutos.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onUpdateSnapshot((prev) => ({ ...prev, automations: [] }));
-                            pulseRefresh(
-                              'automations',
-                              tr ? 'Başarısız otomasyon kayıtları temizlendi.' : 'Failed automations cleared.'
-                            );
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#f1f3f5] px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                        >
-                          <ListChecks className="h-3.5 w-3.5 text-sky-600" />
-                          <span>{tr ? 'Tümünü temizle' : 'Clear all'}</span>
-                        </button>
-                      )}
+
                       <button
                         type="button"
                         onClick={() => setAutoShowFailed((v) => !v)}
@@ -845,10 +820,7 @@ export function ModulesView({
                   icon={<FileWarning className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'logs'}
-                  onRefresh={() => {
-                    void onRefreshTelemetry();
-                    pulseRefresh('logs', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
-                  }}
+                  onRefresh={() => refreshLiveData('logs')}
                 >
                   <div className="space-y-2">
                     {logsAvailable && snapshot.logs.groups.length === 0 && (
@@ -1013,9 +985,7 @@ export function ModulesView({
                 icon={<GitBranch className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'git'}
-                onRefresh={() => {
-                  pulseRefresh('git', tr ? 'Git çalışma ağacı tarandı.' : 'Git tree refreshed.');
-                }}
+                onRefresh={undefined}
               >
                 <div className="rounded-xl bg-[#f1f3f5] p-3.5 dark:bg-slate-800/70">
                   <div className="text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
@@ -1079,29 +1049,7 @@ export function ModulesView({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUpdateSnapshot((prev) => ({
-                        ...prev,
-                        gitSync: {
-                          ...prev.gitSync,
-                          lastExportAgo: tr ? 'Az önce' : 'Just now',
-                          exportFilesCount: (prev.gitSync.exportFilesCount ?? 3) + 1,
-                        },
-                      }));
-                      pulseRefresh(
-                        'git',
-                        tr ? 'Lovelace panoları YAML olarak dışa aktarıldı.' : 'Dashboards exported.'
-                      );
-                    }}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-sky-400 bg-white px-3.5 py-2 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-slate-800"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>{tr ? 'Panoları dışa aktar' : 'Export dashboards'}</span>
-                  </button>
-                </div>
+
               </HubCard>
             );
           })()}
@@ -1314,9 +1262,7 @@ export function ModulesView({
               icon={<Ghost className="h-5 w-5" />}
               dark={dark}
               refreshing={refreshingKey === 'orphans'}
-              onRefresh={() =>
-                pulseRefresh('orphans', tr ? 'Kayıt defteri yetim taraması yenilendi.' : 'Orphans rescanned.')
-              }
+              onRefresh={undefined}
             >
               <div className="grid grid-cols-3 gap-2.5">
                 <HubStatBox
@@ -1416,58 +1362,7 @@ export function ModulesView({
                     </span>
                   </label>
 
-                  {selectedOrphans.length > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const count = selectedOrphans.length;
-                          onUpdateSnapshot((prev) => ({
-                            ...prev,
-                            orphans: {
-                              ...prev.orphans,
-                              removedCount: (prev.orphans.removedCount ?? 0) + count,
-                              items: (prev.orphans.items ?? []).map((item) =>
-                                selectedOrphans.includes(item.id) ? { ...item, removed: true } : item
-                              ),
-                            },
-                          }));
-                          setSelectedOrphans([]);
-                          pulseRefresh(
-                            'orphans',
-                            tr ? `${count} yetim varlık kaldırıldı.` : `Removed ${count} orphan entities.`
-                          );
-                        }}
-                        className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
-                      >
-                        {tr ? `Kaldır (${selectedOrphans.length})` : `Remove (${selectedOrphans.length})`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const count = selectedOrphans.length;
-                          onUpdateSnapshot((prev) => ({
-                            ...prev,
-                            orphans: {
-                              ...prev.orphans,
-                              ignoredCount: (prev.orphans.ignoredCount ?? 0) + count,
-                              items: (prev.orphans.items ?? []).map((item) =>
-                                selectedOrphans.includes(item.id) ? { ...item, ignored: true } : item
-                              ),
-                            },
-                          }));
-                          setSelectedOrphans([]);
-                          pulseRefresh(
-                            'orphans',
-                            tr ? `${count} varlık yok sayıldı.` : `Ignored ${count} entities.`
-                          );
-                        }}
-                        className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      >
-                        {tr ? 'Yok say' : 'Ignore'}
-                      </button>
-                    </div>
-                  )}
+
                 </div>
               )}
 
