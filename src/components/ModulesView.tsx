@@ -928,18 +928,6 @@ export function ModulesView({
                       <span className="text-xs text-slate-500 dark:text-slate-400">
                         {tr ? 'Home Assistant tarafından bildirilen güncellemeler' : 'Updates reported by Home Assistant'}
                       </span>
-                      <button
-                        type="button"
-                        disabled={updates.every((item) => requestedUpdateIds.includes(item.id))}
-                        onClick={async () => {
-                          for (const item of updates) {
-                            if (!requestedUpdateIds.includes(item.id)) await installHaUpdate(item.id);
-                          }
-                        }}
-                        className="rounded-full border border-sky-400 px-3 py-1 text-xs font-semibold text-sky-700 disabled:opacity-50 dark:border-sky-600 dark:text-sky-300"
-                      >
-                        {tr ? 'Tümünü başlat' : 'Start all'}
-                      </button>
                     </div>
                     {updates.map((item) => {
                       const requested = requestedUpdateIds.includes(item.id);
