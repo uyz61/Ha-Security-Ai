@@ -117,6 +117,14 @@ function parseNumericSensor(state: HaEntityState | undefined): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
+function sanitizeLogMessage(value: string): string {
+  return value
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP]')
+    .replace(/Bearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
+    .replace(/(token|api[_ -]?key|access[_ -]?token|refresh[_ -]?token)(\s*[=:]\s*)[^\s,;]+/gi, '$1$2[REDACTED]')
+    .slice(0, 2000);
+}
+
 function findStateByPatterns(states: HaEntityState[], patterns: RegExp[]): HaEntityState | undefined {
   for (const pat of patterns) {
     const found = states.find((s) => pat.test(s.entity_id));
@@ -593,7 +601,7 @@ export function mapHaTelemetryToSnapshot(
     security: payload.logsSourceAvailable === true,
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
-    automations: payload.statesSourceAvailable === true,
+    automations: payload.statesSourceAvailable === true && payload.logsSourceAvailable === true,
     marketplace: states.some((state) => state.entity_id.startsWith('update.')),
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
