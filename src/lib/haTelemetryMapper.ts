@@ -147,6 +147,23 @@ export function mapHaTelemetryToSnapshot(
 
   const next: SystemHubSnapshot = JSON.parse(JSON.stringify(base));
   const newFaults: FaultRecord[] = [];
+
+  // Clear source-derived collections before mapping this response so missing/empty
+  // sources cannot leave stale values from a previous successful poll.
+  next.containers = [];
+  next.batteries = [];
+  next.silentDevices = [];
+  next.orphans = { entities: 0, devices: 0, removedCount: 0, ignoredCount: 0, items: [] };
+  next.backups = { lastSuccessHoursAgo: 0, maxAgeHours: 72, lastFailed: false, nextBackupInHours: 0, dailyHistory: [] };
+  next.security = [];
+  next.securityExtraCount = 0;
+  next.securityRestSummary = undefined;
+  next.watchdog.events = [];
+  next.watchdog.recentReloads = [];
+  next.logs.groups = [];
+  next.automations = [];
+  next.automationLinkedEntities = [];
+
   if (payload.logsSourceAvailable !== true) {
     next.security = [];
     next.securityRestSummary = undefined;
