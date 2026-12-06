@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+- Fixed standalone startup when the optional MariaDB driver is not installed.
+- Updated health endpoint version and added MariaDB Recorder diagnostics.
+- Added MariaDB integration validation to the release checklist.
+
+
 ## 1.0.5
 - Added read-only MariaDB Recorder integration for database size and 24-hour state writers.
 - Added add-on configuration for MariaDB host, port, database, username and password.
