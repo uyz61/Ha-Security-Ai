@@ -301,7 +301,9 @@ export function ModulesView({
                   !resourcesAvailable
                     ? (tr ? 'Kaynak verisi yok' : 'No resource data')
                     : cardTone === 'good'
-                      ? tr ? 'Tümü normal' : 'All normal'
+                      ? !hasLiveData('temperature')
+                        ? tr ? 'Ölçülen kaynaklar normal' : 'Measured resources normal'
+                        : tr ? 'Tümü normal' : 'All normal'
                       : tr ? 'Yüksek kaynak yükü' : 'High load'
                 }
                 tone={cardTone}
