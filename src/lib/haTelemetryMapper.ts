@@ -335,6 +335,9 @@ export function mapHaTelemetryToSnapshot(
     next.database.sizeMb = Number(payload.database.sizeMb || 0);
     next.database.statesPerDay = Number(payload.database.statesPerDay || 0);
     next.database.topWriters = payload.database.topWriters || [];
+    next.database.connectionError = undefined;
+  } else {
+    next.database.connectionError = payload.database?.error;
   } else if (dbVal !== null) {
     const uom = String(dbSensor?.attributes?.unit_of_measurement || '').toUpperCase();
     if (uom.includes('GB') || uom.includes('GIB')) {
