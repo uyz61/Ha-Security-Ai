@@ -1,11 +1,11 @@
 {
   "name": "ha-system-hub-ai",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "start": "node server.ts",
+    "start": "tsx server.ts",
     "build": "vite build",
     "build:addon": "node scripts/sync-addon.mjs",
     "preview": "vite preview",
