@@ -19,6 +19,11 @@ export GEMINI_API_KEY="$(cfg_or 'gemini_api_key' '')"
 export HA_URL="$(cfg_or 'ha_url' '')"
 export HA_TOKEN="$(cfg_or 'ha_token' '')"
 export HA_NOTIFY_SERVICE="$(cfg_or 'ha_notify_service' 'notify.mobile_app')"
+export MARIADB_HOST="$(cfg_or 'mariadb_host' 'core-mariadb')"
+export MARIADB_PORT="$(cfg_or 'mariadb_port' '3306')"
+export MARIADB_DATABASE="$(cfg_or 'mariadb_database' 'homeassistant')"
+export MARIADB_USERNAME="$(cfg_or 'mariadb_username' 'homeassistant')"
+export MARIADB_PASSWORD="$(cfg_or 'mariadb_password' '')"
 
 if [ -z "$HA_URL" ] && [ -n "${SUPERVISOR_TOKEN:-}" ]; then
   export HA_INTERNAL_URL="http://supervisor/core"
