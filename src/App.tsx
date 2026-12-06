@@ -814,7 +814,6 @@ export default function App() {
             snapshot={snapshot}
             haUrl={settings.haUrl}
             haToken={settings.haToken}
-            onUpdateSnapshot={setSnapshot}
             onRefreshTelemetry={fetchLiveHaTelemetry}
             onDiagnoseTelemetry={(payload) => {
               handleCreateFault({
