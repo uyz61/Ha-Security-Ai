@@ -561,6 +561,40 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
 app.post('/api/ha/live-telemetry', handleLiveTelemetry);
 app.get('/api/ha/live-telemetry', handleLiveTelemetry);
 
+app.post('/api/ha/update/install', async (req: Request, res: Response) => {
+  try {
+    const entityId = typeof req.body?.entityId === 'string' ? req.body.entityId.trim() : '';
+    if (!/^update\\.[a-zA-Z0-9_]+$/.test(entityId)) {
+      res.status(400).json({ ok: false, error: 'Geçersiz Home Assistant update entity_id.' });
+      return;
+    }
+
+    const suppliedToken = typeof req.body?.haToken === 'string' ? req.body.haToken.trim() : '';
+    const effectiveToken = suppliedToken || process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || '';
+    const haUrl = typeof req.body?.haUrl === 'string' ? req.body.haUrl : '';
+    const candidates = getCoreUrlCandidates(haUrl);
+    if (!effectiveToken || candidates.length === 0) {
+      res.status(400).json({ ok: false, error: 'Home Assistant bağlantısı bulunamadı.' });
+      return;
+    }
+
+    const result = await fetchCoreEndpoint<unknown>(
+      candidates,
+      'api/services/update/install',
+      effectiveToken,
+      { method: 'POST', body: JSON.stringify({ entity_id: entityId }) }
+    );
+    if (!result.ok) {
+      res.status(502).json({ ok: false, error: 'Home Assistant güncelleme servisi çağrılamadı.' });
+      return;
+    }
+
+    res.json({ ok: true, accepted: true, entityId, message: 'Güncelleme isteği Home Assistant tarafından kabul edildi.' });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Güncelleme isteği başarısız.' });
+  }
+});
+
 app.get('/api/runtime-info', (req: Request, res: Response) => {
   const isHaAddon = Boolean(
     process.env.SUPERVISOR_TOKEN ||
