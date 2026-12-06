@@ -325,10 +325,9 @@ export function mapHaTelemetryToSnapshot(
       return {
         id: s.entity_id,
         name: String(s.attributes?.friendly_name || s.entity_id),
-        room: typeof s.attributes?.area_id === 'string' ? s.attributes.area_id : undefined,
+        room: typeof s.attributes?.area_name === 'string' ? s.attributes.area_name : undefined,
         level,
-        batteryType: String(s.attributes?.battery_type || 'CR2032'),
-        daysRemaining: level !== null ? Math.round(level * 3.5) : undefined,
+        batteryType: String(s.attributes?.battery_type || (lang === 'tr' ? 'Pil türü bilinmiyor' : 'Battery type unknown')),
         statusNote: isUnavailable
           ? lang === 'tr' ? 'Erişilemiyor' : 'Unavailable'
           : isLow
@@ -359,36 +358,30 @@ export function mapHaTelemetryToSnapshot(
 
   if (unavailableEntities.length > 0) {
     const realSilent: SilentDevice[] = unavailableEntities.slice(0, 25).map((s) => {
-      let protocol: SilentDevice['protocol'] = 'ZHA';
+      let protocol: SilentDevice['protocol'] = 'Unknown';
       const entLower = s.entity_id.toLowerCase();
       if (entLower.includes('zigbee') || entLower.includes('z2m')) protocol = 'Zigbee2MQTT';
       else if (entLower.includes('esphome')) protocol = 'ESPHome';
       else if (entLower.includes('matter')) protocol = 'Matter';
       else if (entLower.includes('ble') || entLower.includes('bluetooth')) protocol = 'Bluetooth';
 
+      const changedAt = s.last_changed ? Date.parse(s.last_changed) : Number.NaN;
+      const unavailableMinutes = Number.isFinite(changedAt)
+        ? Math.max(0, Math.floor((Date.now() - changedAt) / 60000))
+        : null;
+      const signalLqi = typeof s.attributes?.linkquality === 'number' ? s.attributes.linkquality : undefined;
       return {
         id: s.entity_id,
         name: String(s.attributes?.friendly_name || s.entity_id),
         protocol,
-        lastSeenMinutesAgo: 180,
-        signalLqi: typeof s.attributes?.linkquality === 'number' ? s.attributes.linkquality : undefined,
+        unavailableMinutes,
+        signalLqi,
         silent: true,
-        weakSignal: false,
+        weakSignal: signalLqi !== undefined && signalLqi < 80,
       };
     });
     next.silentDevices = realSilent;
-    next.orphans = {
-      entities: unavailableEntities.length,
-      devices: realSilent.length,
-      items: unavailableEntities.slice(0, 15).map((s) => ({
-        id: s.entity_id,
-        name: String(s.attributes?.friendly_name || s.entity_id),
-        entityId: s.entity_id,
-        integration: s.entity_id.split('.')[0],
-        reason: 'unavailable',
-        durationLabel: lang === 'tr' ? '> 24 saat' : '> 24 hours',
-      })),
-    };
+
   }
 
   // 8. Updates from Home Assistant Entities
