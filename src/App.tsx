@@ -784,12 +784,16 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
-        {!haConnected && (
+        {(!haConnected || areas.some((area) => area.dataAvailable === false)) && (
           <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-            <strong>{lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.'}</strong>{' '}
+            <strong>
+              {!haConnected
+                ? (lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.')
+                : (lang === 'tr' ? 'Bazı modüllerde gerçek veri kaynağı yok.' : 'Some modules have no live data source.')}
+            </strong>{' '}
             {lang === 'tr'
-              ? 'Gerçek sistem verileri alınamıyor. Modüller doğrulanmamış verileri sağlıklı olarak göstermeyecek.'
-              : 'Live system data is unavailable. Modules will not present unverified data as healthy.'}
+              ? 'Veri alınamayan alanlar “Veri yok” olarak gösterilir; sağlıklı kabul edilmez.'
+              : 'Modules without data are marked “No data” and are not counted as healthy.'}
           </div>
         )}
         {activeNav === 'status' && (
