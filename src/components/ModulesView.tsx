@@ -347,19 +347,23 @@ export function ModulesView({
 
           {/* Containers Card */}
           {(() => {
-            const down = snapshot.containers.filter((c) => c.state !== 'started');
+            const down = snapshot.containers.filter((c) => c.state === 'stopped' || c.state === 'error');
+            const unknown = snapshot.containers.filter((c) => c.state === 'unknown');
+            const running = snapshot.containers.filter((c) => c.state === 'started').length;
             const containersAvailable = hasLiveData('containers');
-            const cTone: Tone = !containersAvailable ? 'info' : down.length > 0 ? 'bad' : 'good';
+            const cTone: Tone = !containersAvailable ? 'info' : down.length > 0 ? 'bad' : unknown.length > 0 ? 'info' : 'good';
             return (
               <HubCard
                 title={tr ? 'Konteynerler & Eklentiler' : 'Containers & Add-ons'}
-                subtitle={containersAvailable ? `${snapshot.containers.length - down.length}/${snapshot.containers.length} ${tr ? 'aktif çalışıyor' : 'running'}` : (tr ? 'Konteyner verisi yok' : 'No container data')}
+                subtitle={containersAvailable ? `${running}/${snapshot.containers.length} ${tr ? 'aktif çalışıyor' : 'running'}` : (tr ? 'Konteyner verisi yok' : 'No container data')}
                 statusText={
                   !containersAvailable
                     ? (tr ? 'Veri yok' : 'No data')
-                    : down.length > 0
+                     : down.length > 0
                       ? tr ? `${down.length} durdu` : `${down.length} stopped`
-                      : tr ? 'Tümü çalışıyor' : 'All running'
+                      : unknown.length > 0
+                        ? tr ? `${unknown.length} bilinmiyor` : `${unknown.length} unknown`
+                        : tr ? 'Tümü çalışıyor' : 'All running'
                 }
                 tone={cTone}
                 scene="containers"
@@ -372,15 +376,15 @@ export function ModulesView({
                   {snapshot.containers.map((c) => (
                     <HubRow
                       key={c.slug}
-                      tone={c.state !== 'started' ? 'bad' : 'neutral'}
+                      tone={c.state === 'error' || c.state === 'stopped' ? 'bad' : c.state === 'unknown' ? 'info' : 'neutral'}
                       icon={<Box className="h-4 w-4" />}
                       primary={c.name}
-                      secondary={`v${c.version} · CPU ${c.cpuPercent.toFixed(1)}% · ${c.memoryMb} MB`}
+                      secondary={`v${c.version} · CPU ${c.cpuPercent == null ? '—' : `${c.cpuPercent.toFixed(1)}%`} · RAM ${c.memoryMb == null ? '—' : `${c.memoryMb} MB`}`}
                       rightPrimary={
-                        c.state === 'started' ? (tr ? 'Çalışıyor' : 'Running') : tr ? 'Durdu' : 'Error'
+                        c.state === 'started' ? (tr ? 'Çalışıyor' : 'Running') : c.state === 'stopped' ? (tr ? 'Durduruldu' : 'Stopped') : c.state === 'error' ? 'Error' : (tr ? 'Bilinmiyor' : 'Unknown')
                       }
                       action={
-                        c.state !== 'started'
+                        c.state === 'stopped' || c.state === 'error'
                           ? renderAiBtn({
                               module: 'containers',
                               integration: c.name,
