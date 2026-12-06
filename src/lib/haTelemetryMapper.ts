@@ -422,7 +422,7 @@ export function mapHaTelemetryToSnapshot(
     for (let i = 0; i < Math.min(activeErrors.length, 8); i++) {
       const err = activeErrors[i];
       const domain = String(err.domain || err.name || 'homeassistant');
-      const rawMsg = Array.isArray(err.message) ? err.message.join('\n') : String(err.message || '');
+      const rawMsg = sanitizeLogMessage(Array.isArray(err.message) ? err.message.join('\n') : String(err.message || ''));
       const isCritical = String(err.level || '').toUpperCase() === 'CRITICAL';
       const faultId = `ha_log_${err.timestamp || Date.now()}_${i}`;
 
