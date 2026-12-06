@@ -37,7 +37,7 @@ import {
   UserX,
   XCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GitStatusPayload } from '../lib/gitHelpers';
 import { GROUP_LABELS, UI_COPY } from '../lib/i18n';
 import {
@@ -51,13 +51,15 @@ import {
   type Tone,
 } from '../lib/systemHubEngine';
 import { HubCard, HubRow, HubStatBox } from './HubCard';
+import { fetchApiJson } from '../lib/safeFetch';
 
 interface ModulesViewProps {
   lang: Language;
   dark: boolean;
   activeGroup: GroupId;
   snapshot: SystemHubSnapshot;
-  onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
+  haUrl: string;
+  haToken: string;
   onRefreshTelemetry: () => Promise<void>;
   onDiagnoseTelemetry: (payload: {
     module: ModuleId;
@@ -140,7 +142,8 @@ export function ModulesView({
   dark,
   activeGroup,
   snapshot,
-  onUpdateSnapshot,
+  haUrl,
+  haToken,
   onDiagnoseTelemetry,
   onRefreshTelemetry,
 }: ModulesViewProps) {
@@ -152,19 +155,62 @@ export function ModulesView({
   const [secExpanded, setSecExpanded] = useState(false);
   const [autoShowFailed, setAutoShowFailed] = useState(false);
   const [autoShowLinked, setAutoShowLinked] = useState(false);
-  const [gitShowFiles, setGitShowFiles] = useState(true);
   const [orphanSearch, setOrphanSearch] = useState('');
   const [orphanIntegration, setOrphanIntegration] = useState('all');
   const [orphanReasonFilter, setOrphanReasonFilter] = useState<'all' | OrphanReason>('all');
-  const [selectedOrphans, setSelectedOrphans] = useState<string[]>([]);
   const [actionToast, setActionToast] = useState<string | null>(null);
+  const [requestedUpdateIds, setRequestedUpdateIds] = useState<string[]>([]);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
-  function pulseRefresh(key: string, label: string) {
-    setRefreshingKey(key);
-    setActionToast(label);
-    setTimeout(() => setRefreshingKey((curr) => (curr === key ? null : curr)), 600);
-    setTimeout(() => setActionToast((curr) => (curr === label ? null : curr)), 2600);
+  useEffect(() => {
+    const stillPending = requestedUpdateIds.filter((id) =>
+      snapshot.updates.marketplaceUpdates.some((item) => 'id' in item && item.id === id)
+    );
+    if (stillPending.length !== requestedUpdateIds.length) {
+      setRequestedUpdateIds(stillPending);
+    }
+  }, [snapshot.updates.marketplaceUpdates, requestedUpdateIds]);
+
+  useEffect(() => {
+    if (requestedUpdateIds.length === 0) return;
+    const interval = window.setInterval(() => {
+      void onRefreshTelemetry();
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [requestedUpdateIds.length, onRefreshTelemetry]);
+
+  async function installHaUpdate(entityId: string) {
+    setUpdateError(null);
+    setRequestedUpdateIds((current) => current.includes(entityId) ? current : [...current, entityId]);
+    try {
+      const { ok, data, status } = await fetchApiJson<{ ok?: boolean; error?: string }>('api/ha/update/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entityId, haUrl, haToken }),
+      });
+      if (!ok || !data.ok) {
+        setRequestedUpdateIds((current) => current.filter((id) => id !== entityId));
+        throw new Error(data.error || `Home Assistant HTTP ${status}`);
+      }
+      setActionToast(tr
+        ? 'Güncelleme isteği Home Assistant’a iletildi. İşlem bitince durum otomatik yenilenecek.'
+        : 'Update request sent to Home Assistant. Status will refresh when the update completes.');
+      await onRefreshTelemetry();
+    } catch (error) {
+      setRequestedUpdateIds((current) => current.filter((id) => id !== entityId));
+      setUpdateError(error instanceof Error ? error.message : (tr ? 'Güncelleme başlatılamadı.' : 'Could not start update.'));
+    }
   }
+
+  async function refreshLiveData(key: string) {
+    setRefreshingKey(key);
+    try {
+      await onRefreshTelemetry();
+    } finally {
+      setRefreshingKey((current) => current === key ? null : current);
+    }
+  }
+
 
   function renderAiBtn(payload: {
     module: ModuleId;
@@ -245,7 +291,8 @@ export function ModulesView({
               evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
             ];
             const resourcesAvailable = hasLiveData('system');
-            const cardTone: Tone = !resourcesAvailable ? 'info' : tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'good';
+            const measuredTones = hasLiveData('temperature') ? tones : tones.slice(0, 3);
+            const cardTone: Tone = !resourcesAvailable ? 'info' : measuredTones.includes('bad') ? 'bad' : measuredTones.includes('warn') ? 'warn' : 'good';
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
@@ -254,7 +301,9 @@ export function ModulesView({
                   !resourcesAvailable
                     ? (tr ? 'Kaynak verisi yok' : 'No resource data')
                     : cardTone === 'good'
-                      ? tr ? 'Tümü normal' : 'All normal'
+                      ? !hasLiveData('temperature')
+                        ? tr ? 'Ölçülen kaynaklar normal' : 'Measured resources normal'
+                        : tr ? 'Tümü normal' : 'All normal'
                       : tr ? 'Yüksek kaynak yükü' : 'High load'
                 }
                 tone={cardTone}
@@ -262,19 +311,17 @@ export function ModulesView({
                 icon={<Cpu className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'resources'}
-                onRefresh={() =>
-                  pulseRefresh('resources', tr ? 'Sistem metrikleri yenilendi.' : 'System telemetry refreshed.')
-                }
-                aiLabel={t.analyzeWithAi}
-                onAiDiagnose={() =>
+                onRefresh={() => refreshLiveData('resources')}
+                aiLabel={resourcesAvailable ? t.analyzeWithAi : undefined}
+                onAiDiagnose={resourcesAvailable ? () =>
                   onDiagnoseTelemetry({
                     module: 'system',
                     integration: 'System Monitor',
                     severity: cardTone === 'bad' ? 'critical' : 'warning',
                     title: `Sistem kaynak analizi (CPU ${r.cpuPercent}%, RAM ${r.ramPercent}%)`,
-                    rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${r.temperatureC}°C, load_1m=${r.load1m}`,
+                    rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${hasLiveData('temperature') ? `${r.temperatureC}°C` : 'unknown'}, load_1m=${hasLiveData('load') ? r.load1m : 'unknown'}`,
                   })
-                }
+                : undefined}
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <CpuGauge label="CPU" value={resourcesAvailable ? r.cpuPercent : 0} display={resourcesAvailable ? `${r.cpuPercent}%` : '—'} tone={resourcesAvailable ? tones[0] : 'info'} />
@@ -303,42 +350,44 @@ export function ModulesView({
 
           {/* Containers Card */}
           {(() => {
-            const down = snapshot.containers.filter((c) => c.state !== 'started');
+            const down = snapshot.containers.filter((c) => c.state === 'stopped' || c.state === 'error');
+            const unknown = snapshot.containers.filter((c) => c.state === 'unknown');
+            const running = snapshot.containers.filter((c) => c.state === 'started').length;
             const containersAvailable = hasLiveData('containers');
-            const cTone: Tone = !containersAvailable ? 'info' : down.length > 0 ? 'bad' : 'good';
+            const cTone: Tone = !containersAvailable ? 'info' : down.length > 0 ? 'bad' : unknown.length > 0 ? 'info' : 'good';
             return (
               <HubCard
                 title={tr ? 'Konteynerler & Eklentiler' : 'Containers & Add-ons'}
-                subtitle={containersAvailable ? `${snapshot.containers.length - down.length}/${snapshot.containers.length} ${tr ? 'aktif çalışıyor' : 'running'}` : (tr ? 'Konteyner verisi yok' : 'No container data')}
+                subtitle={containersAvailable ? `${running}/${snapshot.containers.length} ${tr ? 'aktif çalışıyor' : 'running'}` : (tr ? 'Konteyner verisi yok' : 'No container data')}
                 statusText={
                   !containersAvailable
                     ? (tr ? 'Veri yok' : 'No data')
-                    : down.length > 0
+                     : down.length > 0
                       ? tr ? `${down.length} durdu` : `${down.length} stopped`
-                      : tr ? 'Tümü çalışıyor' : 'All running'
+                      : unknown.length > 0
+                        ? tr ? `${unknown.length} bilinmiyor` : `${unknown.length} unknown`
+                        : tr ? 'Tümü çalışıyor' : 'All running'
                 }
                 tone={cTone}
                 scene="containers"
                 icon={<Box className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'containers'}
-                onRefresh={() =>
-                  pulseRefresh('containers', tr ? 'Konteyner durumları doğrulandı.' : 'Containers inspected.')
-                }
+                onRefresh={() => refreshLiveData('containers')}
               >
                 <div className="space-y-2">
                   {snapshot.containers.map((c) => (
                     <HubRow
                       key={c.slug}
-                      tone={c.state !== 'started' ? 'bad' : 'neutral'}
+                      tone={c.state === 'error' || c.state === 'stopped' ? 'bad' : c.state === 'unknown' ? 'info' : 'neutral'}
                       icon={<Box className="h-4 w-4" />}
                       primary={c.name}
-                      secondary={`v${c.version} · CPU ${c.cpuPercent.toFixed(1)}% · ${c.memoryMb} MB`}
+                      secondary={`v${c.version} · CPU ${c.cpuPercent == null ? '—' : `${c.cpuPercent.toFixed(1)}%`} · RAM ${c.memoryMb == null ? '—' : `${c.memoryMb} MB`}`}
                       rightPrimary={
-                        c.state === 'started' ? (tr ? 'Çalışıyor' : 'Running') : tr ? 'Durdu' : 'Error'
+                        c.state === 'started' ? (tr ? 'Çalışıyor' : 'Running') : c.state === 'stopped' ? (tr ? 'Durduruldu' : 'Stopped') : c.state === 'error' ? 'Error' : (tr ? 'Bilinmiyor' : 'Unknown')
                       }
                       action={
-                        c.state !== 'started'
+                        c.state === 'stopped' || c.state === 'error'
                           ? renderAiBtn({
                               module: 'containers',
                               integration: c.name,
@@ -364,64 +413,68 @@ export function ModulesView({
             const maxWriter = Math.max(...db.topWriters.map((w) => w.events24h), 1);
             return (
               <HubCard
-                title={`${db.engine} Recorder`}
-                subtitle={`${db.keepDays} ${tr ? 'gün saklama' : 'days retention'} · ${db.statesPerDay.toLocaleString()} ${
-                  tr ? 'durum/gün' : 'states/day'
-                }`}
+                title={db.engine === 'Unknown' ? (tr ? 'Veritabanı' : 'Recorder') : `${db.engine} Recorder`}
+                subtitle={!databaseAvailable ? (tr ? 'Veritabanı ölçüm kaynağı yok' : 'Database measurement source unavailable') : `${db.keepDays > 0 ? `${db.keepDays} ${tr ? 'gün saklama' : 'days retention'}` : (tr ? 'Saklama süresi ölçülmüyor' : 'Retention not measured')} · ${db.statesPerDay > 0 ? `${db.statesPerDay.toLocaleString()} ${tr ? 'durum/gün' : 'states/day'}` : (tr ? 'Kayıt sayısı ölçülmüyor' : 'State count not measured')}`}
                 statusText={databaseAvailable ? `${(db.sizeMb / 1024).toFixed(2)} GiB` : (tr ? 'Veritabanı ölçümü yok' : 'No database measurement')}
                 tone={dbTone}
                 scene="database"
                 icon={<Database className="h-5 w-5" />}
                 dark={dark}
-                aiLabel={tr ? 'Optimize Et' : 'Optimize'}
-                onAiDiagnose={() =>
+                aiLabel={databaseAvailable ? (tr ? 'Analiz Et' : 'Analyze') : undefined}
+                onAiDiagnose={databaseAvailable ? () =>
                   onDiagnoseTelemetry({
                     module: 'database',
                     integration: `Recorder (${db.engine})`,
                     severity: 'warning',
                     title: `${db.engine} veritabanı büyümesi (${db.sizeMb} MB)`,
-                    rawError: `Top writers: ${db.topWriters.map((w) => `${w.entityId}=${w.events24h}`).join(', ')}`,
+                    rawError: `Recorder size=${db.sizeMb} MB; top writers: ${db.topWriters.map((w) => `${w.entityId}=${w.events24h}`).join(', ') || 'not available'}`,
                   })
-                }
+                : undefined}
               >
-                <div className="rounded-xl bg-[#f1f3f5] p-3 dark:bg-slate-800/70">
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
-                    <span className="font-mono font-semibold tabular-nums">
-                      {(db.sizeMb / 1024).toFixed(2)} / {(db.maxSizeMb / 1024).toFixed(1)} GiB ({pct}%)
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-[#2f80ed]" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-
-                <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'EN ÇOK KAYIT YAZAN VARLIKLAR (24 SA)' : 'TOP STATE WRITERS (24H)'}
-                </div>
-                <div className="space-y-2">
-                  {db.topWriters.map((w) => (
-                    <div
-                      key={w.entityId}
-                      className="rounded-xl bg-[#f1f3f5] px-3 py-2 dark:bg-slate-800/65"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-mono font-medium text-slate-800 dark:text-slate-200">
-                          {w.entityId}
-                        </span>
-                        <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-600 dark:text-slate-300">
-                          {w.events24h.toLocaleString()}
+                {!databaseAvailable ? (
+                  <HubRow
+                    tone="info"
+                    icon={<HelpCircle className="h-4 w-4" />}
+                    primary={tr ? 'Veritabanı ölçümü alınamıyor.' : 'Database measurements are unavailable.'}
+                    secondary={tr ? 'Boyut, kapasite ve kayıt istatistikleri gösterilmiyor.' : 'Size, capacity and recorder statistics are not shown without a live source.'}
+                  />
+                ) : (
+                  <>
+                    <div className="rounded-xl bg-[#f1f3f5] p-3 dark:bg-slate-800/70">
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                        <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
+                        <span className="font-mono font-semibold tabular-nums">
+                          ${(db.sizeMb / 1024).toFixed(2)} GiB${db.maxSizeMb > 0 ? ` / ${(db.maxSizeMb / 1024).toFixed(1)} GiB (${pct}%)` : ''}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                        <div
-                          className="h-full rounded-full bg-amber-500"
-                          style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }}
-                        />
-                      </div>
+                      {db.maxSizeMb > 0 && (
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                          <div className="h-full rounded-full bg-[#2f80ed]" style={{ width: `${pct}%` }} />
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
+                    <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
+                      {tr ? 'EN ÇOK KAYIT YAZAN VARLIKLAR (24 SA)' : 'TOP STATE WRITERS (24H)'}
+                    </div>
+                    {db.topWriters.length > 0 ? (
+                      <div className="space-y-2">
+                        {db.topWriters.map((w) => (
+                          <div key={w.entityId} className="rounded-xl bg-[#f1f3f5] px-3 py-2 dark:bg-slate-800/65">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate font-mono font-medium text-slate-800 dark:text-slate-200">{w.entityId}</span>
+                              <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-600 dark:text-slate-300">{w.events24h.toLocaleString()}</span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                              <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={tr ? 'Kayıt yazan varlık verisi mevcut değil.' : 'Top state writer data is unavailable.'} />
+                    )}
+                  </>
+                )}
               </HubCard>
             );
           })()}
@@ -456,10 +509,7 @@ export function ModulesView({
                 icon={<ShieldAlert className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'security'}
-                onRefresh={() => {
-                  void onRefreshTelemetry();
-                  pulseRefresh('security', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
-                }}
+                onRefresh={() => refreshLiveData('security')}
               >
                 <div className="space-y-2">
                   {displayed.map((sec) => (
@@ -542,10 +592,7 @@ export function ModulesView({
                 icon={<ShieldOff className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'watchdog'}
-                onRefresh={() => {
-                  void onRefreshTelemetry();
-                  pulseRefresh('watchdog', tr ? 'Core günlükleri yeniden alınıyor.' : 'Refreshing Core logs.');
-                }}
+                onRefresh={() => refreshLiveData('watchdog')}
               >
                 <div className="grid grid-cols-3 gap-2.5">
                   <HubStatBox
@@ -648,10 +695,7 @@ export function ModulesView({
                   icon={<Bot className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'automations'}
-                  onRefresh={() => {
-                    void onRefreshTelemetry();
-                    pulseRefresh('automations', tr ? 'Otomasyon durumları ve günlükler yenileniyor.' : 'Refreshing automation states and logs.');
-                  }}
+                  onRefresh={() => refreshLiveData('automations')}
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <HubStatBox
@@ -690,22 +734,7 @@ export function ModulesView({
                     </button>
 
                     <div className="flex items-center gap-2">
-                      {failedAutos.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onUpdateSnapshot((prev) => ({ ...prev, automations: [] }));
-                            pulseRefresh(
-                              'automations',
-                              tr ? 'Başarısız otomasyon kayıtları temizlendi.' : 'Failed automations cleared.'
-                            );
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#f1f3f5] px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                        >
-                          <ListChecks className="h-3.5 w-3.5 text-sky-600" />
-                          <span>{tr ? 'Tümünü temizle' : 'Clear all'}</span>
-                        </button>
-                      )}
+
                       <button
                         type="button"
                         onClick={() => setAutoShowFailed((v) => !v)}
@@ -810,10 +839,7 @@ export function ModulesView({
                   icon={<FileWarning className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'logs'}
-                  onRefresh={() => {
-                    void onRefreshTelemetry();
-                    pulseRefresh('logs', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
-                  }}
+                  onRefresh={() => refreshLiveData('logs')}
                 >
                   <div className="space-y-2">
                     {logsAvailable && snapshot.logs.groups.length === 0 && (
@@ -856,261 +882,88 @@ export function ModulesView({
       {/* ───────────────────────────── MAINTENANCE GROUP ───────────────────────────── */}
       {activeGroup === 'maintenance' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Marketplace Updates Card matching card-marketplace_f2815871.png */}
+          {/* Live Home Assistant update entities. Actions call update.install; no optimistic success state. */}
           {(() => {
-            const updates = snapshot.updates.marketplaceUpdates;
-            const failed = snapshot.updates.failedChecks ?? [];
+            const updates = snapshot.updates.marketplaceUpdates.filter((item) => 'id' in item);
             const marketplaceAvailable = hasLiveData('marketplace');
-            const mTone: Tone = !marketplaceAvailable ? 'info' : updates.length > 0 || failed.length > 0 ? 'warn' : 'good';
-
+            const pendingCount = requestedUpdateIds.length;
             return (
               <HubCard
-                title={tr ? 'Pazar Yeri Güncellemeleri' : 'Marketplace updates'}
-                subtitle={
-                  tr
-                    ? `${snapshot.updates.checkedAgo ?? '3 saat önce'} kontrol edildi · sonraki ${
-                        snapshot.updates.nextCheckIn ?? '21 saat'
-                      }`
-                    : `Checked ${snapshot.updates.checkedAgo ?? '3h ago'} · next in ${
-                        snapshot.updates.nextCheckIn ?? '21h'
-                      }`
-                }
+                title={tr ? 'Home Assistant Güncellemeleri' : 'Home Assistant Updates'}
+                subtitle={tr ? 'Home Assistant update entity’lerinden canlı durum' : 'Live status from Home Assistant update entities'}
                 statusText={
                   !marketplaceAvailable
-                    ? (tr ? 'Güncelleme verisi yok' : 'No update data')
-                    : updates.length === 0 && failed.length === 0
-                      ? tr ? 'Tüm paketler güncel' : 'Up to date'
-                      : tr ? `${updates.length} güncelleme · ${failed.length} hata` : `${updates.length} updates · ${failed.length} failed`
+                    ? (tr ? 'Güncelleme verisi alınamadı' : 'Update data unavailable')
+                    : updates.length > 0
+                      ? (tr ? `${updates.length} güncelleme mevcut` : `${updates.length} updates available`)
+                      : (tr ? 'Bekleyen güncelleme yok' : 'No pending updates')
                 }
-                tone={mTone}
+                tone={!marketplaceAvailable ? 'info' : updates.length > 0 ? 'warn' : 'good'}
                 scene="marketplace"
                 icon={<PackageCheck className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'marketplace'}
-                onRefresh={() =>
-                  pulseRefresh(
-                    'marketplace',
-                    tr ? 'HACS / Pazar yeri güncellemeleri kontrol edildi.' : 'Marketplace checked.'
-                  )
-                }
+                onRefresh={async () => {
+                  setRefreshingKey('marketplace');
+                  await onRefreshTelemetry();
+                  setRefreshingKey(null);
+                }}
               >
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                    {tr ? 'MEVCUT GÜNCELLEMELER' : 'UPDATES AVAILABLE'} ·{' '}
-                    <span className="font-mono tabular-nums">{updates.length}</span>
-                  </span>
-
-                  {updates.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onUpdateSnapshot((prev) => ({
-                          ...prev,
-                          updates: { ...prev.updates, marketplaceUpdates: [] },
-                        }));
-                        pulseRefresh(
-                          'marketplace',
-                          tr
-                            ? `${updates.length} bileşen başarıyla güncellendi.`
-                            : `Updated ${updates.length} items.`
-                        );
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-sky-400 bg-white px-3 py-1 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>
-                        {tr ? `Tümünü güncelle (${updates.length})` : `Update all (${updates.length})`}
-                      </span>
-                    </button>
-                  )}
-                </div>
-
-                {updates.length === 0 ? (
+                {!marketplaceAvailable ? (
+                  <HubRow
+                    tone="neutral"
+                    icon={<AlertTriangle className="h-4 w-4" />}
+                    primary={tr ? 'Home Assistant durumları okunamadı' : 'Home Assistant states could not be read'}
+                    secondary={tr ? 'Ayarlar ve bağlantı izinlerini kontrol edin.' : 'Check connection settings and permissions.'}
+                  />
+                ) : updates.length === 0 ? (
                   <HubRow
                     tone="good"
                     icon={<CheckCircle2 className="h-4 w-4" />}
-                    primary={tr ? 'Tüm HACS bileşenleri güncel' : 'All HACS packages up to date'}
+                    primary={tr ? 'Home Assistant güncelleme listesinde bekleyen işlem yok.' : 'No pending updates in Home Assistant.'}
                   />
                 ) : (
                   <div className="space-y-2">
-                    {updates.map((u) => (
-                      <HubRow
-                        key={u.title}
-                        tone="neutral"
-                        icon={<Download className="h-4 w-4 text-[#2563eb] dark:text-sky-400" />}
-                        primary={u.title}
-                        secondary={`${u.current} → ${u.latest}`}
-                        action={
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onUpdateSnapshot((prev) => ({
-                                ...prev,
-                                updates: {
-                                  ...prev.updates,
-                                  marketplaceUpdates: prev.updates.marketplaceUpdates.filter(
-                                    (item) => item.title !== u.title
-                                  ),
-                                },
-                              }));
-                              pulseRefresh(
-                                'marketplace',
-                                tr ? `${u.title} (${u.latest}) güncellendi.` : `Updated ${u.title}.`
-                              );
-                            }}
-                            aria-label={`Update ${u.title}`}
-                            className="grid h-7 w-7 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-sky-600 dark:hover:bg-slate-700"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {failed.length > 0 && (
-                  <>
-                    <div className="pt-1 text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                      {tr ? 'KONTROL EDİLEMEDİ' : 'COULD NOT BE CHECKED'}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {tr ? 'Home Assistant tarafından bildirilen güncellemeler' : 'Updates reported by Home Assistant'}
+                      </span>
                     </div>
-                    <div className="space-y-2">
-                      {failed.map((f) => (
+                    {updates.map((item) => {
+                      const requested = requestedUpdateIds.includes(item.id);
+                      return (
                         <HubRow
-                          key={f.repo}
-                          tone="warn"
-                          icon={<AlertTriangle className="h-4 w-4" />}
-                          primary={f.repo}
-                          secondary={f.error}
-                          action={renderAiBtn({
-                            module: 'marketplace',
-                            integration: f.repo,
-                            severity: 'warning',
-                            title: `HACS deposu erişilemiyor: ${f.repo} (${f.error})`,
-                            rawError: `Marketplace refresh failed for repository '${f.repo}' with error: ${f.error}`,
-                          })}
+                          key={item.id}
+                          tone="neutral"
+                          icon={<Download className="h-4 w-4 text-sky-600" />}
+                          primary={item.title}
+                          secondary={`${item.current} → ${item.latest}${requested ? (tr ? ' · İstek gönderildi, işlem bekleniyor' : ' · Request accepted, waiting') : ''}`}
+                          action={
+                            <button
+                              type="button"
+                              disabled={requested}
+                              onClick={() => installHaUpdate(item.id)}
+                              aria-label={`Install update for ${item.title}`}
+                              className="rounded-full px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-sky-300 dark:hover:bg-slate-800"
+                            >
+                              {requested ? (tr ? 'Bekliyor' : 'Pending') : (tr ? 'Güncelle' : 'Update')}
+                            </button>
+                          }
                         />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </HubCard>
-            );
-          })()}
-
-          {/* Git Sync Card matching card-git-sync_932c5500.png */}
-          {(() => {
-            const g = snapshot.gitSync;
-            const liveChangedFiles = g.changedFileList ?? [];
-            const liveChangedCount = g.changedFiles;
-            const gitAvailable = hasLiveData('git_sync');
-            const liveBranch = gitAvailable ? (g.branch || '—') : '—';
-            const liveRemoteLabel = gitAvailable ? (g.remoteRepo || '—') : '—';
-            const liveCommitHash = gitAvailable ? (g.lastCommitHash || '—') : '—';
-            const liveCommitMsg = gitAvailable ? (g.lastCommitMessage || (tr ? 'Commit verisi yok' : 'No commit data')) : (tr ? 'Git bağlantısı yok' : 'Git source unavailable');
-            const liveCommitAgo = gitAvailable ? (g.lastCommitAgo || '—') : '—';
-
-            const gTone: Tone = !gitAvailable ? 'info' : g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
-
-            return (
-              <HubCard
-                title="Git Sync"
-                subtitle={`${liveBranch} → ${liveRemoteLabel}`}
-                statusText={!gitAvailable ? (tr ? 'Git verisi yok' : 'No Git data') : (g.lastError ? (tr ? 'Hata' : 'Error') : liveChangedCount > 0 ? (tr ? 'Değişiklik var' : 'Changes') : (tr ? 'Temiz' : 'Clean'))}
-                tone={gTone}
-                scene="git"
-                icon={<GitBranch className="h-5 w-5" />}
-                dark={dark}
-                refreshing={refreshingKey === 'git'}
-                onRefresh={() => {
-                  pulseRefresh('git', tr ? 'Git çalışma ağacı tarandı.' : 'Git tree refreshed.');
-                }}
-              >
-                <div className="rounded-xl bg-[#f1f3f5] p-3.5 dark:bg-slate-800/70">
-                  <div className="text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                    {tr ? 'SON COMMIT' : 'LAST COMMIT'}
-                  </div>
-                  <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    {liveCommitMsg}
-                  </p>
-                  <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
-                    {liveCommitHash} · {liveCommitAgo}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setGitShowFiles((v) => !v)}
-                  className="flex w-full items-center justify-between pt-0.5 text-left text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  <span className="inline-flex items-center gap-1.5 font-semibold">
-                    {gitShowFiles ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    )}
-                    <span>{tr ? 'Değişen dosyalar' : 'Changed files'}</span>
-                  </span>
-                  <span className="font-mono text-slate-500 dark:text-slate-400">
-                    {liveChangedCount} {tr ? 'dosya' : 'files'}
-                  </span>
-                </button>
-
-                {gitShowFiles && liveChangedFiles.length > 0 && (
-                  <div className="max-h-40 space-y-1 overflow-y-auto pl-5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                    {liveChangedFiles.map((f) => (
-                      <div key={f} className="truncate">
-                        {f}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-2">
-                      <UploadCloud className="h-4 w-4 text-slate-400" />
-                      <span>{tr ? 'Son push' : 'Last push'}</span>
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {g.lastPushAgo ?? liveCommitAgo}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-2">
-                      <Layers className="h-4 w-4 text-slate-400" />
-                      <span>{tr ? 'Pano dışa aktarma' : 'Dashboard export'}</span>
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {g.lastExportAgo ?? '6 saat önce'} · {g.exportFilesCount ?? 3}{' '}
-                      {tr ? 'dosya' : 'files'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUpdateSnapshot((prev) => ({
-                        ...prev,
-                        gitSync: {
-                          ...prev.gitSync,
-                          lastExportAgo: tr ? 'Az önce' : 'Just now',
-                          exportFilesCount: (prev.gitSync.exportFilesCount ?? 3) + 1,
-                        },
-                      }));
-                      pulseRefresh(
-                        'git',
-                        tr ? 'Lovelace panoları YAML olarak dışa aktarıldı.' : 'Dashboards exported.'
                       );
-                    }}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-sky-400 bg-white px-3.5 py-2 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-400 dark:hover:bg-slate-800"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>{tr ? 'Panoları dışa aktar' : 'Export dashboards'}</span>
-                  </button>
-                </div>
+                    })}
+                  </div>
+                )}
+                {updateError && (
+                  <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                    {updateError}
+                  </div>
+                )}
+                {pendingCount > 0 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {tr ? `${pendingCount} güncelleme isteği Home Assistant tarafından kabul edildi; tamamlanma durumu canlı veriden takip ediliyor.` : `${pendingCount} update request(s) accepted by Home Assistant; completion is tracked from live state.`}
+                  </p>
+                )}
               </HubCard>
             );
           })()}
@@ -1210,20 +1063,21 @@ export function ModulesView({
           {(() => {
             const lowCount = snapshot.batteries.filter((b) => b.low).length;
             const unavailCount = snapshot.batteries.filter((b) => b.unavailable).length;
+            const batteryStatesReadable = hasLiveData('silent');
             const batteriesAvailable = hasLiveData('batteries') && snapshot.batteries.length > 0;
             const bTone: Tone = !batteriesAvailable ? 'info' : unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title={tr ? 'Piller' : 'Batteries'}
-                subtitle={`${snapshot.batteries.length} ${tr ? 'pil sensörü izleniyor' : 'battery sensors tracked'}`}
-                statusText={!batteriesAvailable ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
-                tone={bTone}
+                subtitle={!batteryStatesReadable ? (tr ? 'Home Assistant varlık verisi okunamadı' : 'Home Assistant entity data unavailable') : `${snapshot.batteries.length} ${tr ? 'pil sensörü bulundu' : 'battery sensors found'}`}
+                statusText={!batteryStatesReadable ? (tr ? 'Veri yok' : 'No data') : snapshot.batteries.length === 0 ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
+                tone={!batteryStatesReadable ? 'info' : bTone}
                 scene="batteries"
                 icon={<BatteryWarning className="h-5 w-5" />}
                 dark={dark}
-                aiLabel={t.analyzeWithAi}
-                onAiDiagnose={() => {
+                aiLabel={snapshot.batteries.some((b) => b.low || b.unavailable) ? t.analyzeWithAi : undefined}
+                onAiDiagnose={snapshot.batteries.some((b) => b.low || b.unavailable) ? () => {
                   const firstLow = snapshot.batteries.find((b) => b.low || b.unavailable);
                   if (firstLow) {
                     onDiagnoseTelemetry({
@@ -1234,10 +1088,12 @@ export function ModulesView({
                       rawError: `Device '${firstLow.name}' (${firstLow.room ?? ''}) ${firstLow.batteryType}: level=${firstLow.level ?? 'unavailable'}, note=${firstLow.statusNote ?? ''}`,
                     });
                   }
-                }}
+                } : undefined}
               >
                 <div className="space-y-2">
-                  {snapshot.batteries.map((bat) => {
+                  {snapshot.batteries.length === 0 ? (
+                    <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={!batteryStatesReadable ? (tr ? 'Home Assistant pil verisi mevcut değil.' : 'Home Assistant battery data is unavailable.') : (tr ? 'Home Assistant içinde pil sensörü bulunamadı.' : 'No battery sensors found in Home Assistant.')} />
+                  ) : snapshot.batteries.map((bat) => {
                     const rowTone = bat.unavailable
                       ? 'bad'
                       : bat.level !== null && bat.level <= 12
@@ -1272,9 +1128,7 @@ export function ModulesView({
                         secondary={
                           subParts.length > 0
                             ? subParts.join(' · ')
-                            : bat.daysRemaining
-                              ? `≈ ${bat.daysRemaining} ${tr ? 'gün kaldı' : 'd left'}`
-                              : bat.batteryType
+                            : bat.batteryType
                         }
                         action={
                           <div className="flex w-20 flex-col items-end gap-1">
@@ -1293,8 +1147,8 @@ export function ModulesView({
                                   : 'Unavailable'
                                 : bat.level === null
                                   ? tr
-                                    ? 'Düşük'
-                                    : 'Low'
+                                    ? 'Seviye yok'
+                                    : 'Level unavailable'
                                   : `${bat.level} %`}
                             </span>
                             {bat.level !== null && (
@@ -1323,9 +1177,7 @@ export function ModulesView({
               icon={<Ghost className="h-5 w-5" />}
               dark={dark}
               refreshing={refreshingKey === 'orphans'}
-              onRefresh={() =>
-                pulseRefresh('orphans', tr ? 'Kayıt defteri yetim taraması yenilendi.' : 'Orphans rescanned.')
-              }
+              onRefresh={undefined}
             >
               <div className="grid grid-cols-3 gap-2.5">
                 <HubStatBox
@@ -1399,94 +1251,15 @@ export function ModulesView({
                 })}
               </div>
 
-              {/* Select All + Bulk Actions */}
-              {filteredOrphans.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-0.5">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={
-                        filteredOrphans.length > 0 &&
-                        filteredOrphans.every((o) => selectedOrphans.includes(o.id))
-                      }
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedOrphans(filteredOrphans.map((o) => o.id));
-                        } else {
-                          setSelectedOrphans([]);
-                        }
-                      }}
-                      className="h-4 w-4 rounded accent-sky-600"
-                    />
-                    <span>
-                      {tr
-                        ? `Gösterilen ${filteredOrphans.length} varlığı seç`
-                        : `Select the ${filteredOrphans.length} shown`}
-                    </span>
-                  </label>
-
-                  {selectedOrphans.length > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const count = selectedOrphans.length;
-                          onUpdateSnapshot((prev) => ({
-                            ...prev,
-                            orphans: {
-                              ...prev.orphans,
-                              removedCount: (prev.orphans.removedCount ?? 0) + count,
-                              items: (prev.orphans.items ?? []).map((item) =>
-                                selectedOrphans.includes(item.id) ? { ...item, removed: true } : item
-                              ),
-                            },
-                          }));
-                          setSelectedOrphans([]);
-                          pulseRefresh(
-                            'orphans',
-                            tr ? `${count} yetim varlık kaldırıldı.` : `Removed ${count} orphan entities.`
-                          );
-                        }}
-                        className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
-                      >
-                        {tr ? `Kaldır (${selectedOrphans.length})` : `Remove (${selectedOrphans.length})`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const count = selectedOrphans.length;
-                          onUpdateSnapshot((prev) => ({
-                            ...prev,
-                            orphans: {
-                              ...prev.orphans,
-                              ignoredCount: (prev.orphans.ignoredCount ?? 0) + count,
-                              items: (prev.orphans.items ?? []).map((item) =>
-                                selectedOrphans.includes(item.id) ? { ...item, ignored: true } : item
-                              ),
-                            },
-                          }));
-                          setSelectedOrphans([]);
-                          pulseRefresh(
-                            'orphans',
-                            tr ? `${count} varlık yok sayıldı.` : `Ignored ${count} entities.`
-                          );
-                        }}
-                        className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      >
-                        {tr ? 'Yok say' : 'Ignore'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
               {/* Orphan Rows */}
               <div className="space-y-2">
                 {filteredOrphans.length === 0 ? (
                   <HubRow
-                    tone="good"
-                    icon={<Check className="h-4 w-4" />}
-                    primary={tr ? 'Gösterilecek yetim varlık yok' : 'No orphan entities matching filter'}
+                    tone={!hasLiveData('orphans') ? 'neutral' : 'good'}
+                    icon={!hasLiveData('orphans') ? <HelpCircle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                    primary={!hasLiveData('orphans')
+                      ? (tr ? 'Yetim varlık taraması henüz desteklenmiyor; sonuç çıkarılamaz.' : 'Orphan scan is not implemented; no conclusion can be made.')
+                      : (tr ? 'Gösterilecek yetim varlık yok' : 'No orphan entities matching filter')}
                   />
                 ) : (
                   filteredOrphans.map((item) => {
@@ -1494,26 +1267,10 @@ export function ModulesView({
                       item.reason === 'integration_removed' ||
                       item.reason === 'not_loaded' ||
                       item.reason === 'not_provided';
-                    const checked = selectedOrphans.includes(item.id);
                     return (
                       <HubRow
                         key={item.id}
                         tone={isCriticalReason ? 'bad' : 'warn'}
-                        leading={
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            aria-label={`Select ${item.name}`}
-                            onChange={(e) => {
-                              setSelectedOrphans((prev) =>
-                                e.target.checked
-                                  ? [...prev, item.id]
-                                  : prev.filter((id) => id !== item.id)
-                              );
-                            }}
-                            className="h-4 w-4 shrink-0 rounded accent-sky-600"
-                          />
-                        }
                         icon={
                           item.reason === 'not_provided' ? (
                             <Ghost className="h-4 w-4" />
@@ -1576,7 +1333,7 @@ export function ModulesView({
                         tone={dev.silent ? 'warn' : 'neutral'}
                         icon={<Radio className="h-4 w-4" />}
                         primary={dev.name}
-                        secondary={`${dev.protocol} · ${dev.lastSeenMinutesAgo} dk · LQI ${dev.signalLqi ?? '—'}`}
+                        secondary={`${dev.protocol} · ${dev.unavailableMinutes == null ? '—' : (tr ? `${dev.unavailableMinutes} dk erişilemiyor` : `unavailable ${dev.unavailableMinutes} min`)} · LQI ${dev.signalLqi ?? '—'}`}
                         rightPrimary={dev.silent ? (tr ? 'Sessiz' : 'Silent') : tr ? 'Çevrimiçi' : 'Online'}
                         action={
                           dev.silent
@@ -1584,8 +1341,8 @@ export function ModulesView({
                                 module: 'silent',
                                 integration: dev.protocol,
                                 severity: 'warning',
-                                title: `${dev.name} (${dev.protocol}) ${dev.lastSeenMinutesAgo} dakikadır sessiz`,
-                                rawError: `Device '${dev.name}' via ${dev.protocol} last heard ${dev.lastSeenMinutesAgo}m ago (LQI=${dev.signalLqi ?? 'unknown'}).`,
+                                title: `${dev.name} (${dev.protocol}) ${dev.unavailableMinutes == null ? 'süresi bilinmiyor' : `${dev.unavailableMinutes} dakikadır erişilemiyor`}`,
+                                rawError: `Device '${dev.name}' via ${dev.protocol} unavailable for ${dev.unavailableMinutes == null ? 'an unknown duration' : `${dev.unavailableMinutes} minutes`} (LQI=${dev.signalLqi ?? 'unknown'}).`,
                               })
                             : undefined
                         }

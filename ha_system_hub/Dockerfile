@@ -11,7 +11,6 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY app/server.mjs ./server.mjs
 COPY app/dist ./dist
-COPY app/ha-system-hub ./ha-system-hub
 COPY run.sh /
 
 RUN chmod a+x /run.sh

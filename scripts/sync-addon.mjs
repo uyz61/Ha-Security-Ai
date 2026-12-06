@@ -28,34 +28,15 @@ export async function syncAddonBundle({ skipVite = false } = {}) {
   });
 
   const srcDist = path.join(ROOT, 'dist');
+  // Remove the old copied upstream source tree from prior add-on builds.
+  fs.rmSync(path.join(ADDON_APP, 'ha-system-hub'), { recursive: true, force: true });
+
   const destDist = path.join(ADDON_APP, 'dist');
   if (fs.existsSync(srcDist)) {
     fs.rmSync(destDist, { recursive: true, force: true });
     fs.cpSync(srcDist, destDist, { recursive: true });
   }
 
-  // Copy minimal ha-system-hub files so RepoFilesView works inside the HA Add-on container
-  const destRepo = path.join(ADDON_APP, 'ha-system-hub');
-  fs.rmSync(destRepo, { recursive: true, force: true });
-  fs.mkdirSync(destRepo, { recursive: true });
-
-  const copyIfExists = (rel, filterFn) => {
-    const src = path.join(ROOT, 'ha-system-hub', rel);
-    const dest = path.join(destRepo, rel);
-    if (!fs.existsSync(src)) return;
-    fs.cpSync(src, dest, {
-      recursive: true,
-      filter: filterFn ? (s) => filterFn(s) : undefined,
-    });
-  };
-
-  copyIfExists('README.md');
-  copyIfExists('hacs.json');
-  copyIfExists('src/system-hub-panel');
-  copyIfExists(
-    'custom_components/system_hub',
-    (srcPath) => !srcPath.includes(`${path.sep}translations`) && !srcPath.includes('__pycache__')
-  );
 
   try {
     execSync('git add -f ha_system_hub/app/dist ha_system_hub/app/server.mjs', { cwd: ROOT, stdio: 'inherit' });

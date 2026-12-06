@@ -147,6 +147,33 @@ export function mapHaTelemetryToSnapshot(
 
   const next: SystemHubSnapshot = JSON.parse(JSON.stringify(base));
   const newFaults: FaultRecord[] = [];
+
+  next.haVersion = '—';
+  next.osVersion = '—';
+  next.uptimeHours = 0;
+  next.resources = { cpuPercent: 0, ramPercent: 0, diskPercent: 0, temperatureC: 0, load1m: 0, networkInKbps: 0, networkOutKbps: 0 };
+  next.database = { engine: 'Unknown', sizeMb: 0, maxSizeMb: 0, keepDays: 0, statesPerDay: 0, topWriters: [] };
+  next.purge = undefined;
+  next.gitSync = { branch: '—', changedFiles: 0, ahead: 0, lastError: null, changedFileList: [], exportFilesCount: 0 };
+  next.updates = { marketplaceUpdates: [], failedChecks: [], checkedAgo: '', nextCheckIn: '' };
+
+  // Clear source-derived collections before mapping this response so missing/empty
+  // sources cannot leave stale values from a previous successful poll.
+  next.containers = [];
+  next.batteries = [];
+  next.silentDevices = [];
+  next.orphans = { entities: 0, devices: 0, removedCount: 0, ignoredCount: 0, items: [] };
+  next.backups = { lastSuccessHoursAgo: 0, maxAgeHours: 72, lastFailed: false, nextBackupInHours: 0, dailyHistory: [] };
+  next.security = [];
+  next.securityExtraCount = 0;
+  next.securityRestSummary = undefined;
+  next.watchdog.events = [];
+  next.watchdog.ignoredCount = 0;
+  next.watchdog.recentReloads = [];
+  next.logs.groups = [];
+  next.automations = [];
+  next.automationLinkedEntities = [];
+
   if (payload.logsSourceAvailable !== true) {
     next.security = [];
     next.securityRestSummary = undefined;
@@ -269,15 +296,15 @@ export function mapHaTelemetryToSnapshot(
     const realContainers: ContainerInfo[] = sup.addons.addons.map((a) => {
       const stateStr = String(a.state || '').toLowerCase();
       const mappedState: ContainerInfo['state'] =
-        stateStr === 'started' ? 'started' : stateStr === 'stopped' ? 'stopped' : 'error';
-      const memMb = a.memory_usage ? Math.round(a.memory_usage / (1024 * 1024)) : 0;
+        stateStr === 'started' || stateStr === 'stopped' || stateStr === 'error' ? stateStr : 'unknown';
+      const memMb = typeof a.memory_usage === 'number' ? Math.round(a.memory_usage / (1024 * 1024)) : null;
       return {
         name: String(a.name || a.slug || 'Addon'),
         slug: String(a.slug || 'addon'),
         state: mappedState,
-        version: String(a.version || '1.0.0'),
-        updateAvailable: Boolean(a.update_available),
-        cpuPercent: typeof a.cpu_percent === 'number' ? Math.round(a.cpu_percent) : 0,
+        version: String(a.version || '—'),
+        updateAvailable: typeof a.update_available === 'boolean' ? a.update_available : undefined,
+        cpuPercent: typeof a.cpu_percent === 'number' ? Math.round(a.cpu_percent) : null,
         memoryMb: memMb,
       };
     });
@@ -325,10 +352,9 @@ export function mapHaTelemetryToSnapshot(
       return {
         id: s.entity_id,
         name: String(s.attributes?.friendly_name || s.entity_id),
-        room: typeof s.attributes?.area_id === 'string' ? s.attributes.area_id : undefined,
+        room: typeof s.attributes?.area_name === 'string' ? s.attributes.area_name : undefined,
         level,
-        batteryType: String(s.attributes?.battery_type || 'CR2032'),
-        daysRemaining: level !== null ? Math.round(level * 3.5) : undefined,
+        batteryType: String(s.attributes?.battery_type || (lang === 'tr' ? 'Pil türü bilinmiyor' : 'Battery type unknown')),
         statusNote: isUnavailable
           ? lang === 'tr' ? 'Erişilemiyor' : 'Unavailable'
           : isLow
@@ -359,39 +385,35 @@ export function mapHaTelemetryToSnapshot(
 
   if (unavailableEntities.length > 0) {
     const realSilent: SilentDevice[] = unavailableEntities.slice(0, 25).map((s) => {
-      let protocol: SilentDevice['protocol'] = 'ZHA';
+      let protocol: SilentDevice['protocol'] = 'Unknown';
       const entLower = s.entity_id.toLowerCase();
       if (entLower.includes('zigbee') || entLower.includes('z2m')) protocol = 'Zigbee2MQTT';
       else if (entLower.includes('esphome')) protocol = 'ESPHome';
       else if (entLower.includes('matter')) protocol = 'Matter';
       else if (entLower.includes('ble') || entLower.includes('bluetooth')) protocol = 'Bluetooth';
 
+      const changedAt = s.last_changed ? Date.parse(s.last_changed) : Number.NaN;
+      const unavailableMinutes = Number.isFinite(changedAt)
+        ? Math.max(0, Math.floor((Date.now() - changedAt) / 60000))
+        : null;
+      const signalLqi = typeof s.attributes?.linkquality === 'number' ? s.attributes.linkquality : undefined;
       return {
         id: s.entity_id,
         name: String(s.attributes?.friendly_name || s.entity_id),
         protocol,
-        lastSeenMinutesAgo: 180,
-        signalLqi: typeof s.attributes?.linkquality === 'number' ? s.attributes.linkquality : undefined,
+        unavailableMinutes,
+        signalLqi,
         silent: true,
-        weakSignal: false,
+        weakSignal: signalLqi !== undefined && signalLqi < 80,
       };
     });
     next.silentDevices = realSilent;
-    next.orphans = {
-      entities: unavailableEntities.length,
-      devices: realSilent.length,
-      items: unavailableEntities.slice(0, 15).map((s) => ({
-        id: s.entity_id,
-        name: String(s.attributes?.friendly_name || s.entity_id),
-        entityId: s.entity_id,
-        integration: s.entity_id.split('.')[0],
-        reason: 'unavailable',
-        durationLabel: lang === 'tr' ? '> 24 saat' : '> 24 hours',
-      })),
-    };
+
   }
 
   // 8. Updates from Home Assistant Entities
+  next.updates.marketplaceUpdates = [];
+  next.updates.coreUpdate = undefined;
   const updateEntities = states.filter((s) => s.entity_id.startsWith('update.'));
   if (updateEntities.length > 0) {
     const availableUpdates = updateEntities.filter((s) => s.state === 'on' || s.attributes?.update_percentage);
@@ -616,12 +638,12 @@ export function mapHaTelemetryToSnapshot(
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
     automations: payload.statesSourceAvailable === true && payload.logsSourceAvailable === true,
-    marketplace: states.some((state) => state.entity_id.startsWith('update.')),
+    marketplace: payload.statesSourceAvailable === true && updateEntities.length > 0,
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
     git_sync: false,
-    silent: Array.isArray(payload.states),
-    batteries: Array.isArray(payload.states),
+    silent: payload.statesSourceAvailable === true,
+    batteries: payload.statesSourceAvailable === true && batteryStates.length > 0,
     orphans: false,
   };
 

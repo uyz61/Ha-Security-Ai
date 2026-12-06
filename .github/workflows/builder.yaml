@@ -28,7 +28,7 @@ on:
       - ".github/workflows/builder.yaml"
 
 concurrency:
-  group: ha-system-hub-ai-${{ github.event.pull_request.number || github.ref }}
+  group: ha-system-hub-ai-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -48,6 +48,42 @@ jobs:
           architectures: '["amd64","aarch64"]'
           image-name: ha-system-hub-ai
           registry-prefix: ghcr.io/uyz61
+
+  sync-runtime:
+    name: Commit generated runtime bundle for Home Assistant source builds
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main source branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate add-on runtime bundle
+        run: bun run build:addon
+
+      - name: Commit generated runtime bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ha_system_hub/app/dist ha_system_hub/app/server.mjs
+          if git diff --cached --quiet; then
+            echo "Generated runtime bundle is already up to date."
+            exit 0
+          fi
+          git commit -m "build: sync generated add-on runtime bundle"
+          git push origin "HEAD:${{ github.ref_name }}"
 
   build:
     name: Build ${{ matrix.arch }} image
@@ -107,7 +143,7 @@ jobs:
           context: ./ha_system_hub
           image: ${{ matrix.image }}
           image-tags: |
-            1.0.0
+            1.0.3
             latest
           push: "false"
-          version: 1.0.0
+          version: 1.0.3

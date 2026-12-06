@@ -248,10 +248,10 @@ export const INITIAL_SNAPSHOT: SystemHubSnapshot = {
     errorsCount: 0,
   },
   silentDevices: [
-    { id: 'sd-1', name: 'Kiler Nem Sensörü', protocol: 'Zigbee2MQTT', lastSeenMinutesAgo: 430, signalLqi: 18, silent: true, weakSignal: true },
-    { id: 'sd-2', name: 'Garaj Hareket Sensörü', protocol: 'ZHA', lastSeenMinutesAgo: 310, signalLqi: 24, silent: true, weakSignal: true },
-    { id: 'sd-3', name: 'Giriş Kapısı Kontak', protocol: 'ZHA', lastSeenMinutesAgo: 12, signalLqi: 142, silent: false, weakSignal: false },
-    { id: 'sd-4', name: 'Salon Termostat', protocol: 'Matter', lastSeenMinutesAgo: 3, signalLqi: 184, silent: false, weakSignal: false },
+    { id: 'sd-1', name: 'Kiler Nem Sensörü', protocol: 'Zigbee2MQTT', unavailableMinutes: null, signalLqi: 18, silent: true, weakSignal: true },
+    { id: 'sd-2', name: 'Garaj Hareket Sensörü', protocol: 'ZHA', unavailableMinutes: null, signalLqi: 24, silent: true, weakSignal: true },
+    { id: 'sd-3', name: 'Giriş Kapısı Kontak', protocol: 'ZHA', unavailableMinutes: null, signalLqi: 142, silent: false, weakSignal: false },
+    { id: 'sd-4', name: 'Salon Termostat', protocol: 'Matter', unavailableMinutes: null, signalLqi: 184, silent: false, weakSignal: false },
   ],
   batteries: [
     { id: 'bat-1', name: 'Ön kapı sensörü', room: 'Giriş', level: 8, batteryType: '1× CR2032', daysRemaining: 3, statusNote: '3 gündür düşük', low: true },

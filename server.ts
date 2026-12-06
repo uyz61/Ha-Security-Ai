@@ -19,7 +19,6 @@ import {
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, 'ha-system-hub');
 const PORT = Number(process.env.PORT || 3000);
 
 async function runGit(
@@ -69,34 +68,6 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-function collectRepoFiles(dir: string, baseDir: string, out: { path: string; size: number; group: string }[]): void {
-  if (!fs.existsSync(dir)) return;
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.name.startsWith('.') || entry.name === '__pycache__' || entry.name === 'node_modules') {
-      continue;
-    }
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectRepoFiles(full, baseDir, out);
-    } else if (entry.isFile()) {
-      const rel = path.relative(baseDir, full).replace(/\\/g, '/');
-      if (/\.(png|jpg|jpeg|gif|webp|ico)$/i.test(rel)) {
-        continue;
-      }
-      if (rel.startsWith('custom_components/system_hub/') || rel.startsWith('src/system-hub-panel/') || rel === 'README.md' || rel === 'hacs.json') {
-        const stat = fs.statSync(full);
-        const group = rel.startsWith('custom_components/system_hub/')
-          ? 'custom_components'
-          : rel.startsWith('src/system-hub-panel/')
-            ? 'panel'
-            : 'docs';
-        out.push({ path: rel, size: stat.size, group });
-      }
-    }
-  }
-}
-
 function validateSafeHaUrl(rawUrl: string): URL {
   let parsed: URL;
   try {
@@ -128,7 +99,7 @@ app.set('trust proxy', false);
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/health', '/healthz'], (_req: Request, res: Response) => {
-  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.0.0' });
+  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.0.3' });
 });
 
 app.post('/api/ai/diagnose', async (req: Request, res: Response) => {
@@ -225,47 +196,6 @@ app.post('/api/ai/diagnose', async (req: Request, res: Response) => {
     const status = message.includes('GEMINI_API_KEY') ? 500 : 422;
     res.status(status).json({ error: message });
   }
-});
-
-app.get('/api/repo/tree', (_req: Request, res: Response) => {
-  try {
-    const files: { path: string; size: number; group: string }[] = [];
-    collectRepoFiles(REPO_ROOT, REPO_ROOT, files);
-    files.sort((a, b) => {
-      if (a.path.endsWith('gemini_advisor.py')) return -1;
-      if (b.path.endsWith('gemini_advisor.py')) return 1;
-      return a.path.localeCompare(b.path);
-    });
-    res.json({
-      sourceUrl: 'https://github.com/juju35/ha-system-hub',
-      docsUrl: 'https://juju35.github.io/homeassistant-projects/projects/ha-system-hub/',
-      count: files.length,
-      files,
-    });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Dosya listesi okunamadı.' });
-  }
-});
-
-app.get('/api/repo/file', (req: Request, res: Response) => {
-  const relPath = typeof req.query.path === 'string' ? req.query.path : '';
-  if (!relPath || relPath.includes('\0')) {
-    res.status(400).json({ error: 'Geçersiz dosya yolu.' });
-    return;
-  }
-
-  const resolved = path.resolve(REPO_ROOT, relPath);
-  if (!resolved.startsWith(REPO_ROOT + path.sep)) {
-    res.status(400).json({ error: 'Erişim reddedildi.' });
-    return;
-  }
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-    res.status(404).json({ error: 'Dosya bulunamadı.' });
-    return;
-  }
-
-  const content = fs.readFileSync(resolved, 'utf-8');
-  res.json({ path: relPath, content });
 });
 
 function buildHaEndpoint(baseUrl: string, subPath: string): string {
@@ -560,6 +490,40 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
 
 app.post('/api/ha/live-telemetry', handleLiveTelemetry);
 app.get('/api/ha/live-telemetry', handleLiveTelemetry);
+
+app.post('/api/ha/update/install', async (req: Request, res: Response) => {
+  try {
+    const entityId = typeof req.body?.entityId === 'string' ? req.body.entityId.trim() : '';
+    if (!/^update\.[a-zA-Z0-9_]+$/.test(entityId)) {
+      res.status(400).json({ ok: false, error: 'Geçersiz Home Assistant update entity_id.' });
+      return;
+    }
+
+    const suppliedToken = typeof req.body?.haToken === 'string' ? req.body.haToken.trim() : '';
+    const effectiveToken = process.env.SUPERVISOR_TOKEN?.trim() || suppliedToken || process.env.HA_TOKEN?.trim() || '';
+    const haUrl = typeof req.body?.haUrl === 'string' ? req.body.haUrl : '';
+    const candidates = getCoreUrlCandidates(haUrl);
+    if (!effectiveToken || candidates.length === 0) {
+      res.status(400).json({ ok: false, error: 'Home Assistant bağlantısı bulunamadı.' });
+      return;
+    }
+
+    const result = await fetchCoreEndpoint<unknown>(
+      candidates,
+      'api/services/update/install',
+      effectiveToken,
+      { method: 'POST', body: JSON.stringify({ entity_id: entityId }) }
+    );
+    if (!result.ok) {
+      res.status(502).json({ ok: false, error: 'Home Assistant güncelleme servisi çağrılamadı.' });
+      return;
+    }
+
+    res.json({ ok: true, accepted: true, entityId, message: 'Güncelleme isteği Home Assistant tarafından kabul edildi.' });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Güncelleme isteği başarısız.' });
+  }
+});
 
 app.get('/api/runtime-info', (req: Request, res: Response) => {
   const isHaAddon = Boolean(

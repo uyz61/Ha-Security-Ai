@@ -64,11 +64,11 @@ export interface NotificationItem {
 export interface ContainerInfo {
   name: string;
   slug: string;
-  state: 'started' | 'stopped' | 'error';
+  state: 'started' | 'stopped' | 'error' | 'unknown';
   version: string;
-  updateAvailable: boolean;
-  cpuPercent: number;
-  memoryMb: number;
+  updateAvailable?: boolean;
+  cpuPercent: number | null;
+  memoryMb: number | null;
 }
 
 export interface LogGroup {
@@ -96,8 +96,8 @@ export interface WatchdogEvent {
 export interface SilentDevice {
   id: string;
   name: string;
-  protocol: 'ZHA' | 'Zigbee2MQTT' | 'Matter' | 'ESPHome' | 'Bluetooth';
-  lastSeenMinutesAgo: number;
+  protocol: 'ZHA' | 'Zigbee2MQTT' | 'Matter' | 'ESPHome' | 'Bluetooth' | 'Unknown';
+  unavailableMinutes?: number | null;
   signalLqi?: number;
   silent: boolean;
   weakSignal: boolean;
@@ -327,12 +327,15 @@ export function evaluateModuleStatuses(
     evaluateTone(r.cpuPercent, th.cpu[0], th.cpu[1]),
     evaluateTone(r.ramPercent, th.ram[0], th.ram[1]),
     evaluateTone(r.diskPercent, th.disk[0], th.disk[1]),
-    evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
+    ...(snapshot.dataAvailability?.temperature === false
+      ? []
+      : [evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1])]),
   ];
   const sysBase: Tone = sysTones.includes('bad') ? 'bad' : sysTones.includes('warn') ? 'warn' : 'good';
 
-  const downContainers = snapshot.containers.filter((c) => c.state !== 'started');
-  const contBase: Tone = downContainers.length > 0 ? 'bad' : snapshot.containers.some((c) => c.updateAvailable) ? 'warn' : 'good';
+  const downContainers = snapshot.containers.filter((c) => c.state === 'stopped' || c.state === 'error');
+  const unknownContainers = snapshot.containers.filter((c) => c.state === 'unknown');
+  const contBase: Tone = downContainers.length > 0 ? 'bad' : unknownContainers.length > 0 ? 'info' : snapshot.containers.some((c) => c.updateAvailable === true) ? 'warn' : 'good';
 
   const dbRatio = snapshot.database.sizeMb / Math.max(1, snapshot.database.maxSizeMb);
   const dbBase: Tone = dbRatio >= 1 ? 'warn' : dbRatio >= 0.85 ? 'info' : 'good';
@@ -384,7 +387,11 @@ export function evaluateModuleStatuses(
       module: 'system',
       group: 'system',
       tone: worstToneFromFaults('system', sysBase),
-      headline: sysBase === 'good' ? (tr ? 'Tümü normal' : 'All normal') : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
+      headline: sysBase === 'good'
+        ? snapshot.dataAvailability?.temperature === false
+          ? (tr ? 'Ölçülen kaynaklar normal' : 'Measured resources normal')
+          : (tr ? 'Tümü normal' : 'All normal')
+        : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
       details: snapshot.dataAvailability?.temperature === false
         ? `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · Disk ${Math.round(r.diskPercent)}%`
         : `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
@@ -399,10 +406,12 @@ export function evaluateModuleStatuses(
           ? tr
             ? `${downContainers.length} eklenti durdu`
             : `${downContainers.length} stopped`
-          : tr
-            ? 'Tümü çalışıyor'
-            : 'All running',
-      details: `${snapshot.containers.length - downContainers.length}/${snapshot.containers.length} ${tr ? 'aktif' : 'running'}`,
+          : unknownContainers.length > 0
+            ? tr ? `${unknownContainers.length} eklenti durumu bilinmiyor` : `${unknownContainers.length} unknown states`
+            : tr
+              ? 'Tümü çalışıyor'
+              : 'All running',
+      details: `${snapshot.containers.filter((c) => c.state === 'started').length}/${snapshot.containers.length} ${tr ? 'aktif' : 'running'}`,
       faultCount: (unresolvedByModule.get('containers') ?? []).length,
     },
     {
@@ -423,9 +432,9 @@ export function evaluateModuleStatuses(
             ? `${snapshot.security.filter((s) => s.severity === 'critical').length || snapshot.security.length} güvenlik uyarısı`
             : `${snapshot.security.length} security points`
           : tr
-            ? 'Güvenli'
-            : 'All good',
-      details: snapshot.security[0]?.title ?? (tr ? 'Açık tespit edilmedi' : 'No exposures found'),
+            ? 'Başarısız giriş izi yok'
+            : 'No failed-login indicators',
+      details: snapshot.security[0]?.title ?? (tr ? 'Erişilebilen Core günlüklerinde eşleşme yok' : 'No matches in accessible Core logs'),
       faultCount: (unresolvedByModule.get('security') ?? []).length,
     },
     {

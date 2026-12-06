@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+- Removed project source-file browsing from the user interface and add-on runtime image.
+- Replaced simulated marketplace update actions with real Home Assistant `update.install` service calls.
+- Update status now comes from live Home Assistant update entities; accepted requests remain pending until HA reports completion.
+- Removed UI-only success actions and changed refresh controls to re-fetch live telemetry.
+
+
 ## 1.0.2
 - Published the tested Home Assistant add-on update on the default branch so Supervisor can detect version 1.0.2.
 - Includes the v1.0.1 security hardening, live telemetry availability handling, and log-derived diagnostics.
