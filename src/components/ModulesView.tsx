@@ -1056,20 +1056,21 @@ export function ModulesView({
           {(() => {
             const lowCount = snapshot.batteries.filter((b) => b.low).length;
             const unavailCount = snapshot.batteries.filter((b) => b.unavailable).length;
-            const batteriesAvailable = hasLiveData('batteries') && snapshot.batteries.length > 0;
+            const batterySourceAvailable = hasLiveData('batteries');
+            const batteriesAvailable = batterySourceAvailable && snapshot.batteries.length > 0;
             const bTone: Tone = !batteriesAvailable ? 'info' : unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title={tr ? 'Piller' : 'Batteries'}
-                subtitle={`${snapshot.batteries.length} ${tr ? 'pil sensörü izleniyor' : 'battery sensors tracked'}`}
-                statusText={!batteriesAvailable ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
-                tone={bTone}
+                subtitle={!batterySourceAvailable ? (tr ? 'Pil sensörü verisi okunamadı' : 'Battery sensor data unavailable') : `${snapshot.batteries.length} ${tr ? 'pil sensörü bulundu' : 'battery sensors found'}`}
+                statusText={!batterySourceAvailable ? (tr ? 'Veri yok' : 'No data') : snapshot.batteries.length === 0 ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
+                tone={!batterySourceAvailable ? 'info' : bTone}
                 scene="batteries"
                 icon={<BatteryWarning className="h-5 w-5" />}
                 dark={dark}
-                aiLabel={t.analyzeWithAi}
-                onAiDiagnose={() => {
+                aiLabel={snapshot.batteries.some((b) => b.low || b.unavailable) ? t.analyzeWithAi : undefined}
+                onAiDiagnose={snapshot.batteries.some((b) => b.low || b.unavailable) ? () => {
                   const firstLow = snapshot.batteries.find((b) => b.low || b.unavailable);
                   if (firstLow) {
                     onDiagnoseTelemetry({
@@ -1080,10 +1081,12 @@ export function ModulesView({
                       rawError: `Device '${firstLow.name}' (${firstLow.room ?? ''}) ${firstLow.batteryType}: level=${firstLow.level ?? 'unavailable'}, note=${firstLow.statusNote ?? ''}`,
                     });
                   }
-                }}
+                } : undefined}
               >
                 <div className="space-y-2">
-                  {snapshot.batteries.map((bat) => {
+                  {snapshot.batteries.length === 0 ? (
+                    <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={!batterySourceAvailable ? (tr ? 'Pil verisi mevcut değil.' : 'Battery data is unavailable.') : (tr ? 'Home Assistant içinde pil sensörü bulunamadı.' : 'No battery sensors found in Home Assistant.')} />
+                  ) : snapshot.batteries.map((bat) => {
                     const rowTone = bat.unavailable
                       ? 'bad'
                       : bat.level !== null && bat.level <= 12
