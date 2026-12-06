@@ -28,6 +28,9 @@ export async function syncAddonBundle({ skipVite = false } = {}) {
   });
 
   const srcDist = path.join(ROOT, 'dist');
+  // Remove the old copied upstream source tree from prior add-on builds.
+  fs.rmSync(path.join(ADDON_APP, 'ha-system-hub'), { recursive: true, force: true });
+
   const destDist = path.join(ADDON_APP, 'dist');
   if (fs.existsSync(srcDist)) {
     fs.rmSync(destDist, { recursive: true, force: true });
