@@ -809,6 +809,11 @@ export function ModulesView({
                   scene="logs"
                   icon={<FileWarning className="h-5 w-5" />}
                   dark={dark}
+                  refreshing={refreshingKey === 'logs'}
+                  onRefresh={() => {
+                    void onRefreshTelemetry();
+                    pulseRefresh('logs', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
+                  }}
                 >
                   <div className="space-y-2">
                     {logsAvailable && snapshot.logs.groups.length === 0 && (
