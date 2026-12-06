@@ -1,4 +1,4 @@
-# Home Assistant Add-on: HA System Hub AI (v1.0.1)
+# Home Assistant Add-on: HA System Hub AI (v1.0.2)
 
 [![Home Assistant Add-on](https://img.shields.io/badge/Home%20Assistant-Add--on%20Store-41BDF5?logo=home-assistant)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fuyz61%2FHa-Security-Ai)
 
@@ -21,7 +21,7 @@ Home Assistant **System Hub** (`juju35/ha-system-hub`) tabanlı sistem izleme ko
 
 ---
 
-## 🚀 Öne Çıkan Özellikler (v1.0.0)
+## 🚀 Öne Çıkan Özellikler (v1.0.2)
 
 - **❤️ 14 System Hub Modülü Tek Konsolda**: Kaynaklar, Konteynerler, Veritabanı, Güvenlik, Sistem Günlükleri, Watchdog, Otomasyonlar, Güncellemeler, Yedeklemeler, Temizlik, Git Sync, Sessiz Cihazlar, Piller ve Yetim Varlıklar (Light/Dark tema & mobil uyumlu).
 - **🧠 Gemini AI Arıza Danışmanı (`/api/ai/diagnose` & `gemini_advisor.py`)**: Hata ve logları analiz ederek kök neden, operasyonel etki, adım adım çözüm rehberi ve kopyalanabilir YAML/CLI komutları üretir.
