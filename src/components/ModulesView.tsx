@@ -58,6 +58,8 @@ interface ModulesViewProps {
   dark: boolean;
   activeGroup: GroupId;
   snapshot: SystemHubSnapshot;
+  haUrl: string;
+  haToken: string;
   onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
   onRefreshTelemetry: () => Promise<void>;
   onDiagnoseTelemetry: (payload: {
@@ -141,6 +143,8 @@ export function ModulesView({
   dark,
   activeGroup,
   snapshot,
+  haUrl,
+  haToken,
   onUpdateSnapshot,
   onDiagnoseTelemetry,
   onRefreshTelemetry,
@@ -178,7 +182,7 @@ export function ModulesView({
       const { ok, data, status } = await fetchApiJson<{ ok?: boolean; error?: string }>('api/ha/update/install', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entityId }),
+        body: JSON.stringify({ entityId, haUrl, haToken }),
       });
       if (!ok || !data.ok) {
         setRequestedUpdateIds((current) => current.filter((id) => id !== entityId));
