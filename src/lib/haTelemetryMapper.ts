@@ -296,15 +296,15 @@ export function mapHaTelemetryToSnapshot(
     const realContainers: ContainerInfo[] = sup.addons.addons.map((a) => {
       const stateStr = String(a.state || '').toLowerCase();
       const mappedState: ContainerInfo['state'] =
-        stateStr === 'started' ? 'started' : stateStr === 'stopped' ? 'stopped' : 'error';
-      const memMb = a.memory_usage ? Math.round(a.memory_usage / (1024 * 1024)) : 0;
+        stateStr === 'started' || stateStr === 'stopped' || stateStr === 'error' ? stateStr : 'unknown';
+      const memMb = typeof a.memory_usage === 'number' ? Math.round(a.memory_usage / (1024 * 1024)) : null;
       return {
         name: String(a.name || a.slug || 'Addon'),
         slug: String(a.slug || 'addon'),
         state: mappedState,
-        version: String(a.version || '1.0.0'),
-        updateAvailable: Boolean(a.update_available),
-        cpuPercent: typeof a.cpu_percent === 'number' ? Math.round(a.cpu_percent) : 0,
+        version: String(a.version || '—'),
+        updateAvailable: typeof a.update_available === 'boolean' ? a.update_available : undefined,
+        cpuPercent: typeof a.cpu_percent === 'number' ? Math.round(a.cpu_percent) : null,
         memoryMb: memMb,
       };
     });
