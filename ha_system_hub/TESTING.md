@@ -1,4 +1,4 @@
-# HA System Hub AI v1.0.1 test checklist
+# HA System Hub AI v1.0.3 test checklist
 
 This is a pre-release test build. Install it only in a test Home Assistant instance or keep a backup before replacing an existing installation.
 
@@ -14,6 +14,11 @@ The Home Assistant Add-on Store reads the repository default branch. This test b
 - Open the panel through Home Assistant Ingress; verify there is no direct host port exposure.
 - Confirm live CPU, memory, disk, temperature, network and load metrics appear only when their source is available.
 - Confirm unavailable telemetry is shown as unknown/— rather than as healthy sample data.
+- Confirm the Project Files/source-code browser is absent from the user interface.
+- Confirm Home Assistant update entities are listed with their installed/latest versions.
+- Trigger one safe test update and verify the `update.install` service is called; the row must remain pending until HA no longer reports the update.
+- Confirm update service failures are shown as errors and never as a successful update.
+- Confirm refresh buttons re-fetch live telemetry and do not fabricate a successful operation.
 - Check logs, integration recovery, automation errors and failed-login indicators against the actual Core logs.
 - Verify no credentials, bearer tokens or raw IP addresses appear in displayed log details.
 - Test notifications only after configuring a valid Home Assistant notify service.
