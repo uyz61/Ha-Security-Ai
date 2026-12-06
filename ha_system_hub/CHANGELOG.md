@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- Redesigned the dashboard in a warm industrial retro hardware console theme (Light & Dark modes) with `Barlow Condensed`, `Public Sans`, and `IBM Plex Mono` typography, crisp 2px borders, and tactile buttons.
+- Added 1-click AI Auto-Solve (`POST /api/ai/auto-fix`) paired with structured `diagnosis.autoFix` action descriptors from Gemini AI, executing allowlisted Home Assistant Core services (`homeassistant.*`, `automation.*`, `script.*`, `scene.*`, `recorder.purge`, `system_log.clear`, `update.install`, `persistent_notification.dismiss`) and Supervisor actions (`start_addon`, `restart_addon`, `refresh_updates`, `check_core`), then refreshing live telemetry and recording execution results.
+- Physical or manual-only issues clearly fall back to step-by-step manual repair instructions instead of attempting unsafe remote operations.
+
 ## 1.0.10
 - Added automatic exponential-backoff retry and `gemini-3.1-flash-lite` fallback on `/api/ai/diagnose` when `gemini-4-hydrogen` returns transient `503 UNAVAILABLE` or `429` overload responses, plus clean localized error messages and UI Retry button.
 - Fixed false timeout failures on long-running Home Assistant `update.install` calls by verifying reachability via `/api/states/{entity_id}` when the blocking service POST waits past 15s.

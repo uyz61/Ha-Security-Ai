@@ -24,8 +24,8 @@ import {
   Search,
   ShieldAlert,
   ShieldOff,
-  Sparkles,
   UserX,
+  Wrench,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -96,10 +96,10 @@ function CpuGauge({
   const c = 2 * Math.PI * r;
   const dash = ((clamped / 100) * c).toFixed(1);
   const stroke =
-    tone === 'bad' ? '#dc2626' : tone === 'warn' ? '#d97706' : '#2563eb';
+    tone === 'bad' ? '#D94E1F' : tone === 'warn' ? '#D97706' : '#116D6E';
 
   return (
-    <div className="flex flex-col items-center rounded-lg bg-slate-100/80 px-2 py-3 dark:bg-slate-800/70">
+    <div className="retro-well flex flex-col items-center px-2 py-3">
       <div className="relative grid h-16 w-16 place-items-center">
         <svg className="h-16 w-16 -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
           <circle
@@ -107,7 +107,7 @@ function CpuGauge({
             cy="30"
             r={r}
             fill="none"
-            className="stroke-slate-200 dark:stroke-slate-700"
+            className="stroke-[var(--retro-border)]/20"
             strokeWidth="5"
           />
           <circle
@@ -118,14 +118,14 @@ function CpuGauge({
             stroke={stroke}
             strokeWidth="5"
             strokeDasharray={`${dash} ${c.toFixed(1)}`}
-            strokeLinecap="round"
+            strokeLinecap="butt"
           />
         </svg>
-        <span className="absolute font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
+        <span className="absolute font-mono text-xs font-bold tabular-nums text-[var(--retro-ink)]">
           {display}
         </span>
       </div>
-      <span className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">{label}</span>
+      <span className="mt-1.5 font-mono text-[11px] font-semibold text-[var(--retro-muted)]">{label}</span>
     </div>
   );
 }
@@ -227,10 +227,10 @@ export function ModulesView({
       <button
         type="button"
         onClick={() => onDiagnoseTelemetry(payload)}
-        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800 whitespace-nowrap"
+        className="retro-btn-ai inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap"
       >
-        <Sparkles className="h-3 w-3" />
-        <span>{t.analyzeWithAi}</span>
+        <Wrench className="h-3 w-3" />
+        <span>{tr ? 'AI Çöz' : 'Auto-Solve'}</span>
       </button>
     );
   }
@@ -276,7 +276,7 @@ export function ModulesView({
         <div
           role="tablist"
           aria-label={tr ? 'Modül Kategorileri' : 'Module Categories'}
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+          className="retro-well flex flex-wrap items-center gap-1 p-1"
         >
           {GROUP_FILTERS.map((group) => {
             const active = activeGroup === group;
@@ -287,10 +287,10 @@ export function ModulesView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectGroup(group)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-[3px] px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    ? 'bg-[#D94E1F] text-[#FFFBF2]'
+                    : 'text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
                 }`}
               >
                 {group === 'all' ? (tr ? 'Tümü' : 'All') : GROUP_LABELS[lang][group]}
@@ -304,14 +304,14 @@ export function ModulesView({
       {actionToast && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-medium text-sky-800 dark:border-sky-900 dark:bg-sky-950/50 dark:text-sky-200"
+          className="retro-panel flex items-center justify-between gap-3 border-[#116D6E] bg-teal-100/75 px-4 py-2.5 text-xs font-semibold text-teal-950 dark:border-teal-500 dark:bg-teal-950/50 dark:text-teal-200"
         >
           <span>{actionToast}</span>
           <button
             type="button"
             onClick={() => setActionToast(null)}
             aria-label={tr ? 'Bildirimi kapat' : 'Close notice'}
-            className="rounded p-0.5 hover:bg-sky-100 dark:hover:bg-sky-900"
+            className="retro-btn p-0.5"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -372,7 +372,7 @@ export function ModulesView({
                 dark={dark}
                 refreshing={refreshingKey === 'resources'}
                 onRefresh={() => refreshLiveData('resources')}
-                aiLabel={resourcesAvailable ? t.analyzeWithAi : undefined}
+                aiLabel={resourcesAvailable ? t.autoSolveNow : undefined}
                 onAiDiagnose={
                   resourcesAvailable
                     ? () =>
@@ -518,32 +518,32 @@ export function ModulesView({
                   />
                 ) : (
                   <>
-                    <div className="rounded-lg bg-slate-100/80 p-3 dark:bg-slate-800/70">
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <div className="retro-well p-3">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[var(--retro-ink)]">
                         <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
-                        <span className="font-mono font-semibold tabular-nums">
+                        <span className="font-mono tabular-nums">
                           {(db.sizeMb / 1024).toFixed(2)} GiB{db.maxSizeMb > 0 ? ` / ${(db.maxSizeMb / 1024).toFixed(1)} GiB (${pct}%)` : ''}
                         </span>
                       </div>
                       {db.maxSizeMb > 0 && (
-                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                          <div className="h-full rounded-full bg-sky-600" style={{ width: `${pct}%` }} />
+                        <div className="mt-2 h-2 overflow-hidden rounded-[2px] border border-[var(--retro-border)]/30 bg-[var(--retro-surface)]">
+                          <div className="h-full bg-[#116D6E]" style={{ width: `${pct}%` }} />
                         </div>
                       )}
                     </div>
                     {db.topWriters.length > 0 && (
                       <div className="space-y-2 pt-1">
-                        <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                        <div className="font-mono text-xs font-semibold text-[var(--retro-muted)]">
                           {tr ? 'En Çok Kayıt Yazan Varlıklar (24 Sa)' : 'Top State Writers (24h)'}
                         </div>
                         {db.topWriters.map((w) => (
-                          <div key={w.entityId} className="rounded-lg bg-slate-100/80 px-3 py-2 dark:bg-slate-800/65">
+                          <div key={w.entityId} className="retro-well px-3 py-2">
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="truncate font-mono font-medium text-slate-800 dark:text-slate-200">{w.entityId}</span>
-                              <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-600 dark:text-slate-300">{w.events24h.toLocaleString()}</span>
+                              <span className="truncate font-mono font-semibold text-[var(--retro-ink)]">{w.entityId}</span>
+                              <span className="shrink-0 font-mono font-semibold tabular-nums text-[var(--retro-muted)]">{w.events24h.toLocaleString()}</span>
                             </div>
-                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                              <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }} />
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-[2px] bg-[var(--retro-surface)]">
+                              <div className="h-full bg-[#D94E1F]" style={{ width: `${Math.round((w.events24h / maxWriter) * 100)}%` }} />
                             </div>
                           </div>
                         ))}
@@ -616,7 +616,7 @@ export function ModulesView({
                     <button
                       type="button"
                       onClick={() => setSecExpanded((v) => !v)}
-                      className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200/75 dark:bg-slate-800 dark:text-slate-300"
+                      className="retro-btn flex w-full items-center justify-between px-3 py-2 text-xs font-semibold"
                     >
                       <span>{secExpanded ? (tr ? 'Daha az göster' : 'Show less') : tr ? `+${snapshot.security.length - 6} daha fazla` : `+${snapshot.security.length - 6} more`}</span>
                       {secExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
@@ -773,7 +773,7 @@ export function ModulesView({
                         <button
                           type="button"
                           onClick={() => setAutoShowFailed((v) => !v)}
-                          className="flex w-full items-center justify-between text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300"
+                          className="flex w-full items-center justify-between text-xs font-semibold text-[var(--retro-ink)]"
                         >
                           <span>{tr ? 'Başarısız Otomasyonlar' : 'Failed Automations'} ({failedAutos.length})</span>
                           {autoShowFailed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
@@ -807,7 +807,7 @@ export function ModulesView({
                         <button
                           type="button"
                           onClick={() => setAutoShowLinked((v) => !v)}
-                          className="flex w-full items-center justify-between text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300"
+                          className="flex w-full items-center justify-between text-xs font-semibold text-[var(--retro-ink)]"
                         >
                           <span>{tr ? 'Erişilemeyen Otomasyonlar' : 'Unavailable Automations'} ({linked.length})</span>
                           {autoShowLinked ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
@@ -864,14 +864,14 @@ export function ModulesView({
                   {snapshot.logs.groups.map((g) => (
                     <div
                       key={g.domain}
-                      className={`rounded-lg p-3 ${
+                      className={`rounded-[3px] border p-3 ${
                         g.errors24h >= snapshot.logs.errorThreshold
-                          ? 'bg-red-50/85 dark:bg-red-950/35'
-                          : 'bg-slate-100/80 dark:bg-slate-800/65'
+                          ? 'border-red-700/45 bg-red-100/65 dark:border-red-500/45 dark:bg-red-950/35'
+                          : 'border-[var(--retro-border)]/30 bg-[var(--retro-well)]/80'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="font-mono text-sm font-semibold text-[var(--retro-ink)]">
                           {g.domain} · ×{g.errors24h}
                         </span>
                         {renderAiBtn({
@@ -882,7 +882,7 @@ export function ModulesView({
                           rawError: g.sampleMessage,
                         })}
                       </div>
-                      <p className="mt-1.5 rounded bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 dark:bg-slate-950/70 dark:text-slate-300">
+                      <p className="mt-1.5 rounded-[3px] border border-[var(--retro-border)]/25 bg-[var(--retro-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--retro-ink)]">
                         {g.sampleMessage}
                       </p>
                     </div>
@@ -949,7 +949,7 @@ export function ModulesView({
                               disabled={requested}
                               onClick={() => installHaUpdate(item.id)}
                               aria-label={`Install update for ${item.title}`}
-                              className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800 whitespace-nowrap"
+                              className="retro-btn px-3 py-1.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
                             >
                               {requested ? (tr ? 'Bekliyor...' : 'Pending...') : tr ? 'Güncelle' : 'Update'}
                             </button>
@@ -963,14 +963,14 @@ export function ModulesView({
                 {updateError && (
                   <div
                     role="alert"
-                    className="flex items-start justify-between gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                    className="flex items-start justify-between gap-2 rounded-[3px] border-2 border-red-700 bg-red-100/75 p-3 text-xs text-red-950 dark:border-red-500 dark:bg-red-950/40 dark:text-red-200"
                   >
                     <span className="break-words">{updateError}</span>
                     <button
                       type="button"
                       onClick={() => setUpdateError(null)}
                       aria-label={tr ? 'Hatayı kapat' : 'Dismiss error'}
-                      className="shrink-0 rounded p-0.5 hover:bg-red-100 dark:hover:bg-red-900"
+                      className="retro-btn shrink-0 p-0.5"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -978,7 +978,7 @@ export function ModulesView({
                 )}
 
                 {pendingCount > 0 && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--retro-muted)]">
                     {tr
                       ? `${pendingCount} güncelleme isteği Home Assistant tarafından kabul edildi; tamamlanma durumu canlı veriden takip ediliyor.`
                       : `${pendingCount} update request(s) accepted by Home Assistant; completion is tracked from live state.`}
@@ -1035,8 +1035,8 @@ export function ModulesView({
                     : undefined
                 }
               >
-                <div className="rounded-lg bg-slate-100/80 p-3 dark:bg-slate-800/70">
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                <div className="retro-well p-3">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--retro-ink)]">
                     <span>{tr ? 'Son 14 Gün Yedekleme Geçmişi' : '14-Day Backup History'}</span>
                     <span className="font-mono tabular-nums">
                       {coveragePct === null ? '—' : `${coveragePct}%`}
@@ -1047,18 +1047,18 @@ export function ModulesView({
                       {history.map((day, i) => (
                         <div
                           key={i}
-                          className={`h-4 rounded ${
+                          className={`h-4 rounded-[2px] border border-[var(--retro-border)]/25 ${
                             day === 'bad'
-                              ? 'bg-red-500'
+                              ? 'bg-[#D94E1F]'
                               : day === 'skip'
-                                ? 'bg-slate-300 dark:bg-slate-700'
-                                : 'bg-emerald-500'
+                                ? 'bg-[var(--retro-surface)]'
+                                : 'bg-[#116D6E]'
                           }`}
                         />
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 text-xs text-[var(--retro-muted)]">
                       {!backupsAvailable
                         ? tr ? 'Supervisor yedekleme uç noktasına erişilemedi.' : 'Could not reach Supervisor backups endpoint.'
                         : tr ? 'Henüz kayıtlı Home Assistant yedeği bulunmuyor.' : 'No Home Assistant backups recorded yet.'}
@@ -1098,7 +1098,7 @@ export function ModulesView({
                 dark={dark}
                 refreshing={refreshingKey === 'batteries'}
                 onRefresh={() => refreshLiveData('batteries')}
-                aiLabel={snapshot.batteries.some((b) => b.low || b.unavailable) ? t.analyzeWithAi : undefined}
+                aiLabel={snapshot.batteries.some((b) => b.low || b.unavailable) ? t.autoSolveNow : undefined}
                 onAiDiagnose={
                   snapshot.batteries.some((b) => b.low || b.unavailable)
                     ? () => {
@@ -1139,10 +1139,10 @@ export function ModulesView({
                       const pct = bat.level ?? 0;
                       const barColor =
                         rowTone === 'bad'
-                          ? 'bg-red-500'
+                          ? 'bg-[#D94E1F]'
                           : rowTone === 'warn'
-                            ? 'bg-amber-500'
-                            : 'bg-emerald-500';
+                            ? 'bg-amber-600'
+                            : 'bg-[#116D6E]';
 
                       const subParts = [bat.room, bat.batteryType, bat.statusNote].filter(Boolean);
 
@@ -1166,10 +1166,10 @@ export function ModulesView({
                               <span
                                 className={`font-mono text-xs font-semibold tabular-nums ${
                                   rowTone === 'bad'
-                                    ? 'text-red-700 dark:text-red-300'
+                                    ? 'text-red-800 dark:text-red-300'
                                     : rowTone === 'warn'
-                                      ? 'text-amber-700 dark:text-amber-300'
-                                      : 'text-slate-700 dark:text-slate-200'
+                                      ? 'text-amber-800 dark:text-amber-300'
+                                      : 'text-[var(--retro-ink)]'
                                 }`}
                               >
                                 {bat.unavailable
@@ -1179,8 +1179,8 @@ export function ModulesView({
                                     : `${bat.level}%`}
                               </span>
                               {bat.level !== null && (
-                                <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                                  <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                                <div className="h-1.5 w-16 overflow-hidden rounded-[2px] border border-[var(--retro-border)]/25 bg-[var(--retro-surface)]">
+                                  <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
                                 </div>
                               )}
                             </div>
@@ -1272,21 +1272,21 @@ export function ModulesView({
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative min-w-[160px] flex-1">
-                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--retro-muted)]" />
                       <input
                         type="search"
                         value={orphanSearch}
                         onChange={(e) => setOrphanSearch(e.target.value)}
                         placeholder={tr ? 'Varlık ara...' : 'Search entity...'}
                         aria-label={tr ? 'Yetim varlık ara' : 'Search orphan entities'}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-xs text-slate-900 focus:border-sky-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="retro-input w-full py-1.5 pr-3 pl-8 text-xs"
                       />
                     </div>
                     <select
                       value={orphanIntegration}
                       onChange={(e) => setOrphanIntegration(e.target.value)}
                       aria-label={tr ? 'Entegrasyon filtresi' : 'Filter by integration'}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-sky-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="retro-input px-3 py-1.5 text-xs font-semibold"
                     >
                       <option value="all">{tr ? 'Tüm alanlar' : 'All domains'}</option>
                       {orphanIntegrations.map((integ) => (
@@ -1301,10 +1301,10 @@ export function ModulesView({
                     <button
                       type="button"
                       onClick={() => setOrphanReasonFilter('all')}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`rounded-[3px] border px-2.5 py-1 text-xs font-semibold transition-colors ${
                         orphanReasonFilter === 'all'
-                          ? 'bg-sky-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'border-[var(--retro-border)] bg-[#D94E1F] text-[#FFFBF2]'
+                          : 'border-[var(--retro-border)]/30 bg-[var(--retro-well)] text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
                       }`}
                     >
                       {tr ? 'Tümü' : 'All'} ({activeOrphans.length})
@@ -1318,10 +1318,10 @@ export function ModulesView({
                           key={reason}
                           type="button"
                           onClick={() => setOrphanReasonFilter(reason)}
-                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          className={`rounded-[3px] border px-2.5 py-1 text-xs font-semibold transition-colors ${
                             active
-                              ? 'bg-sky-600 text-white'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                              ? 'border-[var(--retro-border)] bg-[#D94E1F] text-[#FFFBF2]'
+                              : 'border-[var(--retro-border)]/30 bg-[var(--retro-well)] text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
                           }`}
                         >
                           {ORPHAN_REASON_LABELS[lang][reason]} ({cnt})

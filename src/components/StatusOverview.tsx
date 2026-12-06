@@ -17,8 +17,8 @@ import {
   PackageCheck,
   Radio,
   ShieldAlert,
-  Sparkles,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { GROUP_LABELS, MODULE_LABELS, UI_COPY } from '../lib/i18n';
@@ -38,8 +38,9 @@ interface StatusOverviewProps {
   areas: ModuleAreaStatus[];
   faults: FaultRecord[];
   analyzingFaultId: string | null;
+  solvingFaultId: string | null;
   onSelectFault: (faultId: string) => void;
-  onAnalyzeFault: (fault: FaultRecord) => void;
+  onAutoSolveFault: (fault: FaultRecord) => void;
   onNavigateModule: (mod: ModuleId) => void;
   onNavigateAlerts: () => void;
 }
@@ -61,25 +62,25 @@ const MODULE_ICONS: Record<ModuleId, ReactNode> = {
   orphans: <Ghost className="h-4 w-4" />,
 };
 
-function toneDotClass(tone: Tone): string {
-  if (tone === 'bad') return 'bg-red-500';
-  if (tone === 'warn') return 'bg-amber-500';
-  if (tone === 'info') return 'bg-sky-500';
-  return 'bg-emerald-500';
-}
-
 function toneHeadlineClass(tone: Tone): string {
-  if (tone === 'bad') return 'text-red-700 dark:text-red-400';
-  if (tone === 'warn') return 'text-amber-700 dark:text-amber-400';
-  if (tone === 'info') return 'text-sky-700 dark:text-sky-400';
-  return 'text-emerald-700 dark:text-emerald-400';
+  if (tone === 'bad') return 'text-red-800 dark:text-red-300';
+  if (tone === 'warn') return 'text-amber-800 dark:text-amber-300';
+  if (tone === 'info') return 'text-teal-800 dark:text-teal-300';
+  return 'text-emerald-800 dark:text-emerald-300';
 }
 
 function toneIconClass(tone: Tone): string {
-  if (tone === 'bad') return 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300';
-  if (tone === 'warn') return 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300';
-  if (tone === 'info') return 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300';
-  return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+  if (tone === 'bad') return 'border border-red-700/50 bg-red-100/80 text-red-800 dark:border-red-500/50 dark:bg-red-950/60 dark:text-red-300';
+  if (tone === 'warn') return 'border border-amber-700/50 bg-amber-100/80 text-amber-900 dark:border-amber-500/50 dark:bg-amber-950/60 dark:text-amber-300';
+  if (tone === 'info') return 'border border-teal-700/50 bg-teal-100/75 text-teal-900 dark:border-teal-500/50 dark:bg-teal-950/60 dark:text-teal-300';
+  return 'border border-[var(--retro-border)]/35 bg-[var(--retro-well)] text-[var(--retro-ink)]';
+}
+
+function toneLabel(tone: Tone, tr: boolean): string {
+  if (tone === 'bad') return tr ? 'KRİTİK' : 'CRIT';
+  if (tone === 'warn') return tr ? 'UYARI' : 'WARN';
+  if (tone === 'info') return tr ? 'BİLGİ' : 'INFO';
+  return tr ? 'NORMAL' : 'OK';
 }
 
 export function StatusOverview({
@@ -88,8 +89,9 @@ export function StatusOverview({
   areas,
   faults,
   analyzingFaultId,
+  solvingFaultId,
   onSelectFault,
-  onAnalyzeFault,
+  onAutoSolveFault,
   onNavigateModule,
   onNavigateAlerts,
 }: StatusOverviewProps) {
@@ -97,7 +99,6 @@ export function StatusOverview({
   const tr = lang === 'tr';
   const openFaults = faults.filter((f) => !f.resolved);
 
-  // Only surface modules backed by real telemetry or active faults (hide unimplemented purge/git_sync dead ends).
   const activeAreas = areas.filter(
     (area) =>
       (area.module !== 'purge' && area.module !== 'git_sync') ||
@@ -107,36 +108,29 @@ export function StatusOverview({
 
   const healthColor =
     health.tone === 'bad'
-      ? 'text-red-700 dark:text-red-400'
+      ? 'text-red-800 dark:text-red-300'
       : health.tone === 'warn'
-        ? 'text-amber-700 dark:text-amber-400'
+        ? 'text-amber-800 dark:text-amber-300'
         : health.tone === 'info'
-          ? 'text-sky-700 dark:text-sky-400'
-          : 'text-emerald-700 dark:text-emerald-400';
+          ? 'text-teal-800 dark:text-teal-300'
+          : 'text-emerald-800 dark:text-emerald-300';
 
-  const healthCircle =
-    health.tone === 'bad'
-      ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400'
-      : health.tone === 'warn'
-        ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400'
-        : health.tone === 'info'
-          ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300'
-          : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400';
+  const healthIconBox = toneIconClass(health.tone);
 
   return (
     <div className="space-y-6">
-      {/* Clean 4-Card KPI Summary */}
+      {/* Retro 4-Meter KPI Strip */}
       <section aria-label={tr ? 'Sistem Sağlığı Özeti' : 'System Health Summary'}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${healthCircle}`}>
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <div className="retro-panel flex items-center gap-3.5 px-4 py-3.5">
+            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-[3px] ${healthIconBox}`}>
               <HeartPulse className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className={`font-mono text-xl font-bold leading-tight tabular-nums ${healthColor}`}>
                 {health.coveragePercent === 0 ? '—' : `${health.score}/100`}
               </div>
-              <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <div className="truncate text-xs text-[var(--retro-muted)]">
                 {health.coveragePercent === 0
                   ? (tr ? 'Ölçüm bekleniyor' : 'Awaiting data')
                   : `${t.healthScore} · %${health.coveragePercent}`}
@@ -144,108 +138,108 @@ export function StatusOverview({
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+          <div className="retro-panel flex items-center gap-3.5 px-4 py-3.5">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[3px] border border-red-700/50 bg-red-100/80 text-red-800 dark:border-red-500/50 dark:bg-red-950/60 dark:text-red-300">
               <AlertCircle className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-red-700 dark:text-red-400">
+              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-red-800 dark:text-red-300">
                 {health.counts.bad}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t.criticalCap}</div>
+              <div className="text-xs text-[var(--retro-muted)]">{t.criticalCap}</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+          <div className="retro-panel flex items-center gap-3.5 px-4 py-3.5">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[3px] border border-amber-700/50 bg-amber-100/80 text-amber-900 dark:border-amber-500/50 dark:bg-amber-950/60 dark:text-amber-300">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-amber-700 dark:text-amber-400">
+              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-amber-800 dark:text-amber-300">
                 {health.counts.warn}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t.warningCap}</div>
+              <div className="text-xs text-[var(--retro-muted)]">{t.warningCap}</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+          <div className="retro-panel flex items-center gap-3.5 px-4 py-3.5">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[3px] border border-emerald-700/50 bg-emerald-100/80 text-emerald-900 dark:border-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-300">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="font-mono text-xl font-bold leading-tight tabular-nums text-[var(--retro-ink)]">
                 {health.counts.good}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t.healthyCap}</div>
+              <div className="text-xs text-[var(--retro-muted)]">{t.healthyCap}</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Priority Intervention Queue */}
-      <section
-        aria-labelledby="priority-faults-heading"
-        className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Priority Intervention Queue with 1-Click AI Auto-Solve */}
+      <section aria-labelledby="priority-faults-heading" className="retro-panel p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--retro-border)]/20 pb-2.5">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <AlertTriangle className="h-4 w-4 text-[#D94E1F] dark:text-amber-400" />
             <h2
               id="priority-faults-heading"
-              className="text-sm font-semibold text-slate-900 dark:text-slate-100"
+              className="font-display text-lg font-bold text-[var(--retro-ink)]"
             >
-              {tr ? 'Öncelikli Arızalar' : 'Priority Faults'} ·{' '}
-              <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">{openFaults.length}</span>
+              {tr ? 'Öncelikli Arızalar & Otomatik Müdahale' : 'Priority Faults & AI Auto-Solve'}
             </h2>
+            <span className="font-mono text-xs text-[var(--retro-muted)] tabular-nums">
+              / {openFaults.length}
+            </span>
           </div>
 
           <button
             type="button"
             onClick={onNavigateAlerts}
-            className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400 whitespace-nowrap"
+            className="text-xs font-semibold text-[#D94E1F] hover:underline dark:text-amber-400 whitespace-nowrap"
           >
             {tr ? 'Arızalar & AI’da Yönet →' : 'Manage in Faults & AI →'}
           </button>
         </div>
 
         {openFaults.length === 0 ? (
-          <div className="flex items-center gap-2.5 rounded-lg bg-emerald-50/80 px-3.5 py-2.5 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <div className="flex items-center gap-2.5 rounded-[3px] border border-emerald-700/40 bg-emerald-100/60 px-3.5 py-2.5 text-sm text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/25 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
               {tr
-                ? 'Aktif arıza bulunmuyor. Tüm izlenen bileşenler normal.'
+                ? 'Aktif arıza bulunmuyor. Tüm izlenen bileşenler normal çalışıyor.'
                 : 'No active faults detected. All monitored components are healthy.'}
             </span>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {openFaults.slice(0, 5).map((fault) => {
               const isCritical = fault.severity === 'critical';
-              const isBusy = analyzingFaultId === fault.id;
+              const isBusy = analyzingFaultId === fault.id || solvingFaultId === fault.id;
+              const autoSupported = fault.diagnosis?.autoFix?.supported;
               return (
                 <div
                   key={fault.id}
-                  className={`flex flex-col gap-2.5 rounded-lg px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
+                  className={`flex flex-col gap-2.5 rounded-[3px] border px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
                     isCritical
-                      ? 'bg-red-50/85 dark:bg-red-950/35'
-                      : 'bg-amber-50/85 dark:bg-amber-950/30'
+                      ? 'border-red-700/45 bg-red-100/65 dark:border-red-500/45 dark:bg-red-950/30'
+                      : 'border-amber-700/45 bg-amber-100/65 dark:border-amber-500/45 dark:bg-amber-950/25'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div
-                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[3px] ${
                         isCritical
-                          ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'
-                          : 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'
+                          ? 'bg-red-200/80 text-red-900 dark:bg-red-900/50 dark:text-red-300'
+                          : 'bg-amber-200/80 text-amber-900 dark:bg-amber-900/50 dark:text-amber-300'
                       }`}
                     >
                       {MODULE_ICONS[fault.module]}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                      <div className="truncate text-sm font-semibold text-[var(--retro-ink)]">
                         {fault.title}
                       </div>
-                      <div className="truncate text-xs text-slate-600 dark:text-slate-400">
+                      <div className="truncate text-xs text-[var(--retro-muted)]">
                         {fault.integration} ·{' '}
                         <span className="font-mono tabular-nums">{fault.occurrences}×</span> ·{' '}
                         {fault.rawError}
@@ -254,31 +248,39 @@ export function StatusOverview({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                    {fault.diagnosis ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => onAutoSolveFault(fault)}
+                      className="retro-btn-ai inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+                    >
+                      <Wrench className="h-3.5 w-3.5" />
+                      <span>
+                        {solvingFaultId === fault.id
+                          ? t.solvingNow
+                          : analyzingFaultId === fault.id
+                            ? t.analyzing
+                            : autoSupported
+                              ? fault.diagnosis?.autoFix?.buttonLabel || t.applyAiFix
+                              : t.autoSolveNow}
+                      </span>
+                    </button>
+
+                    {fault.diagnosis && (
                       <button
                         type="button"
                         onClick={() => onSelectFault(fault.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 whitespace-nowrap"
+                        className="retro-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                         <span>{t.viewSolution}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => onAnalyzeFault(fault)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-60 whitespace-nowrap"
-                      >
-                        <Sparkles className="h-3 w-3" />
-                        <span>{isBusy ? t.analyzing : t.analyzeWithAi}</span>
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => onNavigateModule(fault.module)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                      className="retro-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap"
                     >
                       <span>{t.viewModule}</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -291,40 +293,42 @@ export function StatusOverview({
         )}
       </section>
 
-      {/* Clean Active Module Grid */}
+      {/* Retro Instrument Grid */}
       <section aria-labelledby="module-groups-heading">
         <div className="mb-3 flex items-center justify-between">
-          <h2 id="module-groups-heading" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h2 id="module-groups-heading" className="font-display text-lg font-bold text-[var(--retro-ink)]">
             {tr ? 'Sistem & Modül Durumu' : 'System & Module Status'}
           </h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-[var(--retro-muted)]">
             {tr ? 'Detay için karta tıklayın' : 'Click any card to inspect'}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {activeAreas.map((area) => (
             <button
               key={area.module}
               type="button"
               onClick={() => onNavigateModule(area.module)}
-              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition-colors hover:border-sky-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-700 dark:hover:bg-slate-800/40"
+              className="retro-panel flex items-start gap-3 p-3.5 text-left transition-transform duration-100 hover:-translate-x-[0.5px] hover:-translate-y-[0.5px] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-2 focus-visible:outline-[#D94E1F]"
             >
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${toneIconClass(area.tone)}`}>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[3px] ${toneIconClass(area.tone)}`}>
                 {MODULE_ICONS[area.module]}
               </span>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="truncate font-display text-base font-bold text-[var(--retro-ink)]">
                     {MODULE_LABELS[lang][area.module]}
                   </span>
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${toneDotClass(area.tone)}`} aria-hidden="true" />
+                  <span className={`font-mono text-[11px] font-semibold shrink-0 ${toneHeadlineClass(area.tone)}`}>
+                    {toneLabel(area.tone, tr)}
+                  </span>
                 </div>
-                <div className={`mt-0.5 truncate text-xs font-medium ${toneHeadlineClass(area.tone)}`}>
+                <div className={`mt-0.5 truncate text-xs font-semibold ${toneHeadlineClass(area.tone)}`}>
                   {area.headline}
                 </div>
-                <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-0.5 truncate text-xs text-[var(--retro-muted)]">
                   {GROUP_LABELS[lang][area.group as GroupId]} · {area.details}
                 </div>
               </div>

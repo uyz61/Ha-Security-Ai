@@ -53,6 +53,47 @@ async function readLastCommit(): Promise<GitLastCommit | null> {
   }
 }
 
+async function ensureGitRepoInitialized(defaultBranch = 'main'): Promise<boolean> {
+  const safeBranch = validateGitBranch(defaultBranch);
+  const gitDir = path.join(__dirname, '.git');
+  let freshlyInitialized = false;
+
+  if (!fs.existsSync(gitDir)) {
+    try {
+      await runGit(['init', '-b', safeBranch]);
+    } catch {
+      await runGit(['init']);
+      await runGit(['symbolic-ref', 'HEAD', `refs/heads/${safeBranch}`]);
+    }
+    freshlyInitialized = true;
+  }
+
+  const nameCheck = await runGit(['config', '--get', 'user.name']).catch(() => null);
+  if (!nameCheck?.stdout.trim()) {
+    await runGit(['config', 'user.name', 'HA System Hub AI']);
+  }
+
+  const emailCheck = await runGit(['config', '--get', 'user.email']).catch(() => null);
+  if (!emailCheck?.stdout.trim()) {
+    await runGit(['config', 'user.email', 'ha-system-hub@users.noreply.github.com']);
+  }
+
+  return freshlyInitialized;
+}
+
+async function ensureAddonBundleBuilt(): Promise<void> {
+  const addonIndex = path.join(__dirname, 'ha_system_hub', 'app', 'dist', 'index.html');
+  const addonServer = path.join(__dirname, 'ha_system_hub', 'app', 'server.mjs');
+  const syncScript = path.join(__dirname, 'scripts', 'sync-addon.mjs');
+  if ((!fs.existsSync(addonIndex) || !fs.existsSync(addonServer)) && fs.existsSync(syncScript)) {
+    await execFileAsync('node', [syncScript], {
+      cwd: __dirname,
+      timeout: 120000,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+  }
+}
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -99,7 +140,7 @@ app.set('trust proxy', false);
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/health', '/healthz'], (_req: Request, res: Response) => {
-  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.0.10' });
+  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.1.0' });
 });
 
 function extractGeminiErrorDetails(err: unknown): { code?: number; statusText?: string; rawMessage: string } {
@@ -213,8 +254,59 @@ const DIAGNOSIS_RESPONSE_SCHEMA = {
       type: Type.STRING,
       description: 'How to verify inside System Hub or Home Assistant that the fault is resolved.',
     },
+    autoFix: {
+      type: Type.OBJECT,
+      description: 'Optional automated remediation action executable via Home Assistant Core or Supervisor API.',
+      properties: {
+        supported: {
+          type: Type.BOOLEAN,
+          description: 'True only when an allowlisted HA Core service or Supervisor action can safely fix or mitigate this fault without physical intervention.',
+        },
+        kind: {
+          type: Type.STRING,
+          description: 'One of: ha_service, supervisor_action, none',
+        },
+        buttonLabel: {
+          type: Type.STRING,
+          description: 'Concise action button text in target language (e.g. Otomasyonu Yeniden Yükle / Eklentiyi Başlat / Varlığı Güncelle).',
+        },
+        actionSummary: {
+          type: Type.STRING,
+          description: 'One short sentence describing what this automated action runs in Home Assistant.',
+        },
+        domain: {
+          type: Type.STRING,
+          description: 'Allowed HA domain: homeassistant, automation, script, scene, recorder, system_log, update, persistent_notification, or empty string.',
+        },
+        service: {
+          type: Type.STRING,
+          description: 'Allowed HA service inside domain: update_entity, reload_core_config, reload_all, reload_config_entry, check_config, reload, turn_on, trigger, purge, clear, install, dismiss, or empty string.',
+        },
+        entityId: {
+          type: Type.STRING,
+          description: 'Target Home Assistant entity_id if applicable, else empty string.',
+        },
+        entryId: {
+          type: Type.STRING,
+          description: 'Target config entry_id if applicable for reload_config_entry, else empty string.',
+        },
+        addonSlug: {
+          type: Type.STRING,
+          description: 'Supervisor add-on slug if kind is supervisor_action, else empty string.',
+        },
+        supervisorAction: {
+          type: Type.STRING,
+          description: 'One of: start_addon, restart_addon, refresh_updates, check_core, or empty string.',
+        },
+        serviceDataJson: {
+          type: Type.STRING,
+          description: 'JSON string of safe optional flat parameters such as {"keep_days":7,"repack":false}, or "{}"',
+        },
+      },
+      required: ['supported', 'kind', 'buttonLabel', 'actionSummary'],
+    },
   },
-  required: ['shortTitle', 'severityLabel', 'summary', 'rootCause', 'impact', 'steps', 'fixCommandOrYaml', 'verificationCheck'],
+  required: ['shortTitle', 'severityLabel', 'summary', 'rootCause', 'impact', 'steps', 'fixCommandOrYaml', 'verificationCheck', 'autoFix'],
 };
 
 app.post('/api/ai/diagnose', async (req: Request, res: Response) => {
@@ -231,7 +323,10 @@ app.post('/api/ai/diagnose', async (req: Request, res: Response) => {
     const prompt = [
       `You are a senior Home Assistant & System Hub reliability engineer.`,
       `Respond strictly in ${langLabel}.`,
-      `Analyze the following fault reported by HA System Hub (juju35/ha-system-hub) and produce an actionable notification and step-by-step resolution guide.`,
+      `Analyze the following fault reported by HA System Hub (juju35/ha-system-hub) and produce an actionable notification, step-by-step resolution guide, and structured autoFix descriptor.`,
+      `Rules for autoFix:`,
+      `- Only set autoFix.supported=true when an allowlisted HA service (homeassistant.update_entity, homeassistant.reload_config_entry, homeassistant.reload_core_config, homeassistant.reload_all, homeassistant.check_config, automation.reload, automation.turn_on, script.reload, scene.reload, recorder.purge, system_log.clear, update.install) or Supervisor action (start_addon, restart_addon, refresh_updates, check_core) can genuinely help.`,
+      `- If physical action (battery replacement, hardware wiring, router reboot, editing YAML secrets) is required, set autoFix.supported=false, kind="none".`,
       ``,
       `Module: ${String(fault.module || 'logs')}`,
       `Integration / Component: ${String(fault.integration || 'homeassistant')}`,
@@ -947,6 +1042,239 @@ app.post('/api/ha/update/install', async (req: Request, res: Response) => {
   }
 });
 
+const ALLOWED_HA_SERVICES: Record<string, Set<string>> = {
+  homeassistant: new Set(['update_entity', 'reload_core_config', 'reload_all', 'reload_config_entry', 'check_config']),
+  automation: new Set(['reload', 'turn_on', 'trigger']),
+  script: new Set(['reload', 'turn_on']),
+  scene: new Set(['reload']),
+  recorder: new Set(['purge']),
+  system_log: new Set(['clear']),
+  update: new Set(['install']),
+  persistent_notification: new Set(['dismiss']),
+};
+
+app.post('/api/ai/auto-fix', async (req: Request, res: Response) => {
+  const language = req.body?.language === 'en' ? 'en' : 'tr';
+  const tr = language !== 'en';
+  try {
+    const { autoFix, haUrl, haToken } = req.body ?? {};
+    if (!autoFix || autoFix.supported !== true || autoFix.kind === 'none') {
+      res.status(400).json({
+        ok: false,
+        applied: false,
+        error: tr
+          ? 'Bu sorun fiziksel veya manuel müdahale gerektiriyor; otomatik uzak işlem desteklenmiyor.'
+          : 'This issue requires manual or physical intervention and cannot be auto-applied remotely.',
+      });
+      return;
+    }
+
+    if (autoFix.kind === 'supervisor_action') {
+      const supToken = process.env.SUPERVISOR_TOKEN?.trim();
+      if (!supToken) {
+        res.status(400).json({
+          ok: false,
+          applied: false,
+          error: tr
+            ? 'Supervisor işlemi yalnızca Home Assistant eklentisi içinde (SUPERVISOR_TOKEN ile) çalıştırılabilir.'
+            : 'Supervisor actions require running inside the Home Assistant add-on with SUPERVISOR_TOKEN.',
+        });
+        return;
+      }
+
+      const action = String(autoFix.supervisorAction || '').trim();
+      const slug = String(autoFix.addonSlug || '').trim();
+      let subPath = '';
+      if ((action === 'start_addon' || action === 'restart_addon') && /^[a-zA-Z0-9_-]{1,64}$/.test(slug)) {
+        subPath = action === 'start_addon' ? `addons/${encodeURIComponent(slug)}/start` : `addons/${encodeURIComponent(slug)}/restart`;
+      } else if (action === 'refresh_updates') {
+        subPath = 'refresh_updates';
+      } else if (action === 'check_core') {
+        subPath = 'core/check';
+      } else {
+        res.status(400).json({
+          ok: false,
+          applied: false,
+          error: tr ? 'Desteklenmeyen Supervisor otomatik çözüm işlemi.' : 'Unsupported Supervisor auto-fix action.',
+        });
+        return;
+      }
+
+      const url = buildHaEndpoint('http://supervisor', subPath);
+      const supRes = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${supToken}`,
+          'Content-Type': 'application/json',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!supRes.ok) {
+        const errBody = await supRes.text().catch(() => '');
+        res.status(502).json({
+          ok: false,
+          applied: false,
+          error: tr
+            ? `Supervisor işlemi başarısız oldu (HTTP ${supRes.status}${errBody ? `: ${errBody.slice(0, 140)}` : ''}).`
+            : `Supervisor action failed (HTTP ${supRes.status}).`,
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        applied: true,
+        executedAt: new Date().toISOString(),
+        actionLabel: String(autoFix.buttonLabel || action),
+        detail: tr
+          ? `Supervisor işlemi çalıştırıldı: ${subPath}`
+          : `Executed Supervisor action: ${subPath}`,
+      });
+      return;
+    }
+
+    if (autoFix.kind !== 'ha_service') {
+      res.status(400).json({
+        ok: false,
+        applied: false,
+        error: tr ? 'Geçersiz otomatik çözüm türü.' : 'Invalid auto-fix action kind.',
+      });
+      return;
+    }
+
+    const domain = String(autoFix.domain || '').trim().toLowerCase();
+    const service = String(autoFix.service || '').trim().toLowerCase();
+    if (!ALLOWED_HA_SERVICES[domain]?.has(service)) {
+      res.status(400).json({
+        ok: false,
+        applied: false,
+        error: tr
+          ? `Güvenlik politikası gereği "${domain}.${service}" servisi otomatik çalıştırma listesinde değil.`
+          : `Service "${domain}.${service}" is not in the safe auto-fix allowlist.`,
+      });
+      return;
+    }
+
+    const targets = getCoreTargets(haUrl, haToken);
+    if (targets.length === 0) {
+      res.status(400).json({
+        ok: false,
+        applied: false,
+        error: tr
+          ? 'Home Assistant bağlantısı bulunamadı. Ayarlar bölümünden URL ve Token girin.'
+          : 'Home Assistant connection unavailable. Configure URL and Token in Settings.',
+      });
+      return;
+    }
+
+    const payload: Record<string, unknown> = {};
+    const entityId = typeof autoFix.entityId === 'string' ? autoFix.entityId.trim() : '';
+    const entryId = typeof autoFix.entryId === 'string' ? autoFix.entryId.trim() : '';
+    if (entityId && /^[a-z_]+\.[a-zA-Z0-9_]+$/.test(entityId)) {
+      payload.entity_id = entityId;
+    }
+    if (entryId && domain === 'homeassistant' && service === 'reload_config_entry' && /^[a-zA-Z0-9_-]{4,64}$/.test(entryId)) {
+      payload.entry_id = entryId;
+    }
+    if (domain === 'recorder' && service === 'purge') {
+      let keepDays = 7;
+      let repack = false;
+      if (typeof autoFix.serviceDataJson === 'string' && autoFix.serviceDataJson.trim()) {
+        try {
+          const parsedData = JSON.parse(autoFix.serviceDataJson) as { keep_days?: unknown; repack?: unknown };
+          if (typeof parsedData.keep_days === 'number' && Number.isFinite(parsedData.keep_days)) {
+            keepDays = Math.max(1, Math.min(365, Math.round(parsedData.keep_days)));
+          }
+          if (typeof parsedData.repack === 'boolean') {
+            repack = parsedData.repack;
+          }
+        } catch {
+          // Use safe defaults
+        }
+      }
+      payload.keep_days = keepDays;
+      payload.repack = repack;
+    }
+    if (domain === 'update' && service === 'install' && (!payload.entity_id || !/^update\.[a-zA-Z0-9_]+$/.test(String(payload.entity_id)))) {
+      res.status(400).json({
+        ok: false,
+        applied: false,
+        error: tr ? 'update.install için geçerli bir update.* entity_id gerekir.' : 'Valid update.* entity_id required for update.install.',
+      });
+      return;
+    }
+
+    const targetErrors: string[] = [];
+    for (const target of targets) {
+      try {
+        validateSafeHaUrl(target.url);
+        const url = buildHaEndpoint(target.url, `api/services/${domain}/${service}`);
+        const svcRes = await fetch(url, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${target.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+          redirect: 'error',
+          signal: AbortSignal.timeout(15000),
+        });
+        if (svcRes.ok) {
+          res.json({
+            ok: true,
+            applied: true,
+            executedAt: new Date().toISOString(),
+            actionLabel: String(autoFix.buttonLabel || `${domain}.${service}`),
+            detail: tr
+              ? `Home Assistant servisi başarıyla çalıştırıldı: ${domain}.${service}${payload.entity_id ? ` (${String(payload.entity_id)})` : ''}`
+              : `Executed Home Assistant service: ${domain}.${service}${payload.entity_id ? ` (${String(payload.entity_id)})` : ''}`,
+          });
+          return;
+        }
+        targetErrors.push(`${target.label}: HTTP ${svcRes.status}`);
+      } catch (err) {
+        if (domain === 'update' && service === 'install' && payload.entity_id && err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+          try {
+            const probeUrl = buildHaEndpoint(target.url, `api/states/${encodeURIComponent(String(payload.entity_id))}`);
+            const probeRes = await fetch(probeUrl, {
+              headers: { Authorization: `Bearer ${target.token}`, 'Content-Type': 'application/json' },
+              redirect: 'error',
+              signal: AbortSignal.timeout(4000),
+            });
+            if (probeRes.ok) {
+              res.json({
+                ok: true,
+                applied: true,
+                executedAt: new Date().toISOString(),
+                actionLabel: String(autoFix.buttonLabel || `${domain}.${service}`),
+                detail: tr
+                  ? `Güncelleme başlatıldı ve arka planda devam ediyor: ${String(payload.entity_id)}`
+                  : `Update initiated and running in background: ${String(payload.entity_id)}`,
+              });
+              return;
+            }
+          } catch {
+            // Fall through to report timeout
+          }
+        }
+        targetErrors.push(`${target.label}: ${formatFetchError(err, target.url)}`);
+      }
+    }
+
+    res.status(502).json({
+      ok: false,
+      applied: false,
+      error: tr
+        ? `Home Assistant otomatik çözüm servisi (${domain}.${service}) çağrılamadı (${targetErrors.join(' | ') || 'bağlantı hatası'}).`
+        : `Failed to execute ${domain}.${service} (${targetErrors.join(' | ') || 'connection error'}).`,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, applied: false, error: formatFetchError(err) });
+  }
+});
+
 app.get('/api/runtime-info', (req: Request, res: Response) => {
   const isHaAddon = Boolean(
     process.env.SUPERVISOR_TOKEN ||
@@ -960,7 +1288,7 @@ app.get('/api/runtime-info', (req: Request, res: Response) => {
     defaultLanguage: process.env.HUB_LANGUAGE === 'en' ? 'en' : 'tr',
     defaultAutoDiagnose: process.env.HUB_AUTO_DIAGNOSE !== 'false',
     defaultNotifyService: process.env.HA_NOTIFY_SERVICE?.trim() || 'notify.mobile_app',
-    version: '1.0.10',
+    version: '1.1.0',
   });
 });
 
@@ -992,21 +1320,14 @@ app.post('/api/git/token', (req: Request, res: Response) => {
 });
 
 app.get('/api/git/status', async (_req: Request, res: Response) => {
-  if (!fs.existsSync(path.join(__dirname, '.git'))) {
-    res.json({
-      isRepo: false,
-      branch: 'main',
-      remoteUrl: 'https://github.com/uyz61/Ha-Security-Ai.git',
-      webUrl: 'https://github.com/uyz61/Ha-Security-Ai',
-      hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
-      ahead: 0,
-      lastCommit: null,
-      changedFiles: [],
-    });
-    return;
-  }
-
   try {
+    await ensureGitRepoInitialized('main');
+    try {
+      await runGit(['remote', 'get-url', 'origin']);
+    } catch {
+      await runGit(['remote', 'add', 'origin', 'https://github.com/uyz61/Ha-Security-Ai.git']).catch(() => undefined);
+    }
+
     const [statusOut, branchOut] = await Promise.all([
       runGit(['status', '--porcelain=v1']),
       runGit(['branch', '--show-current']).catch(() => ({ stdout: 'main', stderr: '' })),
@@ -1050,17 +1371,15 @@ app.get('/api/git/status', async (_req: Request, res: Response) => {
 });
 
 app.get('/api/git/archive', async (_req: Request, res: Response) => {
-  if (!fs.existsSync(path.join(__dirname, '.git'))) {
-    res.status(400).json({ error: 'Bu çalışma ortamında Git deposu bulunamadı.' });
-    return;
-  }
-
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-hub-archive-'));
   const tmpIndex = path.join(tmpDir, 'index');
   const outZip = path.join(tmpDir, 'ha-system-hub-ai-github.zip');
   try {
+    await ensureGitRepoInitialized('main');
+    await ensureAddonBundleBuilt();
     await runGit(['read-tree', 'HEAD'], { GIT_INDEX_FILE: tmpIndex }).catch(() => undefined);
     await runGit(['add', '-A'], { GIT_INDEX_FILE: tmpIndex });
+    await runGit(['add', '-f', 'ha_system_hub/app/dist', 'ha_system_hub/app/server.mjs'], { GIT_INDEX_FILE: tmpIndex }).catch(() => undefined);
     const { stdout: treeOut } = await runGit(['write-tree'], { GIT_INDEX_FILE: tmpIndex });
     const treeHash = treeOut.trim();
     if (!/^[a-f0-9]{40}$/i.test(treeHash)) {
@@ -1084,6 +1403,7 @@ app.post('/api/git/remote', async (req: Request, res: Response) => {
   try {
     const { repoUrl } = req.body ?? {};
     const validated = validateGithubRepoUrl(typeof repoUrl === 'string' ? repoUrl : '');
+    await ensureGitRepoInitialized('main');
 
     try {
       await runGit(['remote', 'get-url', 'origin']);
@@ -1113,6 +1433,7 @@ app.post('/api/git/push', async (req: Request, res: Response) => {
   try {
     const { repoUrl, branch, commitMessage, authorName, authorEmail, forcePush } = req.body ?? {};
     const targetBranch = validateGitBranch(typeof branch === 'string' ? branch : 'main');
+    await ensureGitRepoInitialized(targetBranch);
 
     let targetUrlInput = typeof repoUrl === 'string' ? repoUrl.trim() : '';
     if (!targetUrlInput) {
@@ -1149,19 +1470,7 @@ app.post('/api/git/push', async (req: Request, res: Response) => {
       await runGit(['config', 'user.email', cleanEmail]);
     }
 
-    await runGit(['add', '-A']);
-    const pendingStatus = await runGit(['status', '--porcelain=v1']);
-    const hasChangesToCommit = pendingStatus.stdout.trim().length > 0;
-
-    let committed = false;
-    if (hasChangesToCommit) {
-      const cleanMessage =
-        typeof commitMessage === 'string' && commitMessage.trim()
-          ? commitMessage.trim().slice(0, 200)
-          : `chore: update HA System Hub (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
-      await runGit(['commit', '-m', cleanMessage]);
-      committed = true;
-    }
+    await ensureAddonBundleBuilt();
 
     askpassDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-hub-askpass-'));
     const askpassPath = path.join(askpassDir, 'askpass.sh');
@@ -1170,6 +1479,50 @@ app.post('/api/git/push', async (req: Request, res: Response) => {
       '#!/bin/sh\ncase "$1" in\n  *Username*|*username*) printf \'%s\\n\' \'x-access-token\' ;;\n  *) printf \'%s\\n\' "$GIT_ASKPASS_TOKEN" ;;\nesac\n',
       { mode: 0o700 }
     );
+
+    let hasHead = false;
+    try {
+      await runGit(['rev-parse', '--verify', 'HEAD']);
+      hasHead = true;
+    } catch {
+      hasHead = false;
+    }
+
+    if (!hasHead && !forcePush) {
+      try {
+        await runGit(['fetch', 'origin', targetBranch], {
+          GIT_ASKPASS: askpassPath,
+          GIT_ASKPASS_TOKEN: rawToken,
+        });
+        await runGit(['reset', '--mixed', 'FETCH_HEAD']);
+        hasHead = true;
+      } catch (fetchErr) {
+        const fetchMsg =
+          fetchErr instanceof Error && 'stderr' in fetchErr && typeof (fetchErr as { stderr?: unknown }).stderr === 'string'
+            ? `${fetchErr.message}\n${(fetchErr as { stderr: string }).stderr}`
+            : fetchErr instanceof Error
+              ? fetchErr.message
+              : '';
+        if (!/couldn't find remote ref/i.test(fetchMsg)) {
+          throw fetchErr;
+        }
+      }
+    }
+
+    await runGit(['add', '-A']);
+    await runGit(['add', '-f', 'ha_system_hub/app/dist', 'ha_system_hub/app/server.mjs']).catch(() => undefined);
+    const pendingStatus = await runGit(['status', '--porcelain=v1']);
+    const hasChangesToCommit = pendingStatus.stdout.trim().length > 0;
+
+    let committed = false;
+    if (hasChangesToCommit || !hasHead) {
+      const cleanMessage =
+        typeof commitMessage === 'string' && commitMessage.trim()
+          ? commitMessage.trim().slice(0, 200)
+          : `chore: update HA System Hub (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`;
+      await runGit(['commit', '--allow-empty', '-m', cleanMessage]);
+      committed = true;
+    }
 
     const pushArgs = ['push', '-u', ...(forcePush ? ['--force'] : []), 'origin', `HEAD:${targetBranch}`];
     await runGit(pushArgs, {

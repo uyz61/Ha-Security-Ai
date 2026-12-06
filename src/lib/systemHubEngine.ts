@@ -20,6 +20,28 @@ export type ModuleId =
   | 'batteries'
   | 'orphans';
 
+export interface GeminiAutoFixAction {
+  supported: boolean;
+  kind: 'ha_service' | 'supervisor_action' | 'none';
+  buttonLabel: string;
+  actionSummary: string;
+  domain?: string;
+  service?: string;
+  entityId?: string;
+  entryId?: string;
+  addonSlug?: string;
+  supervisorAction?: 'start_addon' | 'restart_addon' | 'refresh_updates' | 'check_core';
+  serviceDataJson?: string;
+}
+
+export interface AutoFixExecutionResult {
+  applied: boolean;
+  executedAt: string;
+  actionLabel: string;
+  detail: string;
+  error?: string;
+}
+
 export interface GeminiDiagnosis {
   shortTitle: string;
   severityLabel: string;
@@ -29,6 +51,7 @@ export interface GeminiDiagnosis {
   steps: string[];
   fixCommandOrYaml: string;
   verificationCheck: string;
+  autoFix?: GeminiAutoFixAction;
   analyzedAt: string;
   model: string;
 }
@@ -45,6 +68,7 @@ export interface FaultRecord {
   resolved: boolean;
   resolvedAt?: string;
   diagnosis: GeminiDiagnosis | null;
+  autoFixResult?: AutoFixExecutionResult | null;
   notifiedChannels: string[];
 }
 

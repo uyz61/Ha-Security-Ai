@@ -23,6 +23,7 @@ import {
   computeHealthScore,
   evaluateModuleStatuses,
   MODULE_GROUP_MAP,
+  type AutoFixExecutionResult,
   type FaultRecord,
   type FaultSeverity,
   type GeminiDiagnosis,
@@ -95,6 +96,7 @@ export default function App() {
 
   const [selectedFaultId, setSelectedFaultId] = useState<string | null>(null);
   const [analyzingFaultId, setAnalyzingFaultId] = useState<string | null>(null);
+  const [solvingFaultId, setSolvingFaultId] = useState<string | null>(null);
   const [batchAnalyzing, setBatchAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -398,6 +400,90 @@ export default function App() {
     }
   }
 
+  async function executeAiAutoFix(
+    fault: FaultRecord,
+    diagnosis: GeminiDiagnosis
+  ): Promise<FaultRecord | null> {
+    if (!diagnosis.autoFix?.supported) {
+      return fault;
+    }
+    setSolvingFaultId(fault.id);
+    setAiError(null);
+    try {
+      const { ok, status, data } = await fetchApiJson<{
+        ok?: boolean;
+        applied?: boolean;
+        executedAt?: string;
+        actionLabel?: string;
+        detail?: string;
+        error?: string;
+      }>('api/ai/auto-fix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autoFix: diagnosis.autoFix,
+          haUrl: settings.haUrl,
+          haToken: settings.haToken,
+          language: lang,
+        }),
+      });
+
+      const applied = Boolean(ok && data.applied);
+      const autoFixResult: AutoFixExecutionResult = {
+        applied,
+        executedAt: data.executedAt || new Date().toISOString(),
+        actionLabel: data.actionLabel || diagnosis.autoFix.buttonLabel || 'AI Auto-Fix',
+        detail: data.detail || data.error || '',
+        error: applied ? undefined : data.error || `HTTP ${status}`,
+      };
+
+      const updatedFault: FaultRecord = {
+        ...fault,
+        diagnosis,
+        autoFixResult,
+        resolved: applied ? true : fault.resolved,
+        resolvedAt: applied ? autoFixResult.executedAt : fault.resolvedAt,
+      };
+      setFaults((prev) => prev.map((f) => (f.id === fault.id ? updatedFault : f)));
+
+      if (applied) {
+        await fetchLiveHaTelemetry();
+      } else {
+        setAiError(autoFixResult.error || (lang === 'tr' ? 'Otomatik çözüm uygulanamadı.' : 'Auto-fix failed.'));
+      }
+      return updatedFault;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Auto-fix network error';
+      const failedResult: AutoFixExecutionResult = {
+        applied: false,
+        executedAt: new Date().toISOString(),
+        actionLabel: diagnosis.autoFix.buttonLabel || 'AI Auto-Fix',
+        detail: msg,
+        error: msg,
+      };
+      setFaults((prev) => prev.map((f) => (f.id === fault.id ? { ...f, autoFixResult: failedResult } : f)));
+      setAiError(msg);
+      return null;
+    } finally {
+      setSolvingFaultId(null);
+    }
+  }
+
+  async function handleAutoSolveFault(fault: FaultRecord): Promise<void> {
+    setAiError(null);
+    let targetFault: FaultRecord | null = fault;
+    if (!targetFault.diagnosis) {
+      targetFault = await requestGeminiDiagnosis(targetFault);
+      if (!targetFault) return;
+    }
+    setSelectedFaultId(targetFault.id);
+    if (targetFault.diagnosis?.autoFix?.supported) {
+      await executeAiAutoFix(targetFault, targetFault.diagnosis);
+    } else {
+      setActiveNav('alerts');
+    }
+  }
+
   async function handleAnalyzeAllOpen() {
     setBatchAnalyzing(true);
     setAiError(null);
@@ -419,6 +505,7 @@ export default function App() {
     title: string;
     rawError: string;
     autoAnalyze: boolean;
+    autoSolve?: boolean;
   }) {
     const created: FaultRecord = {
       id: `fault-${Date.now()}`,
@@ -437,7 +524,12 @@ export default function App() {
     setSelectedFaultId(created.id);
     setActiveNav('alerts');
 
-    if (payload.autoAnalyze && settings.autoDiagnoseOnFault) {
+    if (payload.autoSolve) {
+      const analyzed = await requestGeminiDiagnosis(created);
+      if (analyzed?.diagnosis?.autoFix?.supported) {
+        await executeAiAutoFix(analyzed, analyzed.diagnosis);
+      }
+    } else if (payload.autoAnalyze && settings.autoDiagnoseOnFault) {
       await requestGeminiDiagnosis(created);
     } else {
       dispatchNotification(created);
@@ -546,30 +638,30 @@ export default function App() {
   const uptimeRemHours = snapshot.uptimeHours % 24;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Clean 3-Zone Top Navigation Bar */}
-      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div className="min-h-screen text-[var(--retro-ink)]">
+      {/* Retro Hardware Console Top Bar */}
+      <header className="border-b-2 border-[var(--retro-border)] bg-[var(--retro-surface)]">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           {/* Zone 1: Brand + Live Telemetry Status */}
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[3px] border-2 border-[var(--retro-border)] bg-[#D94E1F] text-[#FFFBF2] shadow-[2px_2px_0px_var(--retro-shadow)]">
               <HeartPulse className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight text-slate-950 dark:text-white whitespace-nowrap shrink-0">
+                <span className="font-display text-xl font-bold tracking-tight text-[var(--retro-ink)] whitespace-nowrap shrink-0">
                   HA System Hub
                 </span>
                 {haConnected && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                    <span>{lang === 'tr' ? 'Canlı' : 'Live'}</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-400 whitespace-nowrap">
+                    <span className="h-2 w-2 rounded-[2px] bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
+                    <span>{lang === 'tr' ? 'CANLI' : 'LIVE'}</span>
                   </span>
                 )}
               </div>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate font-mono text-[11px] text-[var(--retro-muted)]">
                 HA {snapshot.haVersion} · OS {snapshot.osVersion} ·{' '}
-                <span className="font-mono tabular-nums">{uptimeDays}g {uptimeRemHours}s</span>
+                <span className="tabular-nums">{uptimeDays}g {uptimeRemHours}s</span>
               </p>
             </div>
           </div>
@@ -584,8 +676,8 @@ export default function App() {
               onClick={() => setActiveNav('status')}
               className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeNav === 'status'
-                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+                  ? 'border-[#D94E1F] font-semibold text-[var(--retro-ink)]'
+                  : 'border-transparent font-medium text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
               }`}
             >
               {lang === 'tr' ? 'Genel Bakış' : 'Overview'}
@@ -596,8 +688,8 @@ export default function App() {
               onClick={() => setActiveNav('modules')}
               className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeNav === 'modules'
-                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+                  ? 'border-[#D94E1F] font-semibold text-[var(--retro-ink)]'
+                  : 'border-transparent font-medium text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
               }`}
             >
               {t.navModules}
@@ -608,13 +700,13 @@ export default function App() {
               onClick={() => setActiveNav('alerts')}
               className={`inline-flex items-center gap-1.5 border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeNav === 'alerts'
-                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+                  ? 'border-[#D94E1F] font-semibold text-[var(--retro-ink)]'
+                  : 'border-transparent font-medium text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
               }`}
             >
               <span>{t.navAlerts}</span>
               {openFaultCount > 0 && (
-                <span className="font-mono text-xs font-semibold tabular-nums text-red-600 dark:text-red-400">
+                <span className="font-mono text-xs font-bold tabular-nums text-[#D94E1F] dark:text-amber-400">
                   ({openFaultCount})
                 </span>
               )}
@@ -625,15 +717,15 @@ export default function App() {
               onClick={() => setActiveNav('settings')}
               className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeNav === 'settings'
-                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+                  ? 'border-[#D94E1F] font-semibold text-[var(--retro-ink)]'
+                  : 'border-transparent font-medium text-[var(--retro-muted)] hover:text-[var(--retro-ink)]'
               }`}
             >
               {t.navSettings}
             </button>
           </nav>
 
-          {/* Zone 3: Compact Utility Actions */}
+          {/* Zone 3: Tactile Retro Utility Actions */}
           <div className="flex items-center gap-2 shrink-0">
             {runtimeChecked && !isHaAddon && (
               <button
@@ -642,7 +734,7 @@ export default function App() {
                   setGithubDrawerOpen(true);
                   refreshGitStatus();
                 }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white transition-colors hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0"
+                className="retro-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap shrink-0"
                 title={lang === 'tr' ? "GitHub'a Yükle (Yalnızca AI Studio)" : 'Push to GitHub'}
               >
                 <UploadCloud className="h-3.5 w-3.5" />
@@ -658,7 +750,7 @@ export default function App() {
                 await fetchLiveHaTelemetry();
                 setRefreshingTop(false);
               }}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              className="retro-btn grid h-8 w-8 place-items-center"
             >
               <RefreshCw className={`h-4 w-4 ${refreshingTop ? 'animate-spin' : ''}`} />
             </button>
@@ -667,11 +759,11 @@ export default function App() {
               type="button"
               aria-label={`${t.notifications} (${unreadCount})`}
               onClick={() => setDrawerOpen(true)}
-              className="relative grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              className="retro-btn relative grid h-8 w-8 place-items-center"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
+                <span className="absolute -top-1.5 -right-1.5 grid h-4 min-w-[16px] place-items-center rounded-[2px] border border-[var(--retro-border)] bg-[#D94E1F] px-1 font-mono text-[10px] font-bold text-[#FFFBF2]">
                   {unreadCount}
                 </span>
               )}
@@ -681,7 +773,7 @@ export default function App() {
               type="button"
               onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
               aria-label={lang === 'tr' ? 'Dili İngilizce yap' : 'Switch language to Turkish'}
-              className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="retro-btn inline-flex h-8 items-center justify-center px-2.5 font-mono text-xs font-bold"
             >
               {lang.toUpperCase()}
             </button>
@@ -690,7 +782,7 @@ export default function App() {
               type="button"
               onClick={() => setDarkMode((d) => !d)}
               aria-label={darkMode ? (lang === 'tr' ? 'Açık temaya geç' : 'Switch to light mode') : lang === 'tr' ? 'Koyu temaya geç' : 'Switch to dark mode'}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              className="retro-btn grid h-8 w-8 place-items-center"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -703,7 +795,7 @@ export default function App() {
         {!haConnected && (
           <div
             role="status"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+            className="retro-panel mb-5 flex flex-wrap items-center justify-between gap-3 border-amber-700 bg-amber-100/80 px-4 py-3 text-sm text-amber-950 dark:border-amber-500 dark:bg-amber-950/45 dark:text-amber-200"
           >
             <div className="min-w-0 flex-1">
               <strong>
@@ -723,7 +815,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveNav('settings')}
-              className="rounded-lg border border-amber-400/70 bg-white px-3 py-1.5 text-xs font-medium text-amber-950 hover:bg-amber-100/50 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 whitespace-nowrap"
+              className="retro-btn px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
             >
               {t.navSettings}
             </button>
@@ -737,15 +829,12 @@ export default function App() {
             areas={areas}
             faults={faults}
             analyzingFaultId={analyzingFaultId}
+            solvingFaultId={solvingFaultId}
             onSelectFault={(id) => {
               setSelectedFaultId(id);
               setActiveNav('alerts');
             }}
-            onAnalyzeFault={async (fault) => {
-              await requestGeminiDiagnosis(fault);
-              setSelectedFaultId(fault.id);
-              setActiveNav('alerts');
-            }}
+            onAutoSolveFault={handleAutoSolveFault}
             onNavigateModule={(mod) => {
               setActiveModuleGroup(MODULE_GROUP_MAP[mod]);
               setActiveNav('modules');
@@ -768,6 +857,7 @@ export default function App() {
               handleCreateFault({
                 ...payload,
                 autoAnalyze: true,
+                autoSolve: true,
               });
             }}
           />
@@ -779,6 +869,7 @@ export default function App() {
             faults={faults}
             selectedFaultId={selectedFaultId}
             analyzingFaultId={analyzingFaultId}
+            solvingFaultId={solvingFaultId}
             batchAnalyzing={batchAnalyzing}
             aiError={aiError}
             onClearAiError={() => setAiError(null)}
@@ -786,6 +877,7 @@ export default function App() {
             onAnalyzeFault={async (f) => {
               await requestGeminiDiagnosis(f);
             }}
+            onAutoSolveFault={handleAutoSolveFault}
             onAnalyzeAllOpen={handleAnalyzeAllOpen}
             onResendNotification={dispatchNotification}
             onToggleResolved={handleToggleResolved}
@@ -811,21 +903,21 @@ export default function App() {
         )}
       </main>
 
-      {/* Live Toast Alert */}
+      {/* Live Retro Toast Alert */}
       {toastNotification && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-40 w-full max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="retro-panel fixed right-5 bottom-5 z-40 w-full max-w-sm p-4"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-sky-700 dark:text-sky-400">
-                {lang === 'tr' ? 'Yeni Arıza Bildirimi Gönderildi' : 'New Fault Alert Dispatched'}
+              <p className="font-mono text-[11px] font-bold text-[#116D6E] dark:text-teal-300">
+                {lang === 'tr' ? 'YENİ ARIZA BİLDİRİMİ' : 'NEW FAULT ALERT'}
               </p>
-              <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="mt-1 text-sm font-semibold text-[var(--retro-ink)]">
                 {toastNotification.title}
               </p>
-              <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+              <p className="mt-1 line-clamp-2 text-xs text-[var(--retro-muted)]">
                 {toastNotification.message}
               </p>
             </div>
@@ -833,7 +925,7 @@ export default function App() {
               type="button"
               onClick={() => setToastNotification(null)}
               aria-label={lang === 'tr' ? 'Bildirimi gizle' : 'Dismiss alert'}
-              className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              className="retro-btn px-1.5 py-0.5 font-mono text-xs"
             >
               ×
             </button>
@@ -846,7 +938,7 @@ export default function App() {
                 setActiveNav('alerts');
                 setToastNotification(null);
               }}
-              className="text-xs font-semibold text-sky-600 hover:underline dark:text-sky-400"
+              className="text-xs font-semibold text-[#D94E1F] hover:underline dark:text-amber-400"
             >
               {t.viewSolution} →
             </button>
