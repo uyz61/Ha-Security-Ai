@@ -827,6 +827,7 @@ export default function App() {
             activeGroup={activeNav as GroupId}
             snapshot={snapshot}
             onUpdateSnapshot={setSnapshot}
+            onRefreshTelemetry={fetchLiveHaTelemetry}
             onDiagnoseTelemetry={(payload) => {
               handleCreateFault({
                 ...payload,
