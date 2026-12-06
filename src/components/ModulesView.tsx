@@ -247,7 +247,7 @@ export function ModulesView({
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
-                subtitle={resourcesAvailable ? `Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${r.load1m}` : (tr ? 'Canlı kaynak ölçümleri alınamadı' : 'Live resource measurements unavailable')}
+                subtitle={resourcesAvailable ? `Home Assistant ${snapshot.haVersion} · OS ${snapshot.osVersion} · Load ${hasLiveData('load') ? r.load1m : '—'}` : (tr ? 'Canlı kaynak ölçümleri alınamadı' : 'Live resource measurements unavailable')}
                 statusText={
                   !resourcesAvailable
                     ? (tr ? 'Kaynak verisi yok' : 'No resource data')
@@ -280,18 +280,18 @@ export function ModulesView({
                   <CpuGauge label="Disk" value={resourcesAvailable ? r.diskPercent : 0} display={resourcesAvailable ? `${r.diskPercent}%` : '—'} tone={resourcesAvailable ? tones[2] : 'info'} />
                   <CpuGauge
                     label={tr ? 'Sıcaklık' : 'Temp'}
-                    value={resourcesAvailable ? r.temperatureC : 0}
-                    display={resourcesAvailable ? `${r.temperatureC}°C` : '—'}
-                    tone={resourcesAvailable ? tones[3] : 'info'}
+                    value={hasLiveData('temperature') ? r.temperatureC : 0}
+                    display={hasLiveData('temperature') ? `${r.temperatureC}°C` : '—'}
+                    tone={hasLiveData('temperature') ? tones[3] : 'info'}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <HubStatBox
-                    value={resourcesAvailable ? `↓${r.networkInKbps} KB/s` : '—'}
+                    value={hasLiveData('network') ? `↓${r.networkInKbps} KB/s` : '—'}
                     label={tr ? 'Ağ indirme hızı' : 'Network inbound'}
                   />
                   <HubStatBox
-                    value={resourcesAvailable ? `↑${r.networkOutKbps} KB/s` : '—'}
+                    value={hasLiveData('network') ? `↑${r.networkOutKbps} KB/s` : '—'}
                     label={tr ? 'Ağ yükleme hızı' : 'Network outbound'}
                   />
                 </div>
