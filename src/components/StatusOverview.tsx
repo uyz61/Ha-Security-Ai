@@ -35,7 +35,6 @@ import type {
 
 interface StatusOverviewProps {
   lang: Language;
-  haConnected: boolean;
   health: HealthScoreSummary;
   areas: ModuleAreaStatus[];
   faults: FaultRecord[];
@@ -93,7 +92,6 @@ function worstTone(tones: Tone[]): Tone {
 
 export function StatusOverview({
   lang,
-  haConnected,
   health,
   areas,
   faults,
