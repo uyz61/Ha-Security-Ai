@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   prepare:
@@ -40,30 +40,40 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build_matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Prepare build matrix
+        id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
+        with:
+          architectures: '["amd64","aarch64"]'
+          image-name: ha-system-hub-ai
+          registry-prefix: ghcr.io/uyz61
+
+  sync-runtime:
+    name: Commit generated runtime bundle for Home Assistant source builds
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Check out source branch for generated runtime bundle
+      - name: Check out main source branch
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
-      - name: Set up Bun for runtime bundle generation
+      - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - name: Install root dependencies for runtime bundle
+      - name: Install root dependencies
         run: bun install --frozen-lockfile
 
-      - name: Generate committed add-on runtime bundle
+      - name: Generate add-on runtime bundle
         run: bun run build:addon
 
-      - name: Commit generated add-on runtime for Home Assistant source builds
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          TARGET_REF: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+      - name: Commit generated runtime bundle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -73,15 +83,7 @@ jobs:
             exit 0
           fi
           git commit -m "build: sync generated add-on runtime bundle"
-          git push origin "HEAD:${TARGET_REF}"
-
-      - name: Prepare build matrix
-        id: matrix
-        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
-        with:
-          architectures: '["amd64","aarch64"]'
-          image-name: ha-system-hub-ai
-          registry-prefix: ghcr.io/uyz61
+          git push origin "HEAD:${{ github.ref_name }}"
 
   build:
     name: Build ${{ matrix.arch }} image
