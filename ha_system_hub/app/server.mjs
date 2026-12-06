@@ -517,7 +517,7 @@ app.post("/api/ha/update/install", async (req, res) => {
       return;
     }
     const suppliedToken = typeof req.body?.haToken === "string" ? req.body.haToken.trim() : "";
-    const effectiveToken = suppliedToken || process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
+    const effectiveToken = process.env.SUPERVISOR_TOKEN?.trim() || suppliedToken || process.env.HA_TOKEN?.trim() || "";
     const haUrl = typeof req.body?.haUrl === "string" ? req.body.haUrl : "";
     const candidates = getCoreUrlCandidates(haUrl);
     if (!effectiveToken || candidates.length === 0) {
