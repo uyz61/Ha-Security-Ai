@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import mysql from 'mysql2/promise';
 import {
   parseGitStatusPorcelain,
   sanitizeGitOutput,
@@ -416,6 +417,71 @@ app.post('/api/ha/fetch-logs', async (req: Request, res: Response) => {
   }
 });
 
+type MariaDbTelemetry = {
+  connected: boolean;
+  engine: 'MariaDB';
+  sizeMb?: number;
+  statesPerDay?: number;
+  topWriters?: Array<{ entityId: string; events24h: number }>;
+  error?: string;
+};
+
+async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
+  const host = process.env.MARIADB_HOST?.trim() || 'core-mariadb';
+  const port = Number(process.env.MARIADB_PORT || 3306);
+  const database = process.env.MARIADB_DATABASE?.trim() || 'homeassistant';
+  const user = process.env.MARIADB_USERNAME?.trim() || 'homeassistant';
+  const password = process.env.MARIADB_PASSWORD || '';
+
+  if (!password) {
+    return { connected: false, engine: 'MariaDB', error: 'MariaDB parolası eklenti yapılandırmasında girilmemiş.' };
+  }
+  if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535 ||
+      !/^[a-zA-Z0-9_$-]{1,64}$/.test(database) || !/^[a-zA-Z0-9_$-]{1,64}$/.test(user)) {
+    return { connected: false, engine: 'MariaDB', error: 'MariaDB bağlantı ayarları geçersiz.' };
+  }
+
+  let connection: mysql.Connection | undefined;
+  try {
+    connection = await mysql.createConnection({
+      host, port, user, password, database,
+      connectTimeout: 5000,
+      enableKeepAlive: true,
+    });
+    const [sizeRows] = await connection.query<any[]>(
+      'SELECT COALESCE(SUM(data_length + index_length), 0) AS size_bytes FROM information_schema.tables WHERE table_schema = DATABASE()'
+    );
+    const sizeMb = Math.round(Number(sizeRows?.[0]?.size_bytes || 0) / (1024 * 1024));
+    let statesPerDay = 0;
+    let topWriters: Array<{ entityId: string; events24h: number }> = [];
+    try {
+      const [writerRows] = await connection.query<any[]>(
+        'SELECT sm.entity_id, COUNT(*) AS events24h FROM states s INNER JOIN states_meta sm ON sm.metadata_id = s.metadata_id WHERE s.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY) GROUP BY sm.entity_id ORDER BY events24h DESC LIMIT 10'
+      );
+      topWriters = writerRows.map((row) => ({
+        entityId: String(row.entity_id),
+        events24h: Number(row.events24h || 0),
+      }));
+      statesPerDay = topWriters.reduce((sum, row) => sum + row.events24h, 0);
+    } catch {
+      // Older Recorder schemas may not expose the current states_meta layout.
+    }
+    return { connected: true, engine: 'MariaDB', sizeMb, statesPerDay, topWriters };
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+    const safeMessage = code === 'ECONNREFUSED'
+      ? 'MariaDB bağlantısı reddedildi. Eklenti ağını, host ve portu kontrol edin.'
+      : code === 'ER_ACCESS_DENIED_ERROR'
+        ? 'MariaDB kullanıcı adı veya parolası kabul edilmedi.'
+        : code === 'ER_BAD_DB_ERROR'
+          ? 'Belirtilen MariaDB veritabanı bulunamadı.'
+          : 'MariaDB bağlantısı kurulamadı. Host, port ve kullanıcı izinlerini kontrol edin.';
+    return { connected: false, engine: 'MariaDB', error: safeMessage };
+  } finally {
+    await connection?.end().catch(() => undefined);
+  }
+}
+
 const handleLiveTelemetry = async (req: Request, res: Response) => {
   try {
     const { haUrl, haToken } = req.body ?? {};
@@ -461,6 +527,7 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
     const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
 
     const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || hostStats || coreInfo);
+    const databaseTelemetry = await fetchMariaDbTelemetry();
 
     res.json({
       ok: true,
@@ -479,6 +546,7 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
       logs,
       logsSourceAvailable,
       statesSourceAvailable: statesRes.ok,
+      database: databaseTelemetry,
     });
   } catch (err) {
     res.status(500).json({
