@@ -581,7 +581,22 @@ export function evaluateModuleStatuses(
     },
   ];
 
-  return areas;
+  return areas.map((area) => {
+    const available = snapshot.dataAvailability?.[area.module] !== false;
+    if (available) return { ...area, dataAvailable: true };
+    const moduleFaults = unresolvedByModule.get(area.module) ?? [];
+    return {
+      ...area,
+      dataAvailable: false,
+      tone: worstToneFromFaults(area.module, 'info'),
+      headline: moduleFaults.length > 0
+        ? (tr ? `${moduleFaults.length} açık arıza` : `${moduleFaults.length} active faults`)
+        : (tr ? 'Veri yok' : 'No data'),
+      details: tr
+        ? 'Bu modül için gerçek veri kaynağı henüz bağlı değil'
+        : 'No live data source is connected for this module',
+    };
+  });
 }
 
 export interface HealthScoreSummary {
@@ -595,11 +610,11 @@ export function computeHealthScore(areas: ModuleAreaStatus[]): HealthScoreSummar
   for (const area of areas) {
     counts[area.tone] += 1;
   }
-  const penalty = (Object.entries(counts) as [Tone, number][]).reduce(
-    (sum, [tone, count]) => sum + SH_STATUS_WEIGHTS[tone] * count,
-    0
-  );
-  const score = Math.max(0, 100 - penalty);
+  const knownAreas = areas.filter((area) => area.dataAvailable !== false);
+  if (knownAreas.length === 0) return { score: 0, tone: 'info', counts };
+  const penalty = knownAreas.reduce((sum, area) => sum + SH_STATUS_WEIGHTS[area.tone], 0);
+  const coverage = knownAreas.length / Math.max(1, areas.length);
+  const score = Math.max(0, Math.round((100 - penalty) * coverage));
   const tone: Tone = score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
   return { score, tone, counts };
 }
