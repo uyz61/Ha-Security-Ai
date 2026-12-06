@@ -400,10 +400,12 @@ export function evaluateModuleStatuses(
           ? tr
             ? `${downContainers.length} eklenti durdu`
             : `${downContainers.length} stopped`
-          : tr
-            ? 'Tümü çalışıyor'
-            : 'All running',
-      details: `${snapshot.containers.length - downContainers.length}/${snapshot.containers.length} ${tr ? 'aktif' : 'running'}`,
+          : unknownContainers.length > 0
+            ? tr ? `${unknownContainers.length} eklenti durumu bilinmiyor` : `${unknownContainers.length} unknown states`
+            : tr
+              ? 'Tümü çalışıyor'
+              : 'All running',
+      details: `${snapshot.containers.filter((c) => c.state === 'started').length}/${snapshot.containers.length} ${tr ? 'aktif' : 'running'}`,
       faultCount: (unresolvedByModule.get('containers') ?? []).length,
     },
     {
