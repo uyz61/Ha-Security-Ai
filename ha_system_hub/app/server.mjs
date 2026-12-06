@@ -111,7 +111,6 @@ function stripRemoteCredentials(remoteUrl) {
 // server.ts
 var execFileAsync = promisify(execFile);
 var require2 = createRequire(import.meta.url);
-var mysql = require2("mysql2/promise");
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var PORT = Number(process.env.PORT || 3e3);
@@ -179,7 +178,7 @@ var app = express();
 app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.4" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.6" });
 });
 app.post("/api/ai/diagnose", async (req, res) => {
   try {
@@ -463,6 +462,7 @@ async function fetchMariaDbTelemetry() {
   }
   let connection;
   try {
+    const mysql = require2("mysql2/promise");
     connection = await mysql.createConnection({
       host,
       port,
