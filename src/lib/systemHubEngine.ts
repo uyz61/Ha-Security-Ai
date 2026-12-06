@@ -457,9 +457,9 @@ export function evaluateModuleStatuses(
               ? `${snapshot.watchdog.events.length} kurtarma işlemi`
               : `${snapshot.watchdog.events.length} recoveries`
             : tr
-              ? 'Tüm entegrasyonlar aktif'
-              : 'All integrations active',
-      details: gaveUp[0]?.integration ?? snapshot.watchdog.events[0]?.integration ?? (tr ? 'Sentinel izlemede' : 'Sentinel monitoring'),
+              ? 'Günlüklerde kurulum hatası bulunmadı'
+              : 'No setup failures found in logs',
+      details: gaveUp[0]?.integration ?? snapshot.watchdog.events[0]?.integration ?? (tr ? 'Home Assistant Core günlükleri incelendi' : 'Home Assistant Core logs inspected'),
       faultCount: (unresolvedByModule.get('watchdog') ?? []).length,
     },
     {
@@ -472,9 +472,9 @@ export function evaluateModuleStatuses(
             ? `${snapshot.automations.length} otomasyon hatalı`
             : `${snapshot.automations.length} failing`
           : tr
-            ? 'Otomasyonlar sorunsuz'
-            : 'All automations OK',
-      details: snapshot.automations[0]?.name ?? (tr ? 'Kesintisiz çalışıyor' : 'Running normally'),
+            ? 'Erişilebilen kaynaklarda hata bulunmadı'
+            : 'No failures found in accessible sources',
+      details: snapshot.automations[0]?.name ?? (tr ? 'Home Assistant durumları ve günlükleri incelendi' : 'Home Assistant states and logs inspected'),
       faultCount: (unresolvedByModule.get('automations') ?? []).length,
     },
     {
