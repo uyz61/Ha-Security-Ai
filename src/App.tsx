@@ -257,9 +257,11 @@ export default function App() {
         });
       } else {
         setHaConnected(false);
+        setSnapshot(createEmptySnapshot());
       }
     } catch {
       setHaConnected(false);
+      setSnapshot(createEmptySnapshot());
     }
   }, [settings.haUrl, settings.haToken, lang]);
 
