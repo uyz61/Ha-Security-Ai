@@ -549,8 +549,8 @@ export function evaluateModuleStatuses(
               ? `${weakCount} zayıf sinyal`
               : `${weakCount} weak signals`
             : tr
-              ? 'Tüm cihazlar aktif'
-              : 'All devices heard',
+              ? 'Erişilemeyen varlık yok'
+              : 'No unavailable entities',
       details: snapshot.silentDevices.filter((d) => d.silent).slice(0, 2).map((d) => d.name).join(' · ') || `${snapshot.silentDevices.length} ${tr ? 'izlenen cihaz' : 'tracked'}`,
       faultCount: (unresolvedByModule.get('silent') ?? []).length,
     },
