@@ -128,9 +128,13 @@ export interface LiveHaDiagnostics {
   coreStatesError?: string;
   supervisorHostStatus?: number;
   supervisorHostError?: string;
+  supervisorCoreStatus?: number;
   supervisorCoreStatsStatus?: number;
+  supervisorCoreStatsError?: string;
   supervisorAddonsStatus?: number;
+  supervisorAddonsError?: string;
   supervisorBackupsStatus?: number;
+  supervisorBackupsError?: string;
   mariadbConnected?: boolean;
   mariadbError?: string;
 }
@@ -185,6 +189,15 @@ function sanitizeLogMessage(value: string): string {
     .replace(/Bearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
     .replace(/(token|api[_ -]?key|access[_ -]?token|refresh[_ -]?token)(\s*[=:]\s*)[^\s,;]+/gi, '$1$2[REDACTED]')
     .slice(0, 2000);
+}
+
+function stableFaultHash(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
 }
 
 function findStateByPatterns(states: HaEntityState[], patterns: RegExp[]): HaEntityState | undefined {
@@ -527,13 +540,16 @@ export function mapHaTelemetryToSnapshot(
   next.updates.coreUpdate = undefined;
   const updateEntities = states.filter((s) => s.entity_id.startsWith('update.'));
   if (updateEntities.length > 0) {
-    const availableUpdates = updateEntities.filter((s) => s.state === 'on' || s.attributes?.update_percentage);
+    const availableUpdates = updateEntities.filter(
+      (s) => s.state === 'on' || Boolean(s.attributes?.in_progress) || Boolean(s.attributes?.update_percentage)
+    );
     if (availableUpdates.length > 0) {
       next.updates.marketplaceUpdates = availableUpdates.map((u) => ({
         id: u.entity_id,
         title: String(u.attributes?.title || u.attributes?.friendly_name || u.entity_id),
         current: String(u.attributes?.installed_version || '-'),
         latest: String(u.attributes?.latest_version || 'Yeni'),
+        updating: Boolean(u.attributes?.in_progress),
       }));
     }
     const coreUpdateEnt = updateEntities.find((s) => s.entity_id === 'update.home_assistant_core_update');
@@ -592,14 +608,15 @@ export function mapHaTelemetryToSnapshot(
       const err = activeErrors[i];
       const domain = String(err.domain || err.name || 'homeassistant');
       const rawMsg = sanitizeLogMessage(Array.isArray(err.message) ? err.message.join('\n') : String(err.message || ''));
+      const firstLine = rawMsg.split('\n')[0].slice(0, 70);
       const isCritical = String(err.level || '').toUpperCase() === 'CRITICAL';
-      const faultId = `ha_log_${err.timestamp || Date.now()}_${i}`;
+      const faultId = `ha_log_${stableFaultHash(`${domain}::${firstLine}`)}`;
 
       newFaults.push({
         id: faultId,
         module: 'logs',
         integration: domain,
-        title: `${domain}: ${rawMsg.split('\n')[0].slice(0, 70)}`,
+        title: `${domain}: ${firstLine}`,
         rawError: rawMsg || `${domain} log hatası oluştu.`,
         timestamp: err.timestamp ? new Date(err.timestamp * 1000).toISOString() : new Date().toISOString(),
         severity: isCritical ? 'critical' : 'warning',

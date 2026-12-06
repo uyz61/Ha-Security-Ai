@@ -176,7 +176,7 @@ var app = express();
 app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.8" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.9" });
 });
 app.post("/api/ai/diagnose", async (req, res) => {
   try {
@@ -317,9 +317,47 @@ function getCoreTargets(explicitUrl, explicitToken) {
   }
   return targets;
 }
-async function fetchCoreEndpoint(targets, subPath, init) {
+function formatFetchError(err, targetUrl) {
+  if (!(err instanceof Error)) return "Network error";
+  if (err.name === "TimeoutError" || err.name === "AbortError") {
+    return targetUrl ? `Zaman a\u015F\u0131m\u0131 (${targetUrl})` : "\u0130stek zaman a\u015F\u0131m\u0131na u\u011Frad\u0131";
+  }
+  const cause = err.cause;
+  const code = cause?.code ? String(cause.code) : "";
+  const host = cause?.hostname || (targetUrl ? (() => {
+    try {
+      return new URL(targetUrl).host;
+    } catch {
+      return targetUrl;
+    }
+  })() : "");
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") {
+    const isLocal = host.endsWith(".local") || host.includes(".local:");
+    return isLocal ? `DNS \xE7\xF6z\xFCmlenemedi (${host}). Docker veya bulut \xF6nizlemesinde .local adresi \xE7al\u0131\u015Fmaz; yerel IP adresini kullan\u0131n veya eklentide URL alan\u0131n\u0131 bo\u015F b\u0131rak\u0131n.` : `DNS \xE7\xF6z\xFCmlenemedi (${host || code}).`;
+  }
+  if (code === "ECONNREFUSED") {
+    return `Ba\u011Flant\u0131 reddedildi (${host || code}). Home Assistant portu ve adresi kontrol edin.`;
+  }
+  if (code === "EHOSTUNREACH" || code === "ENETUNREACH" || code === "ETIMEDOUT") {
+    return `A\u011F hedefine ula\u015F\u0131lam\u0131yor (${host || code}).`;
+  }
+  if (code === "DEPTH_ZERO_SELF_SIGNED_CERT" || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || code === "ERR_TLS_CERT_ALTNAME_INVALID" || code === "CERT_HAS_EXPIRED") {
+    return `SSL/TLS sertifikas\u0131 do\u011Frulanamad\u0131 (${code}). Dahili HTTP adresini kullan\u0131n.`;
+  }
+  if (cause?.message && /redirect/i.test(cause.message)) {
+    return `Sunucu y\xF6nlendirme d\xF6nd\xFCrd\xFC (${cause.message}). Do\u011Frudan nihai URL'yi girin.`;
+  }
+  if (code) {
+    return `${err.message} (${code}${cause?.message ? `: ${cause.message}` : ""})`;
+  }
+  if (cause?.message) {
+    return `${err.message} (${cause.message})`;
+  }
+  return err.message;
+}
+async function fetchCoreEndpoint(targets, subPath, init, timeoutMs = 7e3) {
   let lastStatus;
-  let lastError;
+  const targetErrors = [];
   for (const target of targets) {
     try {
       validateSafeHaUrl(target.url);
@@ -332,19 +370,19 @@ async function fetchCoreEndpoint(targets, subPath, init) {
           ...init?.headers || {}
         },
         redirect: "error",
-        signal: AbortSignal.timeout(7e3)
+        signal: AbortSignal.timeout(timeoutMs)
       });
       lastStatus = res.status;
       if (res.ok) {
         const data = await res.json().catch(() => null);
         return { ok: true, data, url, targetLabel: target.label, status: res.status };
       }
-      lastError = `HTTP ${res.status}`;
+      targetErrors.push(`${target.label}: HTTP ${res.status}`);
     } catch (err) {
-      lastError = err instanceof Error ? err.message : "Network error";
+      targetErrors.push(`${target.label}: ${formatFetchError(err, target.url)}`);
     }
   }
-  return { ok: false, data: null, status: lastStatus, error: lastError };
+  return { ok: false, data: null, status: lastStatus, error: targetErrors.join(" | ") || "Ba\u011Flant\u0131 ba\u015Far\u0131s\u0131z" };
 }
 async function fetchCoreTextEndpoint(targets, subPath) {
   for (const target of targets) {
@@ -394,8 +432,8 @@ function parseHomeAssistantLogText(raw) {
 async function fetchSupervisorEndpoint(subPath, timeoutMs = 5e3) {
   const token = process.env.SUPERVISOR_TOKEN?.trim();
   if (!token) return { ok: false, data: null, error: "Missing SUPERVISOR_TOKEN" };
+  const url = buildHaEndpoint("http://supervisor", subPath);
   try {
-    const url = buildHaEndpoint("http://supervisor", subPath);
     const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -410,7 +448,7 @@ async function fetchSupervisorEndpoint(subPath, timeoutMs = 5e3) {
     }
     return { ok: false, data: null, status: res.status, error: `HTTP ${res.status}` };
   } catch (err) {
-    return { ok: false, data: null, error: err instanceof Error ? err.message : "Supervisor request failed" };
+    return { ok: false, data: null, error: formatFetchError(err, url) };
   }
 }
 var prevCoreNetSample = null;
@@ -656,9 +694,13 @@ var handleLiveTelemetry = async (req, res) => {
         coreStatesError: statesRes.error,
         supervisorHostStatus: hostInfoRes.status,
         supervisorHostError: hostInfoRes.error,
+        supervisorCoreStatus: coreInfoRes.status,
         supervisorCoreStatsStatus: coreStatsRes.status,
+        supervisorCoreStatsError: coreStatsRes.error,
         supervisorAddonsStatus: addonsRes.status,
+        supervisorAddonsError: addonsRes.error,
         supervisorBackupsStatus: backupsRes.status,
+        supervisorBackupsError: backupsRes.error,
         mariadbConnected: databaseTelemetry.connected,
         mariadbError: databaseTelemetry.error
       }
@@ -682,21 +724,25 @@ app.post("/api/ha/update/install", async (req, res) => {
     }
     const targets = getCoreTargets(req.body?.haUrl, req.body?.haToken);
     if (targets.length === 0) {
-      res.status(400).json({ ok: false, error: "Home Assistant ba\u011Flant\u0131s\u0131 bulunamad\u0131." });
+      res.status(400).json({ ok: false, error: "Home Assistant ba\u011Flant\u0131s\u0131 bulunamad\u0131. Ayarlar b\xF6l\xFCm\xFCnden URL ve Token girin." });
       return;
     }
     const result = await fetchCoreEndpoint(
       targets,
       "api/services/update/install",
-      { method: "POST", body: JSON.stringify({ entity_id: entityId }) }
+      { method: "POST", body: JSON.stringify({ entity_id: entityId }) },
+      25e3
     );
     if (!result.ok) {
-      res.status(502).json({ ok: false, error: `Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131 (${result.error || "hata"}).` });
+      res.status(502).json({
+        ok: false,
+        error: `Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131 (${result.error || "ba\u011Flant\u0131 hatas\u0131"}).`
+      });
       return;
     }
     res.json({ ok: true, accepted: true, entityId, message: "G\xFCncelleme iste\u011Fi Home Assistant taraf\u0131ndan kabul edildi." });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : "G\xFCncelleme iste\u011Fi ba\u015Far\u0131s\u0131z." });
+    res.status(500).json({ ok: false, error: formatFetchError(err) });
   }
 });
 app.get("/api/runtime-info", (req, res) => {
@@ -709,7 +755,7 @@ app.get("/api/runtime-info", (req, res) => {
     defaultLanguage: process.env.HUB_LANGUAGE === "en" ? "en" : "tr",
     defaultAutoDiagnose: process.env.HUB_AUTO_DIAGNOSE !== "false",
     defaultNotifyService: process.env.HA_NOTIFY_SERVICE?.trim() || "notify.mobile_app",
-    version: "1.0.8"
+    version: "1.0.9"
   });
 });
 app.post("/api/git/token", (req, res) => {

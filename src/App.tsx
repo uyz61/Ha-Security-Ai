@@ -3,24 +3,21 @@ import {
   HeartPulse,
   Moon,
   RefreshCw,
-  Settings,
-  ShieldAlert,
   Sun,
   UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FaultsAndAlertsView } from './components/FaultsAndAlertsView';
 import { GitHubPushDrawer } from './components/GitHubPushDrawer';
-import { PanelHeaderScene } from './components/HubIllustrations';
 import { ModulesView } from './components/ModulesView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
-import { GROUP_LABELS, UI_COPY } from './lib/i18n';
+import { UI_COPY } from './lib/i18n';
 import type { GitStatusPayload } from './lib/gitHelpers';
 import { mapHaTelemetryToSnapshot, type LiveHaDataPayload, type LiveHaDiagnostics } from './lib/haTelemetryMapper';
 import { fetchApiJson } from './lib/safeFetch';
-import { createEmptySnapshot, INITIAL_FAULTS, INITIAL_NOTIFICATIONS } from './lib/seedData';
+import { createEmptySnapshot, INITIAL_FAULTS } from './lib/seedData';
 import {
   buildNotificationFromFault,
   computeHealthScore,
@@ -34,10 +31,9 @@ import {
   type ModuleId,
   type NotificationItem,
   type SystemHubSnapshot,
-  type Tone,
 } from './lib/systemHubEngine';
 
-type NavTab = 'status' | GroupId | 'alerts' | 'settings';
+type NavTab = 'status' | 'modules' | 'alerts' | 'settings';
 
 const STORAGE_KEYS = {
   faults: 'ha_system_hub_faults_v1',
@@ -55,29 +51,6 @@ const DEFAULT_SETTINGS: HubSettings = {
   haNotifyService: 'notify.mobile_app',
 };
 
-const GROUP_ORDER: GroupId[] = ['system', 'security', 'reliability', 'maintenance', 'devices'];
-
-function toneToDot(tone: Tone): string {
-  if (tone === 'bad') return 'bg-[#e5484d]';
-  if (tone === 'warn') return 'bg-[#f5a623]';
-  if (tone === 'info') return 'bg-[#2f80ed]';
-  return 'bg-[#43a047]';
-}
-
-function toneToCountChip(tone: Tone): string {
-  if (tone === 'bad') return 'bg-[#f4d8d8] text-[#9b2428] dark:bg-red-950/70 dark:text-red-300';
-  if (tone === 'warn') return 'bg-[#f5e7c9] text-[#875303] dark:bg-amber-950/70 dark:text-amber-300';
-  if (tone === 'info') return 'bg-[#dceafd] text-[#1d4ed8] dark:bg-sky-950/70 dark:text-sky-300';
-  return 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
-}
-
-function worstTone(tones: Tone[]): Tone {
-  if (tones.includes('bad')) return 'bad';
-  if (tones.includes('warn')) return 'warn';
-  if (tones.includes('info')) return 'info';
-  return 'good';
-}
-
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.lang);
@@ -85,6 +58,7 @@ export default function App() {
   });
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem(STORAGE_KEYS.theme) === 'dark');
   const [activeNav, setActiveNav] = useState<NavTab>('status');
+  const [activeModuleGroup, setActiveModuleGroup] = useState<GroupId | 'all'>('all');
   const [snapshot, setSnapshot] = useState<SystemHubSnapshot>(createEmptySnapshot());
   const [refreshingTop, setRefreshingTop] = useState(false);
 
@@ -253,45 +227,57 @@ export default function App() {
     }
   }
 
-  const fetchLiveHaTelemetry = useCallback(async () => {
-    try {
-      const { ok, status, data } = await fetchApiJson<LiveHaDataPayload>('api/ha/live-telemetry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ haUrl: settings.haUrl, haToken: settings.haToken }),
-      });
-      if (data?.diagnostics) {
-        setHaDiagnostics(data.diagnostics);
-      }
-      if (ok && data && data.connected) {
-        setHaConnected(true);
-        setHaError(null);
-        setSnapshot((prev) => {
-          const { snapshot: nextSnapshot, newFaults } = mapHaTelemetryToSnapshot(prev, data, lang);
-          if (newFaults.length > 0) {
-            setFaults((curFaults) => {
-              const existingIds = new Set(curFaults.map((f) => f.id));
-              const fresh = newFaults.filter((f) => !existingIds.has(f.id));
-              if (fresh.length > 0) {
-                return [...fresh, ...curFaults];
-              }
-              return curFaults;
-            });
-          }
-          return nextSnapshot;
+  const fetchLiveHaTelemetry = useCallback(
+    async (overrideSettings?: HubSettings): Promise<{ connected: boolean; error?: string }> => {
+      const activeSettings = overrideSettings ?? settings;
+      try {
+        const { ok, status, data } = await fetchApiJson<LiveHaDataPayload>('api/ha/live-telemetry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ haUrl: activeSettings.haUrl, haToken: activeSettings.haToken }),
         });
-      } else {
+        if (data?.diagnostics) {
+          setHaDiagnostics(data.diagnostics);
+        }
+        if (ok && data && data.connected) {
+          setHaConnected(true);
+          setHaError(null);
+          setSnapshot((prev) => {
+            const { snapshot: nextSnapshot, newFaults } = mapHaTelemetryToSnapshot(prev, data, lang);
+            if (newFaults.length > 0) {
+              setFaults((curFaults) => {
+                const existingIds = new Set(curFaults.map((f) => f.id));
+                const fresh = newFaults.filter((f) => !existingIds.has(f.id));
+                if (fresh.length > 0) {
+                  return [...fresh, ...curFaults];
+                }
+                return curFaults;
+              });
+            }
+            return nextSnapshot;
+          });
+          return { connected: true };
+        }
+        const fallbackDiagErr =
+          data?.diagnostics?.coreConfigError ||
+          data?.diagnostics?.coreStatesError ||
+          data?.diagnostics?.supervisorHostError;
+        const message = data?.error || fallbackDiagErr || undefined;
         setHaConnected(false);
-        setHaError(data?.error || null);
+        setHaError(message || null);
         if (status === 400 || status === 401 || status === 403) {
           setSnapshot(createEmptySnapshot());
         }
+        return { connected: false, error: message };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : undefined;
+        setHaConnected(false);
+        setHaError(msg || null);
+        return { connected: false, error: msg };
       }
-    } catch (err) {
-      setHaConnected(false);
-      setHaError(err instanceof Error ? err.message : null);
-    }
-  }, [settings.haUrl, settings.haToken, lang]);
+    },
+    [settings.haUrl, settings.haToken, lang]
+  );
 
   useEffect(() => {
     void fetchLiveHaTelemetry();
@@ -326,17 +312,6 @@ export default function App() {
   const health = useMemo(() => computeHealthScore(areas), [areas]);
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
   const openFaultCount = useMemo(() => faults.filter((f) => !f.resolved).length, [faults]);
-
-  const groupMeta = useMemo(() => {
-    return GROUP_ORDER.map((group) => {
-      const groupAreas = areas.filter((a) => a.group === group);
-      const nonGood = groupAreas.filter((a) => a.tone !== 'good').length;
-      const tone = worstTone(groupAreas.map((a) => a.tone));
-      return { group, nonGood, tone };
-    });
-  }, [areas]);
-
-  const groupTones = useMemo(() => groupMeta.map((g) => g.tone), [groupMeta]);
 
   function dispatchNotification(fault: FaultRecord) {
     const item = buildNotificationFromFault(fault, lang);
@@ -489,6 +464,25 @@ export default function App() {
     setBrowserPermission(perm);
   }
 
+  async function handleSaveAndTestSettings(next: HubSettings): Promise<{ ok: boolean; message: string }> {
+    setSettings(next);
+    const result = await fetchLiveHaTelemetry(next);
+    if (result.connected) {
+      return {
+        ok: true,
+        message: lang === 'tr' ? 'Ayarlar kaydedildi ve Home Assistant canlı bağlantısı doğrulandı.' : 'Settings saved and Home Assistant live connection verified.',
+      };
+    }
+    return {
+      ok: false,
+      message:
+        result.error ||
+        (lang === 'tr'
+          ? 'Ayarlar kaydedildi ancak Home Assistant bağlantısı kurulamadı. Tanılama özetini kontrol edin.'
+          : 'Settings saved, but could not connect to Home Assistant. Check diagnostics.'),
+    };
+  }
+
   async function handleTestHaNotify(): Promise<{ ok: boolean; message: string }> {
     try {
       const { ok, data } = await fetchApiJson<{ error?: string }>('api/ha/notify', {
@@ -524,18 +518,23 @@ export default function App() {
       if (logs.length === 0) {
         return { ok: true, message: lang === 'tr' ? 'Home Assistant günlüğünde aktif hata bulunmadı.' : 'No errors found in HA log.' };
       }
-      const latest = logs[0];
+      const reversed = [...logs].reverse();
+      const latest =
+        reversed.find((entry) => {
+          const lvl = String(entry.level || '').toUpperCase();
+          return lvl === 'CRITICAL' || lvl === 'ERROR';
+        }) || reversed[0];
       await handleCreateFault({
         module: 'logs',
-        integration: String(latest.name || 'homeassistant'),
+        integration: String(latest.domain || latest.name || 'homeassistant'),
         severity: String(latest.level || '').toUpperCase() === 'CRITICAL' ? 'critical' : 'warning',
-        title: `${latest.name || 'HA'} (${latest.count || 1}×)`,
+        title: `${latest.domain || latest.name || 'HA'} (${latest.count || 1}×)`,
         rawError: Array.isArray(latest.message) ? latest.message.join('\n') : String(latest.message || ''),
         autoAnalyze: true,
       });
       return {
         ok: true,
-        message: lang === 'tr' ? `${logs.length} HA log kaydı alındı ve ilk hata analiz edildi.` : `Pulled ${logs.length} HA logs.`,
+        message: lang === 'tr' ? `${logs.length} HA log kaydı alındı ve en güncel hata analiz edildi.` : `Pulled ${logs.length} HA logs and analyzed latest error.`,
       };
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : 'Network error' };
@@ -543,293 +542,194 @@ export default function App() {
   }
 
   const t = UI_COPY[lang];
-  const issueModulesCount = health.counts.bad + health.counts.warn + health.counts.info;
-
-  const bannerHeadline =
-    activeNav === 'status'
-      ? lang === 'tr'
-        ? `${issueModulesCount} kontrol noktası`
-        : `${issueModulesCount} points to check`
-      : GROUP_ORDER.includes(activeNav as GroupId)
-        ? GROUP_LABELS[lang][activeNav as GroupId]
-        : activeNav === 'alerts'
-          ? t.navAlerts
-          : t.navSettings;
-
   const uptimeDays = Math.floor(snapshot.uptimeHours / 24);
   const uptimeRemHours = snapshot.uptimeHours % 24;
 
-  const bannerWallTint =
-    health.tone === 'bad'
-      ? 'bg-gradient-to-r from-[#f7efef] via-[#f4eded] to-[#f2e9e9] dark:from-[#2c252c] dark:via-[#262934] dark:to-[#222733]'
-      : health.tone === 'warn'
-        ? 'bg-gradient-to-r from-[#f5f1ea] via-[#f2efe8] to-[#eeeae0] dark:from-[#2a2930] dark:via-[#262a35] dark:to-[#212632]'
-        : health.tone === 'info'
-          ? 'bg-gradient-to-r from-[#edf4fc] via-[#e9f1fb] to-[#e3edf9] dark:from-[#222b3a] dark:via-[#202a39] dark:to-[#1c2635]'
-          : 'bg-gradient-to-r from-[#eef1f6] via-[#ebf0f6] to-[#e4eaf2] dark:from-[#262c3a] dark:via-[#222836] dark:to-[#1b212e]';
-
-  const isGroupTab = GROUP_ORDER.includes(activeNav as GroupId);
-
   return (
-    <div className="min-h-screen bg-[#f0f2f5] text-slate-900 dark:bg-[#0f131a] dark:text-slate-100">
-      {/* Top Illustrated Architectural Header matching panel-status_b40484b4.png */}
-      <header className={`relative overflow-hidden ${bannerWallTint}`}>
-        <div className="mx-auto flex min-h-[92px] max-w-[1440px] flex-col gap-2.5 px-4 py-3 sm:h-[92px] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:py-0 sm:pb-2.5 sm:px-6">
-          {/* Left Identity & Status Summary */}
-          <div className="relative z-10 flex min-w-0 items-center gap-3 sm:gap-3.5 sm:pr-4">
-            <div
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/80 shadow-xs ring-1 dark:bg-white/10 ${
-                health.tone === 'bad'
-                  ? 'text-[#d1383e] ring-red-500/25 dark:text-red-400'
-                  : health.tone === 'warn'
-                    ? 'text-[#bd7b06] ring-amber-500/25 dark:text-amber-400'
-                    : health.tone === 'info'
-                      ? 'text-[#2563eb] ring-sky-500/25 dark:text-sky-300'
-                      : 'text-[#2e7d32] ring-emerald-500/25 dark:text-emerald-400'
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      {/* Clean 3-Zone Top Navigation Bar */}
+      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          {/* Zone 1: Brand + Live Telemetry Status */}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+              <HeartPulse className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-bold tracking-tight text-slate-950 dark:text-white whitespace-nowrap shrink-0">
+                  HA System Hub
+                </span>
+                {haConnected && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                    <span>{lang === 'tr' ? 'Canlı' : 'Live'}</span>
+                  </span>
+                )}
+              </div>
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                HA {snapshot.haVersion} · OS {snapshot.osVersion} ·{' '}
+                <span className="font-mono tabular-nums">{uptimeDays}g {uptimeRemHours}s</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Zone 2: Clean 4-Item Primary Navigation */}
+          <nav
+            aria-label={lang === 'tr' ? 'Ana Menü' : 'Primary Navigation'}
+            className="flex items-center gap-6 overflow-x-auto text-sm"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveNav('status')}
+              className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeNav === 'status'
+                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
+                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
-              <HeartPulse className="h-5 w-5" />
-            </div>
+              {lang === 'tr' ? 'Genel Bakış' : 'Overview'}
+            </button>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-2.5">
-                <h1 className="text-base font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">
-                  {bannerHeadline}
-                </h1>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap ${
-                    health.counts.bad > 0
-                      ? 'bg-[#f4d8d8] text-[#9b2428] dark:bg-red-950/70 dark:text-red-300'
-                      : 'bg-[#f5e7c9] text-[#875303] dark:bg-amber-950/70 dark:text-amber-300'
-                  }`}
-                >
-                  <span className={`h-2 w-2 rounded-full ${toneToDot(health.tone)}`} />
-                  <span>
-                    {health.counts.bad} {t.critical} · {health.counts.warn} {t.warning}
-                  </span>
+            <button
+              type="button"
+              onClick={() => setActiveNav('modules')}
+              className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeNav === 'modules'
+                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
+                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+              }`}
+            >
+              {t.navModules}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNav('alerts')}
+              className={`inline-flex items-center gap-1.5 border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeNav === 'alerts'
+                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
+                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+              }`}
+            >
+              <span>{t.navAlerts}</span>
+              {openFaultCount > 0 && (
+                <span className="font-mono text-xs font-semibold tabular-nums text-red-600 dark:text-red-400">
+                  ({openFaultCount})
                 </span>
-              </div>
-
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                <span className="truncate font-medium">
-                  Home Assistant {snapshot.haVersion} · OS {snapshot.osVersion} ·{' '}
-                  <span className="font-mono tabular-nums">
-                    {uptimeDays}d {uptimeRemHours}h
-                  </span>
-                </span>
-                {haConnected ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/90 px-2 py-0.5 font-sans text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-600/30 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-500/30">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>{lang === 'tr' ? 'Canlı HA Bağlı' : 'Live HA Connected'}</span>
-                  </span>
-                ) : isHaAddon ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-100/80 px-2 py-0.5 font-sans text-[11px] font-semibold text-sky-800 ring-1 ring-sky-600/20 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-500/30">
-                    <span>{lang === 'tr' ? 'Eklenti Dahili Köprüsü' : 'Add-on Bridge'}</span>
-                  </span>
-                ) : null}
-                <span className="hidden items-center gap-1 sm:inline-flex" aria-hidden="true">
-                  {areas.map((a) => (
-                    <span key={a.module} className={`h-2 w-2 rounded-full ${toneToDot(a.tone)}`} />
-                  ))}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Architectural Scene + Frosted Action Buttons */}
-          <div className="relative flex w-full items-center justify-end sm:h-full sm:w-auto sm:shrink-0">
-            <div className="pointer-events-none hidden items-end self-end md:flex mr-36 lg:mr-44">
-              <PanelHeaderScene
-                score={health.score}
-                tone={health.tone}
-                groupTones={groupTones}
-                dark={darkMode}
-              />
-            </div>
-
-            <div className="relative z-10 flex w-full items-center justify-end gap-1.5 sm:w-auto">
-              {runtimeChecked && !isHaAddon && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGithubDrawerOpen(true);
-                    refreshGitStatus();
-                  }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500"
-                  title={lang === 'tr' ? "GitHub'a Yükle / Senkronize Et (Sadece AI Studio)" : "Upload / Sync to GitHub"}
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">GitHub Yükle</span>
-                </button>
               )}
+            </button>
 
+            <button
+              type="button"
+              onClick={() => setActiveNav('settings')}
+              className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 ${
+                activeNav === 'settings'
+                  ? 'border-sky-600 font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
+                  : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
+              }`}
+            >
+              {t.navSettings}
+            </button>
+          </nav>
+
+          {/* Zone 3: Compact Utility Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            {runtimeChecked && !isHaAddon && (
               <button
                 type="button"
-                aria-label={lang === 'tr' ? 'Durumu yenile' : 'Refresh status'}
                 onClick={() => {
-                  setRefreshingTop(true);
-                  fetchLiveHaTelemetry();
-                  setTimeout(() => setRefreshingTop(false), 600);
+                  setGithubDrawerOpen(true);
+                  refreshGitStatus();
                 }}
-                className="grid h-8 w-8 place-items-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white transition-colors hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0"
+                title={lang === 'tr' ? "GitHub'a Yükle (Yalnızca AI Studio)" : 'Push to GitHub'}
               >
-                <RefreshCw className={`h-4 w-4 ${refreshingTop ? 'animate-spin' : ''}`} />
+                <UploadCloud className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">GitHub Yükle</span>
               </button>
+            )}
 
-              <button
-                type="button"
-                aria-label={`${t.notifications} (${unreadCount})`}
-                onClick={() => setDrawerOpen(true)}
-                className="relative grid h-8 w-8 place-items-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-[#e5484d] px-1 font-mono text-[10px] font-bold text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
+            <button
+              type="button"
+              aria-label={lang === 'tr' ? 'Verileri yenile' : 'Refresh data'}
+              onClick={async () => {
+                setRefreshingTop(true);
+                await fetchLiveHaTelemetry();
+                setRefreshingTop(false);
+              }}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshingTop ? 'animate-spin' : ''}`} />
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-                aria-label={lang === 'tr' ? 'Dili İngilizce yap' : 'Switch language to Turkish'}
-                className="inline-flex h-8 items-center justify-center rounded-full bg-white/80 px-2.5 font-mono text-[11px] font-bold text-slate-700 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700"
-              >
-                {lang.toUpperCase()}
-              </button>
+            <button
+              type="button"
+              aria-label={`${t.notifications} (${unreadCount})`}
+              onClick={() => setDrawerOpen(true)}
+              className="relative grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setDarkMode((d) => !d)}
-                aria-label={
-                  darkMode
-                    ? lang === 'tr'
-                      ? 'Açık temaya geç'
-                      : 'Switch to light mode'
-                    : lang === 'tr'
-                      ? 'Koyu temaya geç'
-                      : 'Switch to dark mode'
-                }
-                className="grid h-8 w-8 place-items-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-slate-200/80 backdrop-blur-xs transition-colors hover:bg-white dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700"
-              >
-                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
+              aria-label={lang === 'tr' ? 'Dili İngilizce yap' : 'Switch language to Turkish'}
+              className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {lang.toUpperCase()}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              aria-label={darkMode ? (lang === 'tr' ? 'Açık temaya geç' : 'Switch to light mode') : lang === 'tr' ? 'Koyu temaya geç' : 'Switch to dark mode'}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
           </div>
         </div>
-
-        {/* 10px Parquet Floor Strip */}
-        <div className="hub-floor-parquet h-[10px] w-full" />
       </header>
 
-      {/* Horizontal Underlined Navigation Tabs matching panel-status_b40484b4.png */}
-      <nav
-        aria-label={lang === 'tr' ? 'Ana Menü' : 'Primary Navigation'}
-        className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setActiveNav('status')}
-            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm transition-colors whitespace-nowrap ${
-              activeNav === 'status'
-                ? 'border-[#2f80ed] font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <span>{t.navStatus}</span>
-          </button>
-
-          {groupMeta.map(({ group, nonGood, tone }) => {
-            const active = activeNav === group;
-            return (
-              <button
-                key={group}
-                type="button"
-                onClick={() => setActiveNav(group)}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm transition-colors whitespace-nowrap ${
-                  active
-                    ? 'border-[#2f80ed] font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                    : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
-                }`}
-              >
-                <span>{GROUP_LABELS[lang][group]}</span>
-                {nonGood > 0 && (
-                  <span
-                    className={`inline-grid h-5 min-w-[20px] place-items-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums ${toneToCountChip(
-                      tone
-                    )}`}
-                  >
-                    {nonGood}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setActiveNav('alerts')}
-            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm transition-colors whitespace-nowrap ${
-              activeNav === 'alerts'
-                ? 'border-[#2f80ed] font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <ShieldAlert className="h-3.5 w-3.5 text-[#d1383e] dark:text-red-400" />
-            <span>{t.navAlerts}</span>
-            {openFaultCount > 0 && (
-              <span className="inline-grid h-5 min-w-[20px] place-items-center rounded-full bg-[#f4d8d8] px-1.5 font-mono text-[11px] font-bold tabular-nums text-[#9b2428] dark:bg-red-950/70 dark:text-red-300">
-                {openFaultCount}
-              </span>
-            )}
-          </button>
-
-
-          <button
-            type="button"
-            onClick={() => setActiveNav('settings')}
-            className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-3 text-sm transition-colors whitespace-nowrap ${
-              activeNav === 'settings'
-                ? 'border-[#2f80ed] font-semibold text-slate-950 dark:border-sky-400 dark:text-white'
-                : 'border-transparent font-medium text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <Settings className="h-3.5 w-3.5" />
-            <span>{t.navSettings}</span>
-          </button>
-        </div>
-      </nav>
-
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6">
         {!haConnected && (
-          <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-            <div>
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <div className="min-w-0 flex-1">
               <strong>
                 {lang === 'tr' ? 'Canlı Home Assistant bağlantısı kurulamadı.' : 'No live Home Assistant connection.'}
               </strong>{' '}
-              <span>
+              <span className="text-xs sm:text-sm">
                 {haError ||
                   (isHaAddon
-                    ? (lang === 'tr'
-                        ? 'Dahili Supervisor/Core köprüsü yanıt vermedi; ayrıntılar için Ayarlar > Bağlantı Tanılama bölümüne bakın.'
-                        : 'Internal Supervisor/Core bridge did not respond; check Settings > Connection Diagnostics.')
-                    : (lang === 'tr'
-                        ? 'Canlı veri çekmek için Ayarlar bölümünden Home Assistant URL ve Erişim Jetonu giriniz.'
-                        : 'Enter your Home Assistant URL and Access Token in Settings to stream live data.'))}
+                    ? lang === 'tr'
+                      ? 'Dahili Supervisor/Core köprüsü yanıt vermedi; ayrıntılar için Ayarlar bölümünü kontrol edin.'
+                      : 'Internal Supervisor/Core bridge did not respond; check Settings diagnostics.'
+                    : lang === 'tr'
+                      ? 'Canlı veri çekmek için Ayarlar bölümünden Home Assistant URL ve Erişim Jetonu giriniz.'
+                      : 'Enter your Home Assistant URL and Access Token in Settings to stream live data.')}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setActiveNav('settings')}
-              className="rounded-lg border border-amber-400/70 bg-white/80 px-3 py-1 text-xs font-semibold text-amber-950 hover:bg-white dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+              className="rounded-lg border border-amber-400/70 bg-white px-3 py-1.5 text-xs font-medium text-amber-950 hover:bg-amber-100/50 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 whitespace-nowrap"
             >
               {t.navSettings}
             </button>
           </div>
         )}
+
         {activeNav === 'status' && (
           <StatusOverview
             lang={lang}
@@ -847,22 +747,23 @@ export default function App() {
               setActiveNav('alerts');
             }}
             onNavigateModule={(mod) => {
-              const targetGroup = MODULE_GROUP_MAP[mod];
-              setActiveNav(targetGroup);
+              setActiveModuleGroup(MODULE_GROUP_MAP[mod]);
+              setActiveNav('modules');
             }}
             onNavigateAlerts={() => setActiveNav('alerts')}
           />
         )}
 
-        {isGroupTab && (
+        {activeNav === 'modules' && (
           <ModulesView
             lang={lang}
             dark={darkMode}
-            activeGroup={activeNav as GroupId}
+            activeGroup={activeModuleGroup}
+            onSelectGroup={setActiveModuleGroup}
             snapshot={snapshot}
             haUrl={settings.haUrl}
             haToken={settings.haToken}
-            onRefreshTelemetry={fetchLiveHaTelemetry}
+            onRefreshTelemetry={() => fetchLiveHaTelemetry()}
             onDiagnoseTelemetry={(payload) => {
               handleCreateFault({
                 ...payload,
@@ -891,7 +792,6 @@ export default function App() {
           />
         )}
 
-
         {activeNav === 'settings' && (
           <SettingsView
             lang={lang}
@@ -903,7 +803,7 @@ export default function App() {
             diagnostics={haDiagnostics}
             onChangeLang={setLang}
             onToggleDarkMode={() => setDarkMode((d) => !d)}
-            onSaveSettings={setSettings}
+            onSaveAndTest={handleSaveAndTestSettings}
             onTestHaNotify={handleTestHaNotify}
             onPullHaLogs={handlePullHaLogs}
           />
@@ -914,7 +814,7 @@ export default function App() {
       {toastNotification && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-40 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="fixed right-5 bottom-5 z-40 w-full max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-700 dark:bg-slate-900"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">

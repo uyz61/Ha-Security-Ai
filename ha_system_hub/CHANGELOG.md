@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9
+- Added `hassio_role: manager` to `config.yaml` so Home Assistant Supervisor grants access to `/core/stats`, `/supervisor/stats`, `/addons/{slug}/stats`, `/core/logs`, and `/backups`.
+- Improved Home Assistant `fetch` error reporting to expose exact underlying causes (DNS `.local`, TLS/SSL, timeout, or HTTP status) and increased `update.install` service timeout to 25s.
+- Simplified the dashboard navigation to 4 primary tabs with segmented module filtering, clean flat cards, working refresh handlers on every module, dismissible notices, and live connection testing in Settings.
+- Deduplicated log-derived faults deterministically across telemetry polls.
+
 ## 1.0.8
 - Fixed Home Assistant Supervisor/Core token-URL pairing so stale browser credentials never override the internal `SUPERVISOR_TOKEN` bridge (`401` fix).
 - Replaced invalid `host/stats` Supervisor call with real `/core/stats`, `/supervisor/stats`, `/addons/{slug}/stats`, and `/backups` endpoints, plus live network KB/s delta calculation.

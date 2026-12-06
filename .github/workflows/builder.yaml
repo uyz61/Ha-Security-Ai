@@ -146,7 +146,7 @@ jobs:
           context: ./ha_system_hub
           image: ${{ matrix.image }}
           image-tags: |
-            1.0.8
+            1.0.9
             latest
           push: "false"
-          version: 1.0.8
+          version: 1.0.9
