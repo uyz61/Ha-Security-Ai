@@ -605,6 +605,7 @@ export interface HealthScoreSummary {
   score: number;
   tone: Tone;
   counts: Record<Tone, number>;
+  coveragePercent: number;
 }
 
 export function computeHealthScore(areas: ModuleAreaStatus[]): HealthScoreSummary {
@@ -613,12 +614,19 @@ export function computeHealthScore(areas: ModuleAreaStatus[]): HealthScoreSummar
     counts[area.tone] += 1;
   }
   const knownAreas = areas.filter((area) => area.dataAvailable !== false);
-  if (knownAreas.length === 0) return { score: 0, tone: 'info', counts };
-  const penalty = knownAreas.reduce((sum, area) => sum + SH_STATUS_WEIGHTS[area.tone], 0);
   const coverage = knownAreas.length / Math.max(1, areas.length);
+  const coveragePercent = Math.round(coverage * 100);
+  if (knownAreas.length === 0) return { score: 0, tone: 'info', counts, coveragePercent };
+  const penalty = knownAreas.reduce((sum, area) => sum + SH_STATUS_WEIGHTS[area.tone], 0);
   const score = Math.max(0, Math.round((100 - penalty) * coverage));
-  const tone: Tone = score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
-  return { score, tone, counts };
+  const tone: Tone = knownAreas.some((area) => area.tone === 'bad')
+    ? 'bad'
+    : knownAreas.some((area) => area.tone === 'warn')
+      ? 'warn'
+      : coverage < 1
+        ? 'info'
+        : score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
+  return { score, tone, counts, coveragePercent };
 }
 
 export function filterAndSortFaults(
