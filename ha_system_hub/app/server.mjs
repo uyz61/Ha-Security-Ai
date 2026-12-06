@@ -460,12 +460,13 @@ var handleLiveTelemetry = async (req, res) => {
       });
       return;
     }
-    const [configRes, statesRes, logsRes, coreLogText, hostInfo, coreInfo, osInfo, addonsData, resolutionData, backupsData] = await Promise.all([
+    const [configRes, statesRes, logsRes, coreLogText, hostInfo, hostStats, coreInfo, osInfo, addonsData, resolutionData, backupsData] = await Promise.all([
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/config", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/states", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/error/all", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
       hasSupervisor ? fetchSupervisorTextEndpoint("core/logs") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("host/info") : Promise.resolve(null),
+      hasSupervisor ? fetchSupervisorEndpoint("host/stats") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("core/info") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("os/info") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("addons") : Promise.resolve(null),
@@ -480,15 +481,15 @@ var handleLiveTelemetry = async (req, res) => {
     const textLogs = rawCoreLogText ? parseHomeAssistantLogText(rawCoreLogText) : [];
     const logs = [...structuredLogs, ...textLogs].slice(-1500);
     const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
-    const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || coreInfo);
+    const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || hostStats || coreInfo);
     res.json({
       ok: true,
       connected: isConnected,
-      source: hostInfo || coreInfo ? "supervisor" : "direct_ha",
+      source: hostInfo || hostStats || coreInfo ? "supervisor" : "direct_ha",
       config: configRes.data || {},
       states: Array.isArray(statesRes.data) ? statesRes.data : [],
       supervisor: {
-        host: hostInfo,
+        host: { ...hostInfo || {}, ...hostStats || {} },
         core: coreInfo,
         os: osInfo,
         addons: addonsData,
