@@ -328,7 +328,7 @@ export function createEmptySnapshot(): SystemHubSnapshot {
   snapshot.orphans = { entities: 0, devices: 0, removedCount: 0, ignoredCount: 0, items: [] };
   snapshot.gitSync = { branch: '—', changedFiles: 0, ahead: 0, lastError: null, changedFileList: [], exportFilesCount: 0 };
   snapshot.dataAvailability = {
-    system: false, containers: false, database: false, security: false, logs: false,
+    system: false, temperature: false, network: false, load: false, containers: false, database: false, security: false, logs: false,
     watchdog: false, automations: false, marketplace: false, backups: false,
     purge: false, git_sync: false, silent: false, batteries: false, orphans: false,
   };
