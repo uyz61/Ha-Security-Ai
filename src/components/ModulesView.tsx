@@ -144,7 +144,7 @@ export function ModulesView({
 }: ModulesViewProps) {
   const t = UI_COPY[lang];
   const tr = lang === 'tr';
-  const hasLiveData = (module: ModuleId) => snapshot.dataAvailability?.[module] !== false;
+  const hasLiveData = (module: ModuleId | 'temperature' | 'network' | 'load') => snapshot.dataAvailability?.[module] !== false;
 
   const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
   const [secExpanded, setSecExpanded] = useState(false);
