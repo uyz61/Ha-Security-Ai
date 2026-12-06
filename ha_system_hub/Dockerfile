@@ -1,5 +1,6 @@
 ARG BUILD_ARCH=amd64
-FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.20
+ARG BUILD_FROM=ghcr.io/home-assistant/${BUILD_ARCH}-base:3.20
+FROM ${BUILD_FROM}
 
 RUN apk add --no-cache nodejs npm git
 
