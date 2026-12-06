@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+- Disabled the external Supervisor watchdog probe that was repeatedly restarting the add-on when its internal-only Ingress port was not published on the host.
+- Kept the in-container `/health` endpoint available for diagnostics.
+
+
 ## 1.0.6
 - Fixed standalone startup when the optional MariaDB driver is not installed.
 - Updated health endpoint version and added MariaDB Recorder diagnostics.
