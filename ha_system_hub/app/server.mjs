@@ -111,7 +111,6 @@ function stripRemoteCredentials(remoteUrl) {
 var execFileAsync = promisify(execFile);
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
-var REPO_ROOT = path.resolve(__dirname, "ha-system-hub");
 var PORT = Number(process.env.PORT || 3e3);
 async function runGit(args, extraEnv) {
   return execFileAsync("git", ["-c", `safe.directory=${__dirname}`, ...args], {
@@ -154,29 +153,6 @@ function getGeminiClient() {
     }
   });
 }
-function collectRepoFiles(dir, baseDir, out) {
-  if (!fs.existsSync(dir)) return;
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.name.startsWith(".") || entry.name === "__pycache__" || entry.name === "node_modules") {
-      continue;
-    }
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectRepoFiles(full, baseDir, out);
-    } else if (entry.isFile()) {
-      const rel = path.relative(baseDir, full).replace(/\\/g, "/");
-      if (/\.(png|jpg|jpeg|gif|webp|ico)$/i.test(rel)) {
-        continue;
-      }
-      if (rel.startsWith("custom_components/system_hub/") || rel.startsWith("src/system-hub-panel/") || rel === "README.md" || rel === "hacs.json") {
-        const stat = fs.statSync(full);
-        const group = rel.startsWith("custom_components/system_hub/") ? "custom_components" : rel.startsWith("src/system-hub-panel/") ? "panel" : "docs";
-        out.push({ path: rel, size: stat.size, group });
-      }
-    }
-  }
-}
 function validateSafeHaUrl(rawUrl) {
   let parsed;
   try {
@@ -187,16 +163,20 @@ function validateSafeHaUrl(rawUrl) {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new Error("Home Assistant URL yaln\u0131zca http veya https olmal\u0131d\u0131r.");
   }
-  if (parsed.hostname === "169.254.169.254" || parsed.hostname === "metadata.google.internal") {
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error("Home Assistant URL kullan\u0131c\u0131 bilgisi, sorgu veya fragment i\xE7eremez.");
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (hostname === "169.254.169.254" || hostname === "metadata.google.internal" || hostname === "metadata.google.internal." || hostname === "0.0.0.0") {
     throw new Error("Bu hedef adres g\xFCvenlik nedeniyle engellendi.");
   }
   return parsed;
 }
 var app = express();
-app.set("trust proxy", true);
+app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.0" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.3" });
 });
 app.post("/api/ai/diagnose", async (req, res) => {
   try {
@@ -290,65 +270,32 @@ System Context: ${JSON.stringify(systemContext)}` : ""
     res.status(status).json({ error: message });
   }
 });
-app.get("/api/repo/tree", (_req, res) => {
-  try {
-    const files = [];
-    collectRepoFiles(REPO_ROOT, REPO_ROOT, files);
-    files.sort((a, b) => {
-      if (a.path.endsWith("gemini_advisor.py")) return -1;
-      if (b.path.endsWith("gemini_advisor.py")) return 1;
-      return a.path.localeCompare(b.path);
-    });
-    res.json({
-      sourceUrl: "https://github.com/juju35/ha-system-hub",
-      docsUrl: "https://juju35.github.io/homeassistant-projects/projects/ha-system-hub/",
-      count: files.length,
-      files
-    });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Dosya listesi okunamad\u0131." });
-  }
-});
-app.get("/api/repo/file", (req, res) => {
-  const relPath = typeof req.query.path === "string" ? req.query.path : "";
-  if (!relPath || relPath.includes("\0")) {
-    res.status(400).json({ error: "Ge\xE7ersiz dosya yolu." });
-    return;
-  }
-  const resolved = path.resolve(REPO_ROOT, relPath);
-  if (!resolved.startsWith(REPO_ROOT + path.sep)) {
-    res.status(400).json({ error: "Eri\u015Fim reddedildi." });
-    return;
-  }
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-    res.status(404).json({ error: "Dosya bulunamad\u0131." });
-    return;
-  }
-  const content = fs.readFileSync(resolved, "utf-8");
-  res.json({ path: relPath, content });
-});
 function buildHaEndpoint(baseUrl, subPath) {
   const cleanBase = baseUrl.trim().replace(/\/+$/, "");
   const cleanSub = subPath.trim().replace(/^\/+/, "");
   return `${cleanBase}/${cleanSub}`;
 }
 function getCoreUrlCandidates(explicitUrl) {
-  const candidates = [];
-  if (explicitUrl && explicitUrl.trim()) {
-    candidates.push(explicitUrl.trim());
+  const supervisorToken = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
+  const serverHaToken = Boolean(process.env.HA_TOKEN?.trim());
+  if (supervisorToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim(),
+      "http://supervisor/core"
+    ].filter((value) => Boolean(value)))];
   }
-  if (process.env.HA_URL?.trim()) {
-    candidates.push(process.env.HA_URL.trim());
+  if (serverHaToken) {
+    return [...new Set([
+      process.env.HA_INTERNAL_URL?.trim(),
+      process.env.HA_URL?.trim()
+    ].filter((value) => Boolean(value)))];
   }
-  if (process.env.HA_INTERNAL_URL?.trim()) {
-    candidates.push(process.env.HA_INTERNAL_URL.trim());
-  }
-  if (process.env.SUPERVISOR_TOKEN?.trim()) {
-    candidates.push("http://supervisor/core");
-    candidates.push("http://homeassistant:8123");
-    candidates.push("http://172.30.32.1:8123");
-  }
-  return [...new Set(candidates.filter(Boolean))];
+  return [...new Set([
+    explicitUrl?.trim(),
+    process.env.HA_INTERNAL_URL?.trim(),
+    process.env.HA_URL?.trim()
+  ].filter((value) => Boolean(value)))];
 }
 async function fetchCoreEndpoint(candidates, subPath, token, init) {
   for (const base of candidates) {
@@ -362,6 +309,7 @@ async function fetchCoreEndpoint(candidates, subPath, token, init) {
           "Content-Type": "application/json",
           ...init?.headers || {}
         },
+        redirect: "error",
         signal: AbortSignal.timeout(6e3)
       });
       if (res.ok) {
@@ -373,6 +321,50 @@ async function fetchCoreEndpoint(candidates, subPath, token, init) {
   }
   return { ok: false, data: null };
 }
+async function fetchCoreTextEndpoint(candidates, subPath, token) {
+  for (const base of candidates) {
+    try {
+      validateSafeHaUrl(base);
+      const url = buildHaEndpoint(base, subPath);
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
+        redirect: "error",
+        signal: AbortSignal.timeout(6e3)
+      });
+      if (response.ok) return await response.text();
+    } catch {
+    }
+  }
+  return null;
+}
+async function fetchSupervisorTextEndpoint(subPath) {
+  const token = process.env.SUPERVISOR_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const url = buildHaEndpoint("http://supervisor", subPath);
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
+      redirect: "error",
+      signal: AbortSignal.timeout(6e3)
+    });
+    if (response.ok) return await response.text();
+  } catch {
+  }
+  return null;
+}
+function parseHomeAssistantLogText(raw) {
+  return raw.split(/\r?\n/).filter(Boolean).slice(-1500).map((line) => {
+    const match = line.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s+(?:\([^)]*\)\s+)?(?:\[([^\]]+)\]\s*)?(.*)$/i);
+    if (!match) return { level: "INFO", domain: "homeassistant", message: line.slice(0, 2e3), timestamp: void 0 };
+    const timestamp = Date.parse(match[1]);
+    return {
+      level: match[2].toUpperCase() === "WARN" ? "WARNING" : match[2].toUpperCase(),
+      domain: match[3] || "homeassistant",
+      message: (match[4] || line).slice(0, 2e3),
+      timestamp: Number.isFinite(timestamp) ? Math.floor(timestamp / 1e3) : void 0
+    };
+  });
+}
 async function fetchSupervisorEndpoint(subPath) {
   const token = process.env.SUPERVISOR_TOKEN?.trim();
   if (!token) return null;
@@ -383,6 +375,7 @@ async function fetchSupervisorEndpoint(subPath) {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json"
       },
+      redirect: "error",
       signal: AbortSignal.timeout(5e3)
     });
     if (res.ok) {
@@ -467,10 +460,11 @@ var handleLiveTelemetry = async (req, res) => {
       });
       return;
     }
-    const [configRes, statesRes, logsRes, hostInfo, coreInfo, osInfo, addonsData, resolutionData, backupsData] = await Promise.all([
+    const [configRes, statesRes, logsRes, coreLogText, hostInfo, coreInfo, osInfo, addonsData, resolutionData, backupsData] = await Promise.all([
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/config", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/states", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
       effectiveHaToken ? fetchCoreEndpoint(candidates, "api/error/all", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
+      hasSupervisor ? fetchSupervisorTextEndpoint("core/logs") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("host/info") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("core/info") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("os/info") : Promise.resolve(null),
@@ -478,6 +472,14 @@ var handleLiveTelemetry = async (req, res) => {
       hasSupervisor ? fetchSupervisorEndpoint("resolution/info") : Promise.resolve(null),
       hasSupervisor ? fetchSupervisorEndpoint("backups/info") : Promise.resolve(null)
     ]);
+    let rawCoreLogText = coreLogText;
+    if (!Array.isArray(logsRes.data) && effectiveHaToken) {
+      rawCoreLogText = rawCoreLogText || await fetchCoreTextEndpoint(candidates, "api/error_log", effectiveHaToken);
+    }
+    const structuredLogs = Array.isArray(logsRes.data) ? logsRes.data : [];
+    const textLogs = rawCoreLogText ? parseHomeAssistantLogText(rawCoreLogText) : [];
+    const logs = [...structuredLogs, ...textLogs].slice(-1500);
+    const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
     const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || coreInfo);
     res.json({
       ok: true,
@@ -493,7 +495,9 @@ var handleLiveTelemetry = async (req, res) => {
         resolution: resolutionData,
         backups: backupsData
       },
-      logs: Array.isArray(logsRes.data) ? logsRes.data : []
+      logs,
+      logsSourceAvailable,
+      statesSourceAvailable: statesRes.ok
     });
   } catch (err) {
     res.status(500).json({
@@ -505,6 +509,36 @@ var handleLiveTelemetry = async (req, res) => {
 };
 app.post("/api/ha/live-telemetry", handleLiveTelemetry);
 app.get("/api/ha/live-telemetry", handleLiveTelemetry);
+app.post("/api/ha/update/install", async (req, res) => {
+  try {
+    const entityId = typeof req.body?.entityId === "string" ? req.body.entityId.trim() : "";
+    if (!/^update\.[a-zA-Z0-9_]+$/.test(entityId)) {
+      res.status(400).json({ ok: false, error: "Ge\xE7ersiz Home Assistant update entity_id." });
+      return;
+    }
+    const suppliedToken = typeof req.body?.haToken === "string" ? req.body.haToken.trim() : "";
+    const effectiveToken = suppliedToken || process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
+    const haUrl = typeof req.body?.haUrl === "string" ? req.body.haUrl : "";
+    const candidates = getCoreUrlCandidates(haUrl);
+    if (!effectiveToken || candidates.length === 0) {
+      res.status(400).json({ ok: false, error: "Home Assistant ba\u011Flant\u0131s\u0131 bulunamad\u0131." });
+      return;
+    }
+    const result = await fetchCoreEndpoint(
+      candidates,
+      "api/services/update/install",
+      effectiveToken,
+      { method: "POST", body: JSON.stringify({ entity_id: entityId }) }
+    );
+    if (!result.ok) {
+      res.status(502).json({ ok: false, error: "Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131." });
+      return;
+    }
+    res.json({ ok: true, accepted: true, entityId, message: "G\xFCncelleme iste\u011Fi Home Assistant taraf\u0131ndan kabul edildi." });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : "G\xFCncelleme iste\u011Fi ba\u015Far\u0131s\u0131z." });
+  }
+});
 app.get("/api/runtime-info", (req, res) => {
   const isHaAddon = Boolean(
     process.env.SUPERVISOR_TOKEN || String(process.env.PORT) === "8099" || req.headers["x-ingress-path"] || process.env.HA_INTERNAL_URL
