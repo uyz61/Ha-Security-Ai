@@ -148,6 +148,15 @@ export function mapHaTelemetryToSnapshot(
   const next: SystemHubSnapshot = JSON.parse(JSON.stringify(base));
   const newFaults: FaultRecord[] = [];
 
+  next.haVersion = '—';
+  next.osVersion = '—';
+  next.uptimeHours = 0;
+  next.resources = { cpuPercent: 0, ramPercent: 0, diskPercent: 0, temperatureC: 0, load1m: 0, networkInKbps: 0, networkOutKbps: 0 };
+  next.database = { engine: 'Unknown', sizeMb: 0, maxSizeMb: 0, keepDays: 0, statesPerDay: 0, topWriters: [] };
+  next.purge = undefined;
+  next.gitSync = { branch: '—', changedFiles: 0, ahead: 0, lastError: null, changedFileList: [], exportFilesCount: 0 };
+  next.updates = { marketplaceUpdates: [], failedChecks: [], checkedAgo: '', nextCheckIn: '' };
+
   // Clear source-derived collections before mapping this response so missing/empty
   // sources cannot leave stale values from a previous successful poll.
   next.containers = [];
@@ -159,6 +168,7 @@ export function mapHaTelemetryToSnapshot(
   next.securityExtraCount = 0;
   next.securityRestSummary = undefined;
   next.watchdog.events = [];
+  next.watchdog.ignoredCount = 0;
   next.watchdog.recentReloads = [];
   next.logs.groups = [];
   next.automations = [];
