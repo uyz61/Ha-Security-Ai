@@ -547,6 +547,7 @@ const handleLiveTelemetry = async (req: Request, res: Response) => {
       },
       logs,
       logsSourceAvailable,
+      statesSourceAvailable: statesRes.ok,
     });
   } catch (err) {
     res.status(500).json({
