@@ -182,7 +182,7 @@ export interface SystemHubSnapshot {
   };
   containers: ContainerInfo[];
   database: {
-    engine: 'SQLite' | 'MariaDB' | 'PostgreSQL';
+    engine: 'Unknown' | 'SQLite' | 'MariaDB' | 'PostgreSQL';
     sizeMb: number;
     maxSizeMb: number;
     keepDays: number;
