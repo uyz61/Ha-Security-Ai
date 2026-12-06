@@ -51,6 +51,7 @@ import {
   type Tone,
 } from '../lib/systemHubEngine';
 import { HubCard, HubRow, HubStatBox } from './HubCard';
+import { fetchApiJson } from '../lib/safeFetch';
 
 interface ModulesViewProps {
   lang: Language;
@@ -158,6 +159,40 @@ export function ModulesView({
   const [orphanReasonFilter, setOrphanReasonFilter] = useState<'all' | OrphanReason>('all');
   const [selectedOrphans, setSelectedOrphans] = useState<string[]>([]);
   const [actionToast, setActionToast] = useState<string | null>(null);
+  const [requestedUpdateIds, setRequestedUpdateIds] = useState<string[]>([]);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stillPending = requestedUpdateIds.filter((id) =>
+      snapshot.updates.marketplaceUpdates.some((item) => item.id === id)
+    );
+    if (stillPending.length !== requestedUpdateIds.length) {
+      setRequestedUpdateIds(stillPending);
+    }
+  }, [snapshot.updates.marketplaceUpdates, requestedUpdateIds]);
+
+  async function installHaUpdate(entityId: string) {
+    setUpdateError(null);
+    setRequestedUpdateIds((current) => current.includes(entityId) ? current : [...current, entityId]);
+    try {
+      const { ok, data, status } = await fetchApiJson<{ ok?: boolean; error?: string }>('api/ha/update/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entityId }),
+      });
+      if (!ok || !data.ok) {
+        setRequestedUpdateIds((current) => current.filter((id) => id !== entityId));
+        throw new Error(data.error || `Home Assistant HTTP ${status}`);
+      }
+      setActionToast(tr
+        ? 'Güncelleme isteği Home Assistant’a iletildi. İşlem bitince durum otomatik yenilenecek.'
+        : 'Update request sent to Home Assistant. Status will refresh when the update completes.');
+      await onRefreshTelemetry();
+    } catch (error) {
+      setRequestedUpdateIds((current) => current.filter((id) => id !== entityId));
+      setUpdateError(error instanceof Error ? error.message : (tr ? 'Güncelleme başlatılamadı.' : 'Could not start update.'));
+    }
+  }
 
   function pulseRefresh(key: string, label: string) {
     setRefreshingKey(key);
@@ -856,143 +891,99 @@ export function ModulesView({
       {/* ───────────────────────────── MAINTENANCE GROUP ───────────────────────────── */}
       {activeGroup === 'maintenance' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {/* Marketplace Updates Card matching card-marketplace_f2815871.png */}
+          {/* Live Home Assistant update entities. Actions call update.install; no optimistic success state. */}
           {(() => {
             const updates = snapshot.updates.marketplaceUpdates;
-            const failed = snapshot.updates.failedChecks ?? [];
             const marketplaceAvailable = hasLiveData('marketplace');
-            const mTone: Tone = !marketplaceAvailable ? 'info' : updates.length > 0 || failed.length > 0 ? 'warn' : 'good';
-
+            const pendingCount = requestedUpdateIds.length;
             return (
               <HubCard
-                title={tr ? 'Pazar Yeri Güncellemeleri' : 'Marketplace updates'}
-                subtitle={
-                  tr
-                    ? `${snapshot.updates.checkedAgo ?? '3 saat önce'} kontrol edildi · sonraki ${
-                        snapshot.updates.nextCheckIn ?? '21 saat'
-                      }`
-                    : `Checked ${snapshot.updates.checkedAgo ?? '3h ago'} · next in ${
-                        snapshot.updates.nextCheckIn ?? '21h'
-                      }`
-                }
+                title={tr ? 'Home Assistant Güncellemeleri' : 'Home Assistant Updates'}
+                subtitle={tr ? 'Home Assistant update entity’lerinden canlı durum' : 'Live status from Home Assistant update entities'}
                 statusText={
                   !marketplaceAvailable
-                    ? (tr ? 'Güncelleme verisi yok' : 'No update data')
-                    : updates.length === 0 && failed.length === 0
-                      ? tr ? 'Tüm paketler güncel' : 'Up to date'
-                      : tr ? `${updates.length} güncelleme · ${failed.length} hata` : `${updates.length} updates · ${failed.length} failed`
+                    ? (tr ? 'Güncelleme verisi alınamadı' : 'Update data unavailable')
+                    : updates.length > 0
+                      ? (tr ? `${updates.length} güncelleme mevcut` : `${updates.length} updates available`)
+                      : (tr ? 'Bekleyen güncelleme yok' : 'No pending updates')
                 }
-                tone={mTone}
+                tone={!marketplaceAvailable ? 'info' : updates.length > 0 ? 'warn' : 'good'}
                 scene="marketplace"
                 icon={<PackageCheck className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'marketplace'}
-                onRefresh={() =>
-                  pulseRefresh(
-                    'marketplace',
-                    tr ? 'HACS / Pazar yeri güncellemeleri kontrol edildi.' : 'Marketplace checked.'
-                  )
-                }
+                onRefresh={async () => {
+                  setRefreshingKey('marketplace');
+                  await onRefreshTelemetry();
+                  setRefreshingKey(null);
+                }}
               >
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                    {tr ? 'MEVCUT GÜNCELLEMELER' : 'UPDATES AVAILABLE'} ·{' '}
-                    <span className="font-mono tabular-nums">{updates.length}</span>
-                  </span>
-
-                  {updates.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onUpdateSnapshot((prev) => ({
-                          ...prev,
-                          updates: { ...prev.updates, marketplaceUpdates: [] },
-                        }));
-                        pulseRefresh(
-                          'marketplace',
-                          tr
-                            ? `${updates.length} bileşen başarıyla güncellendi.`
-                            : `Updated ${updates.length} items.`
-                        );
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-sky-400 bg-white px-3 py-1 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-600 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>
-                        {tr ? `Tümünü güncelle (${updates.length})` : `Update all (${updates.length})`}
-                      </span>
-                    </button>
-                  )}
-                </div>
-
-                {updates.length === 0 ? (
+                {!marketplaceAvailable ? (
+                  <HubRow
+                    tone="neutral"
+                    icon={<AlertTriangle className="h-4 w-4" />}
+                    primary={tr ? 'Home Assistant durumları okunamadı' : 'Home Assistant states could not be read'}
+                    secondary={tr ? 'Ayarlar ve bağlantı izinlerini kontrol edin.' : 'Check connection settings and permissions.'}
+                  />
+                ) : updates.length === 0 ? (
                   <HubRow
                     tone="good"
                     icon={<CheckCircle2 className="h-4 w-4" />}
-                    primary={tr ? 'Tüm HACS bileşenleri güncel' : 'All HACS packages up to date'}
+                    primary={tr ? 'Home Assistant güncelleme listesinde bekleyen işlem yok.' : 'No pending updates in Home Assistant.'}
                   />
                 ) : (
                   <div className="space-y-2">
-                    {updates.map((u) => (
-                      <HubRow
-                        key={u.title}
-                        tone="neutral"
-                        icon={<Download className="h-4 w-4 text-[#2563eb] dark:text-sky-400" />}
-                        primary={u.title}
-                        secondary={`${u.current} → ${u.latest}`}
-                        action={
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onUpdateSnapshot((prev) => ({
-                                ...prev,
-                                updates: {
-                                  ...prev.updates,
-                                  marketplaceUpdates: prev.updates.marketplaceUpdates.filter(
-                                    (item) => item.title !== u.title
-                                  ),
-                                },
-                              }));
-                              pulseRefresh(
-                                'marketplace',
-                                tr ? `${u.title} (${u.latest}) güncellendi.` : `Updated ${u.title}.`
-                              );
-                            }}
-                            aria-label={`Update ${u.title}`}
-                            className="grid h-7 w-7 place-items-center rounded-full text-slate-400 hover:bg-white hover:text-sky-600 dark:hover:bg-slate-700"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
-                        }
-                      />
-                    ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {tr ? 'Home Assistant tarafından bildirilen güncellemeler' : 'Updates reported by Home Assistant'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={updates.every((item) => requestedUpdateIds.includes(item.id))}
+                        onClick={async () => {
+                          for (const item of updates) {
+                            if (!requestedUpdateIds.includes(item.id)) await installHaUpdate(item.id);
+                          }
+                        }}
+                        className="rounded-full border border-sky-400 px-3 py-1 text-xs font-semibold text-sky-700 disabled:opacity-50 dark:border-sky-600 dark:text-sky-300"
+                      >
+                        {tr ? 'Tümünü başlat' : 'Start all'}
+                      </button>
+                    </div>
+                    {updates.map((item) => {
+                      const requested = requestedUpdateIds.includes(item.id);
+                      return (
+                        <HubRow
+                          key={item.id}
+                          tone="neutral"
+                          icon={<Download className="h-4 w-4 text-sky-600" />}
+                          primary={item.title}
+                          secondary={`${item.current} → ${item.latest}${requested ? (tr ? ' · İstek gönderildi, işlem bekleniyor' : ' · Request accepted, waiting') : ''}`}
+                          action={
+                            <button
+                              type="button"
+                              disabled={requested}
+                              onClick={() => installHaUpdate(item.id)}
+                              aria-label={`Install update for ${item.title}`}
+                              className="rounded-full px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:text-sky-300 dark:hover:bg-slate-800"
+                            >
+                              {requested ? (tr ? 'Bekliyor' : 'Pending') : (tr ? 'Güncelle' : 'Update')}
+                            </button>
+                          }
+                        />
+                      );
+                    })}
                   </div>
                 )}
-
-                {failed.length > 0 && (
-                  <>
-                    <div className="pt-1 text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                      {tr ? 'KONTROL EDİLEMEDİ' : 'COULD NOT BE CHECKED'}
-                    </div>
-                    <div className="space-y-2">
-                      {failed.map((f) => (
-                        <HubRow
-                          key={f.repo}
-                          tone="warn"
-                          icon={<AlertTriangle className="h-4 w-4" />}
-                          primary={f.repo}
-                          secondary={f.error}
-                          action={renderAiBtn({
-                            module: 'marketplace',
-                            integration: f.repo,
-                            severity: 'warning',
-                            title: `HACS deposu erişilemiyor: ${f.repo} (${f.error})`,
-                            rawError: `Marketplace refresh failed for repository '${f.repo}' with error: ${f.error}`,
-                          })}
-                        />
-                      ))}
-                    </div>
-                  </>
+                {updateError && (
+                  <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                    {updateError}
+                  </div>
+                )}
+                {pendingCount > 0 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {tr ? `${pendingCount} güncelleme isteği Home Assistant tarafından kabul edildi; tamamlanma durumu canlı veriden takip ediliyor.` : `${pendingCount} update request(s) accepted by Home Assistant; completion is tracked from live state.`}
+                  </p>
                 )}
               </HubCard>
             );
