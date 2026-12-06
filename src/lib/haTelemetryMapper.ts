@@ -392,6 +392,8 @@ export function mapHaTelemetryToSnapshot(
   }
 
   // 8. Updates from Home Assistant Entities
+  next.updates.marketplaceUpdates = [];
+  next.updates.coreUpdate = undefined;
   const updateEntities = states.filter((s) => s.entity_id.startsWith('update.'));
   if (updateEntities.length > 0) {
     const availableUpdates = updateEntities.filter((s) => s.state === 'on' || s.attributes?.update_percentage);
@@ -616,7 +618,7 @@ export function mapHaTelemetryToSnapshot(
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
     automations: payload.statesSourceAvailable === true && payload.logsSourceAvailable === true,
-    marketplace: states.some((state) => state.entity_id.startsWith('update.')),
+    marketplace: payload.statesSourceAvailable === true,
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
     git_sync: false,
