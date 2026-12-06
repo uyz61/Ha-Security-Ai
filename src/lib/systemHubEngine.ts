@@ -226,7 +226,7 @@ export interface SystemHubSnapshot {
   };
   silentDevices: SilentDevice[];
   batteries: BatteryDevice[];
-  dataAvailability?: Partial<Record<ModuleId, boolean>>;
+  dataAvailability?: Partial<Record<ModuleId | 'temperature' | 'network' | 'load', boolean>>;
   orphans: {
     entities: number;
     devices: number;
@@ -385,7 +385,7 @@ export function evaluateModuleStatuses(
       group: 'system',
       tone: worstToneFromFaults('system', sysBase),
       headline: sysBase === 'good' ? (tr ? 'Tümü normal' : 'All normal') : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
-      details: `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
+      details: snapshot.dataAvailability?.temperature === false\n        ? `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · Disk ${Math.round(r.diskPercent)}%`\n        : `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
       faultCount: (unresolvedByModule.get('system') ?? []).length,
     },
     {
