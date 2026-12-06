@@ -525,7 +525,6 @@ export function ModulesView({
           {/* Watchdog Card matching card-watchdog_f42df47d.png */}
           {(() => {
             const events = snapshot.watchdog.events;
-            const recent = snapshot.watchdog.recentReloads ?? [];
             const gaveUpCount = events.filter((e) => e.kind === 'gave_up' || e.kind === 'reload_failed').length;
             const watchdogAvailable = hasLiveData('watchdog');
             const wdTone: Tone = !watchdogAvailable ? 'info' : gaveUpCount > 0 ? 'bad' : events.length > 0 ? 'warn' : 'info';
@@ -550,9 +549,9 @@ export function ModulesView({
                     label={tr ? 'Erişilemeyen' : 'Unavailable'}
                     tone={events.length > 0 ? 'warn' : 'neutral'}
                   />
-                  <HubStatBox value={watchdogAvailable ? recent.length + 1 : '—'} label={tr ? 'Yeniden yükleme' : 'Reloads'} />
+                  <HubStatBox value="—" label={tr ? 'Gerçek yeniden yükleme verisi yok' : 'Reload data unavailable'} />
                   <HubStatBox
-                    value={snapshot.watchdog.ignoredCount ?? 0}
+                    value="—"
                     label={tr ? 'Yok sayılan' : 'Ignored'}
                   />
                 </div>
@@ -608,33 +607,6 @@ export function ModulesView({
                   )}
                 </div>
 
-                <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'SON GÜNLÜK KAYITLARI' : 'RECENT LOG ENTRIES'}
-                </div>
-                <div className="space-y-2">
-                  {recent.map((r) => {
-                    const isBad = r.kind === 'gave_up' || r.kind === 'reload_failed';
-                    return (
-                      <HubRow
-                        key={r.id}
-                        tone={isBad ? 'bad' : 'neutral'}
-                        icon={isBad ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                        primary={r.integration}
-                        secondary={r.details}
-                        rightPrimary={
-                          isBad
-                            ? tr
-                              ? 'Vazgeçildi'
-                              : 'Given up'
-                            : tr
-                              ? 'Yenilendi'
-                              : 'Reloaded'
-                        }
-                        rightSecondary={r.relativeTime}
-                      />
-                    );
-                  })}
-                </div>
               </HubCard>
             );
           })()}
@@ -821,7 +793,7 @@ export function ModulesView({
               );
               const totalFreq = frequent.reduce((s, g) => s + g.errors24h, 0);
               const logsAvailable = hasLiveData('logs');
-              const logTone: Tone = !logsAvailable ? 'info' : frequent.length > 0 ? 'bad' : 'good';
+              const logTone: Tone = !logsAvailable ? 'info' : frequent.length > 0 ? 'bad' : 'info';
               return (
                 <HubCard
                   title={tr ? 'Sistem Günlükleri' : 'System Logs'}
@@ -830,13 +802,16 @@ export function ModulesView({
                       ? `24 saatlik eşik ≥ ${snapshot.logs.errorThreshold} hata`
                       : `24h threshold ≥ ${snapshot.logs.errorThreshold} errors`
                   }
-                  statusText={!logsAvailable ? (tr ? 'Günlük verisi yok' : 'No log data') : (totalFreq > 0 ? (tr ? `${totalFreq} sık hata` : `${totalFreq} frequent errors`) : (tr ? 'Temiz' : 'Clean'))}
+                  statusText={!logsAvailable ? (tr ? 'Günlük verisi yok' : 'No log data') : (totalFreq > 0 ? (tr ? `${totalFreq} sık hata` : `${totalFreq} frequent errors`) : (tr ? 'Eşik üstü hata bulunmadı' : 'No threshold breaches found'))}
                   tone={logTone}
                   scene="logs"
                   icon={<FileWarning className="h-5 w-5" />}
                   dark={dark}
                 >
                   <div className="space-y-2">
+                    {logsAvailable && snapshot.logs.groups.length === 0 && (
+                      <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={tr ? 'Erişilebilen günlüklerde hata veya uyarı kaydı yok' : 'No error or warning entries in accessible logs'} />
+                    )}
                     {snapshot.logs.groups.map((g) => (
                       <div
                         key={g.domain}
