@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+- Added read-only MariaDB Recorder integration for database size and 24-hour state writers.
+- Added add-on configuration for MariaDB host, port, database, username and password.
+
+
 ## 1.0.4
 - Read live CPU and memory metrics from the Supervisor `host/stats` endpoint.
 - Merge host stats with host information so system resource cards can display real measurements when available.
