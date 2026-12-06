@@ -96,8 +96,8 @@ export interface WatchdogEvent {
 export interface SilentDevice {
   id: string;
   name: string;
-  protocol: 'ZHA' | 'Zigbee2MQTT' | 'Matter' | 'ESPHome' | 'Bluetooth';
-  lastSeenMinutesAgo: number;
+  protocol: 'ZHA' | 'Zigbee2MQTT' | 'Matter' | 'ESPHome' | 'Bluetooth' | 'Unknown';
+  unavailableMinutes?: number | null;
   signalLqi?: number;
   silent: boolean;
   weakSignal: boolean;
