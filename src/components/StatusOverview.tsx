@@ -123,14 +123,6 @@ export function StatusOverview({
 
   return (
     <div className="space-y-5">
-      {!haConnected && (
-        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          <strong>{lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.'}</strong>{' '}
-          {lang === 'tr'
-            ? 'Aşağıdaki sistem metrikleri örnek veridir; gerçek sistem sağlığı veya arıza tespiti olarak değerlendirmeyin.'
-            : 'The system metrics below are sample data; do not treat them as actual health status or fault detection.'}
-        </div>
-      )}
       {/* 5-Column KPI Strip matching panel-status reference */}
       <section aria-label={lang === 'tr' ? 'Sistem Sağlığı Özeti' : 'System Health Summary'}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
