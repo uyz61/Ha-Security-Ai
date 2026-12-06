@@ -227,7 +227,7 @@ export interface SystemHubSnapshot {
   };
   silentDevices: SilentDevice[];
   batteries: BatteryDevice[];
-  dataAvailability?: Partial<Record<ModuleId | 'temperature' | 'network' | 'load', boolean>>;
+  dataAvailability?: Partial<Record<ModuleId | 'temperature' | 'network' | 'load' | 'cpu' | 'ram' | 'disk', boolean>>;
   orphans: {
     entities: number;
     devices: number;
@@ -324,11 +324,12 @@ export function evaluateModuleStatuses(
 
   const r = snapshot.resources;
   const th = snapshot.thresholds;
+  const da = snapshot.dataAvailability;
   const sysTones: Tone[] = [
-    evaluateTone(r.cpuPercent, th.cpu[0], th.cpu[1]),
-    evaluateTone(r.ramPercent, th.ram[0], th.ram[1]),
-    evaluateTone(r.diskPercent, th.disk[0], th.disk[1]),
-    ...(snapshot.dataAvailability?.temperature === false
+    ...(da?.cpu === false ? [] : [evaluateTone(r.cpuPercent, th.cpu[0], th.cpu[1])]),
+    ...(da?.ram === false ? [] : [evaluateTone(r.ramPercent, th.ram[0], th.ram[1])]),
+    ...(da?.disk === false ? [] : [evaluateTone(r.diskPercent, th.disk[0], th.disk[1])]),
+    ...(da?.temperature === false
       ? []
       : [evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1])]),
   ];
@@ -393,9 +394,12 @@ export function evaluateModuleStatuses(
           ? (tr ? 'Ölçülen kaynaklar normal' : 'Measured resources normal')
           : (tr ? 'Tümü normal' : 'All normal')
         : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
-      details: snapshot.dataAvailability?.temperature === false
-        ? `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · Disk ${Math.round(r.diskPercent)}%`
-        : `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
+      details: [
+        da?.cpu === false ? null : `CPU ${Math.round(r.cpuPercent)}%`,
+        da?.ram === false ? null : `RAM ${Math.round(r.ramPercent)}%`,
+        da?.disk === false ? null : `Disk ${Math.round(r.diskPercent)}%`,
+        da?.temperature === false ? null : `${Math.round(r.temperatureC)}°C`,
+      ].filter(Boolean).join(' · ') || (tr ? 'Ölçüm yok' : 'No measurements'),
       faultCount: (unresolvedByModule.get('system') ?? []).length,
     },
     {

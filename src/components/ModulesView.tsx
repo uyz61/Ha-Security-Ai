@@ -149,7 +149,7 @@ export function ModulesView({
 }: ModulesViewProps) {
   const t = UI_COPY[lang];
   const tr = lang === 'tr';
-  const hasLiveData = (module: ModuleId | 'temperature' | 'network' | 'load') => snapshot.dataAvailability?.[module] !== false;
+  const hasLiveData = (module: ModuleId | 'temperature' | 'network' | 'load' | 'cpu' | 'ram' | 'disk') => snapshot.dataAvailability?.[module] !== false;
 
   const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
   const [secExpanded, setSecExpanded] = useState(false);
@@ -291,8 +291,16 @@ export function ModulesView({
               evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
             ];
             const resourcesAvailable = hasLiveData('system');
-            const measuredTones = hasLiveData('temperature') ? tones : tones.slice(0, 3);
-            const cardTone: Tone = !resourcesAvailable ? 'info' : measuredTones.includes('bad') ? 'bad' : measuredTones.includes('warn') ? 'warn' : 'good';
+            const cpuAvail = resourcesAvailable && (snapshot.dataAvailability?.cpu !== undefined ? hasLiveData('cpu') : true);
+            const ramAvail = resourcesAvailable && (snapshot.dataAvailability?.ram !== undefined ? hasLiveData('ram') : true);
+            const diskAvail = resourcesAvailable && (snapshot.dataAvailability?.disk !== undefined ? hasLiveData('disk') : true);
+            const measuredTones: Tone[] = [
+              ...(cpuAvail ? [tones[0]] : []),
+              ...(ramAvail ? [tones[1]] : []),
+              ...(diskAvail ? [tones[2]] : []),
+              ...(hasLiveData('temperature') ? [tones[3]] : []),
+            ];
+            const cardTone: Tone = !resourcesAvailable || measuredTones.length === 0 ? 'info' : measuredTones.includes('bad') ? 'bad' : measuredTones.includes('warn') ? 'warn' : 'good';
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
@@ -319,14 +327,14 @@ export function ModulesView({
                     integration: 'System Monitor',
                     severity: cardTone === 'bad' ? 'critical' : 'warning',
                     title: `Sistem kaynak analizi (CPU ${r.cpuPercent}%, RAM ${r.ramPercent}%)`,
-                    rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${hasLiveData('temperature') ? `${r.temperatureC}°C` : 'unknown'}, load_1m=${hasLiveData('load') ? r.load1m : 'unknown'}`,
+                    rawError: `CPU=${cpuAvail ? `${r.cpuPercent}%` : 'unknown'}, RAM=${ramAvail ? `${r.ramPercent}%` : 'unknown'}, Disk=${diskAvail ? `${r.diskPercent}%` : 'unknown'}, Temp=${hasLiveData('temperature') ? `${r.temperatureC}°C` : 'unknown'}, load_1m=${hasLiveData('load') ? r.load1m : 'unknown'}`,
                   })
                 : undefined}
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <CpuGauge label="CPU" value={resourcesAvailable ? r.cpuPercent : 0} display={resourcesAvailable ? `${r.cpuPercent}%` : '—'} tone={resourcesAvailable ? tones[0] : 'info'} />
-                  <CpuGauge label="RAM" value={resourcesAvailable ? r.ramPercent : 0} display={resourcesAvailable ? `${r.ramPercent}%` : '—'} tone={resourcesAvailable ? tones[1] : 'info'} />
-                  <CpuGauge label="Disk" value={resourcesAvailable ? r.diskPercent : 0} display={resourcesAvailable ? `${r.diskPercent}%` : '—'} tone={resourcesAvailable ? tones[2] : 'info'} />
+                  <CpuGauge label="CPU" value={cpuAvail ? r.cpuPercent : 0} display={cpuAvail ? `${r.cpuPercent}%` : '—'} tone={cpuAvail ? tones[0] : 'info'} />
+                  <CpuGauge label="RAM" value={ramAvail ? r.ramPercent : 0} display={ramAvail ? `${r.ramPercent}%` : '—'} tone={ramAvail ? tones[1] : 'info'} />
+                  <CpuGauge label="Disk" value={diskAvail ? r.diskPercent : 0} display={diskAvail ? `${r.diskPercent}%` : '—'} tone={diskAvail ? tones[2] : 'info'} />
                   <CpuGauge
                     label={tr ? 'Sıcaklık' : 'Temp'}
                     value={hasLiveData('temperature') ? r.temperatureC : 0}
@@ -444,7 +452,7 @@ export function ModulesView({
                       <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                         <span>{tr ? 'Veritabanı Boyutu' : 'Database Size'}</span>
                         <span className="font-mono font-semibold tabular-nums">
-                          ${(db.sizeMb / 1024).toFixed(2)} GiB${db.maxSizeMb > 0 ? ` / ${(db.maxSizeMb / 1024).toFixed(1)} GiB (${pct}%)` : ''}
+                          {(db.sizeMb / 1024).toFixed(2)} GiB{db.maxSizeMb > 0 ? ` / ${(db.maxSizeMb / 1024).toFixed(1)} GiB (${pct}%)` : ''}
                         </span>
                       </div>
                       {db.maxSizeMb > 0 && (
@@ -972,27 +980,30 @@ export function ModulesView({
           {(() => {
             const bk = snapshot.backups;
             const backupsAvailable = hasLiveData('backups');
-            const bkTone: Tone = !backupsAvailable ? 'info' : bk.lastFailed ? 'bad' : bk.lastSuccessHoursAgo > bk.maxAgeHours ? 'warn' : 'good';
             const history = bk.dailyHistory ?? [];
+            const noBackupsYet = backupsAvailable && history.length === 0 && bk.lastSuccessHoursAgo >= 999;
+            const bkTone: Tone = !backupsAvailable ? 'info' : bk.lastFailed ? 'bad' : noBackupsYet || bk.lastSuccessHoursAgo > bk.maxAgeHours ? 'warn' : 'good';
+            const okDays = history.filter((d) => d === 'ok').length;
+            const coveragePct = history.length > 0 ? Math.round((okDays / history.length) * 100) : null;
 
             return (
               <HubCard
                 title={tr ? 'Yedeklemeler' : 'Backups'}
-                subtitle={!backupsAvailable ? (tr ? 'Yedekleme kaynağı bağlı değil' : 'Backup source unavailable') : (tr ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde` : `Next backup in ${bk.nextBackupInHours}h`)}
-                statusText={!backupsAvailable ? (tr ? 'Yedekleme verisi yok' : 'No backup data') : (bk.lastFailed ? (tr ? 'Son yedekleme başarısız' : 'Backup failed') : (tr ? `${bk.lastSuccessHoursAgo} sa önce alındı` : `${bk.lastSuccessHoursAgo}h ago`))}
+                subtitle={!backupsAvailable ? (tr ? 'Yedekleme kaynağı bağlı değil' : 'Backup source unavailable') : noBackupsYet ? (tr ? 'Supervisor yedek listesi boş' : 'No backups found in Supervisor') : (tr ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde` : `Next backup in ${bk.nextBackupInHours}h`)}
+                statusText={!backupsAvailable ? (tr ? 'Yedekleme verisi yok' : 'No backup data') : noBackupsYet ? (tr ? 'Yedek bulunamadı' : 'No backups found') : (bk.lastFailed ? (tr ? 'Son yedekleme başarısız' : 'Backup failed') : (tr ? `${bk.lastSuccessHoursAgo} sa önce alındı` : `${bk.lastSuccessHoursAgo}h ago`))}
                 tone={bkTone}
                 scene="backups"
                 icon={<HardDriveDownload className="h-5 w-5" />}
                 dark={dark}
                 onAiDiagnose={
-                  bkTone !== 'good'
+                  backupsAvailable && bkTone !== 'good'
                     ? () =>
                         onDiagnoseTelemetry({
                           module: 'backups',
                           integration: 'Backup',
                           severity: 'warning',
-                          title: 'Yedekleme gecikmesi / disk uyarısı',
-                          rawError: `Last backup ${bk.lastSuccessHoursAgo}h ago (threshold ${bk.maxAgeHours}h)`,
+                          title: noBackupsYet ? (tr ? 'Henüz yedek alınmamış' : 'No backups found') : (tr ? 'Yedekleme gecikmesi / disk uyarısı' : 'Backup overdue / disk warning'),
+                          rawError: noBackupsYet ? 'Supervisor backups list is empty.' : `Last backup ${bk.lastSuccessHoursAgo}h ago (threshold ${bk.maxAgeHours}h)`,
                         })
                     : undefined
                 }
@@ -1000,22 +1011,32 @@ export function ModulesView({
                 <div className="rounded-xl bg-[#f1f3f5] p-3 dark:bg-slate-800/70">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
                     <span>{tr ? 'Son 14 Gün Yedekleme Geçmişi' : '14-Day Backup History'}</span>
-                    <span className="font-mono text-emerald-700 dark:text-emerald-400">100%</span>
+                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                      {coveragePct === null ? '—' : `${coveragePct}%`}
+                    </span>
                   </div>
-                  <div className="mt-2.5 grid grid-cols-14 gap-1">
-                    {history.map((day, i) => (
-                      <div
-                        key={i}
-                        className={`h-4 rounded ${
-                          day === 'bad'
-                            ? 'bg-[#e5484d]'
-                            : day === 'skip'
-                              ? 'bg-amber-400'
-                              : 'bg-[#43a047]'
-                        }`}
-                      />
-                    ))}
-                  </div>
+                  {history.length > 0 ? (
+                    <div className="mt-2.5 grid grid-cols-14 gap-1">
+                      {history.map((day, i) => (
+                        <div
+                          key={i}
+                          className={`h-4 rounded ${
+                            day === 'bad'
+                              ? 'bg-[#e5484d]'
+                              : day === 'skip'
+                                ? 'bg-slate-300 dark:bg-slate-700'
+                                : 'bg-[#43a047]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      {!backupsAvailable
+                        ? (tr ? 'Supervisor yedekleme uç noktasına erişilemedi.' : 'Could not reach Supervisor backups endpoint.')
+                        : (tr ? 'Henüz kayıtlı Home Assistant yedeği bulunmuyor.' : 'No Home Assistant backups recorded yet.')}
+                    </p>
+                  )}
                 </div>
               </HubCard>
             );

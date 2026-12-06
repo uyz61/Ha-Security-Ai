@@ -1,7 +1,7 @@
 {
   "name": "ha-system-hub-ai-addon",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.0.8",
   "type": "module",
   "scripts": {
     "start": "node server.mjs"
@@ -10,6 +10,6 @@
     "@google/genai": "^2.4.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
-    "mysql2": "^3.14.0"
+    "mysql2": "^3.26.1"
   }
 }

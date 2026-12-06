@@ -139,3 +139,58 @@ test('mapHaTelemetryToSnapshot keeps MariaDB unavailable and exposes a safe conn
   assert.equal(snapshot.dataAvailability?.database, false);
   assert.equal(snapshot.database.connectionError, 'MariaDB kullanıcı adı veya parolası kabul edilmedi.');
 });
+
+test('mapHaTelemetryToSnapshot maps Supervisor coreStats, microsecond boot timestamp, backups history, and restored orphans', () => {
+  const twoHoursAgoIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const fiveHoursAgoMicros = (Date.now() - 5 * 60 * 60 * 1000) * 1000;
+  const payload = {
+    connected: true,
+    source: 'supervisor' as const,
+    statesSourceAvailable: true,
+    config: { version: '2026.12.0' },
+    supervisor: {
+      host: {
+        operating_system: 'Home Assistant OS 14.2',
+        disk_used: 32,
+        disk_total: 128,
+        boot_timestamp: fiveHoursAgoMicros,
+      },
+      coreStats: {
+        cpu_percent: 14.4,
+        memory_usage: 512 * 1024 * 1024,
+        memory_limit: 2048 * 1024 * 1024,
+        network_rx_kbps: 42.5,
+        network_tx_kbps: 12.1,
+      },
+      backups: {
+        backups: [
+          { slug: 'bk-1', name: 'Daily', date: twoHoursAgoIso, type: 'full', size: 120 },
+        ],
+      },
+    },
+    states: [
+      {
+        entity_id: 'sensor.legacy_plug',
+        state: 'unavailable',
+        attributes: { restored: true, friendly_name: 'Legacy Plug' },
+      },
+    ],
+  };
+
+  const { snapshot } = mapHaTelemetryToSnapshot(INITIAL_SNAPSHOT, payload, 'tr');
+  assert.equal(snapshot.resources.cpuPercent, 14);
+  assert.equal(snapshot.resources.ramPercent, 25);
+  assert.equal(snapshot.resources.diskPercent, 25);
+  assert.equal(snapshot.resources.networkInKbps, 42.5);
+  assert.equal(snapshot.resources.networkOutKbps, 12.1);
+  assert.equal(snapshot.uptimeHours, 5);
+  assert.equal(snapshot.dataAvailability?.network, true);
+  assert.equal(snapshot.dataAvailability?.system, true);
+  assert.equal(snapshot.backups.lastSuccessHoursAgo, 2);
+  assert.equal(snapshot.backups.dailyHistory?.length, 14);
+  assert.equal(snapshot.backups.dailyHistory?.[13], 'ok');
+  assert.equal(snapshot.orphans.entities, 1);
+  assert.equal(snapshot.orphans.items?.[0].entityId, 'sensor.legacy_plug');
+  assert.equal(snapshot.dataAvailability?.orphans, true);
+});
+

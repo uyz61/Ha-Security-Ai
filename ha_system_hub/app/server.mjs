@@ -8,7 +8,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import express from "express";
-import { createRequire } from "node:module";
 
 // src/lib/gitHelpers.ts
 var GITHUB_SLUG_RE = /^[A-Za-z0-9_.-]+$/;
@@ -110,7 +109,6 @@ function stripRemoteCredentials(remoteUrl) {
 
 // server.ts
 var execFileAsync = promisify(execFile);
-var require2 = createRequire(import.meta.url);
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var PORT = Number(process.env.PORT || 3e3);
@@ -178,7 +176,7 @@ var app = express();
 app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.6" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.8" });
 });
 app.post("/api/ai/diagnose", async (req, res) => {
   try {
@@ -277,61 +275,86 @@ function buildHaEndpoint(baseUrl, subPath) {
   const cleanSub = subPath.trim().replace(/^\/+/, "");
   return `${cleanBase}/${cleanSub}`;
 }
-function getCoreUrlCandidates(explicitUrl) {
-  const supervisorToken = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
-  const serverHaToken = Boolean(process.env.HA_TOKEN?.trim());
+function getCoreTargets(explicitUrl, explicitToken) {
+  const supervisorToken = process.env.SUPERVISOR_TOKEN?.trim() || "";
+  const serverHaToken = process.env.HA_TOKEN?.trim() || "";
+  const userUrl = typeof explicitUrl === "string" ? explicitUrl.trim() : "";
+  const userToken = typeof explicitToken === "string" ? explicitToken.trim() : "";
+  const targets = [];
+  const seen = /* @__PURE__ */ new Set();
+  const pushTarget = (url, token, label) => {
+    const cleanUrl = url?.trim().replace(/\/+$/, "");
+    if (!cleanUrl || !token) return;
+    const key = `${cleanUrl}::${token}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    targets.push({ url: cleanUrl, token, label });
+  };
   if (supervisorToken) {
-    return [...new Set([
-      process.env.HA_INTERNAL_URL?.trim(),
-      process.env.HA_URL?.trim(),
-      "http://supervisor/core"
-    ].filter((value) => Boolean(value)))];
+    const internalUrl = process.env.HA_INTERNAL_URL?.trim() || "http://supervisor/core";
+    pushTarget(internalUrl, supervisorToken, "supervisor-internal");
+    pushTarget("http://supervisor/core", supervisorToken, "supervisor-core");
+    if (process.env.HA_URL?.trim() && serverHaToken) {
+      pushTarget(process.env.HA_URL, serverHaToken, "addon-configured-ha");
+    }
+    if (userUrl && userToken && !userUrl.startsWith("http://supervisor")) {
+      pushTarget(userUrl, userToken, "user-supplied");
+    }
+    return targets;
   }
   if (serverHaToken) {
-    return [...new Set([
-      process.env.HA_INTERNAL_URL?.trim(),
-      process.env.HA_URL?.trim()
-    ].filter((value) => Boolean(value)))];
+    pushTarget(process.env.HA_INTERNAL_URL, serverHaToken, "env-internal");
+    pushTarget(process.env.HA_URL, serverHaToken, "env-ha");
+    if (userUrl && userToken) {
+      pushTarget(userUrl, userToken, "user-supplied");
+    }
+    return targets;
   }
-  return [...new Set([
-    explicitUrl?.trim(),
-    process.env.HA_INTERNAL_URL?.trim(),
-    process.env.HA_URL?.trim()
-  ].filter((value) => Boolean(value)))];
+  if (userToken) {
+    pushTarget(userUrl, userToken, "user-supplied");
+    pushTarget(process.env.HA_INTERNAL_URL, userToken, "env-internal");
+    pushTarget(process.env.HA_URL, userToken, "env-ha");
+  }
+  return targets;
 }
-async function fetchCoreEndpoint(candidates, subPath, token, init) {
-  for (const base of candidates) {
+async function fetchCoreEndpoint(targets, subPath, init) {
+  let lastStatus;
+  let lastError;
+  for (const target of targets) {
     try {
-      validateSafeHaUrl(base);
-      const url = buildHaEndpoint(base, subPath);
+      validateSafeHaUrl(target.url);
+      const url = buildHaEndpoint(target.url, subPath);
       const res = await fetch(url, {
         ...init,
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${target.token}`,
           "Content-Type": "application/json",
           ...init?.headers || {}
         },
         redirect: "error",
-        signal: AbortSignal.timeout(6e3)
+        signal: AbortSignal.timeout(7e3)
       });
+      lastStatus = res.status;
       if (res.ok) {
         const data = await res.json().catch(() => null);
-        return { ok: true, data, url, status: res.status };
+        return { ok: true, data, url, targetLabel: target.label, status: res.status };
       }
-    } catch {
+      lastError = `HTTP ${res.status}`;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : "Network error";
     }
   }
-  return { ok: false, data: null };
+  return { ok: false, data: null, status: lastStatus, error: lastError };
 }
-async function fetchCoreTextEndpoint(candidates, subPath, token) {
-  for (const base of candidates) {
+async function fetchCoreTextEndpoint(targets, subPath) {
+  for (const target of targets) {
     try {
-      validateSafeHaUrl(base);
-      const url = buildHaEndpoint(base, subPath);
+      validateSafeHaUrl(target.url);
+      const url = buildHaEndpoint(target.url, subPath);
       const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
+        headers: { Authorization: `Bearer ${target.token}`, Accept: "text/plain" },
         redirect: "error",
-        signal: AbortSignal.timeout(6e3)
+        signal: AbortSignal.timeout(7e3)
       });
       if (response.ok) return await response.text();
     } catch {
@@ -355,7 +378,8 @@ async function fetchSupervisorTextEndpoint(subPath) {
   return null;
 }
 function parseHomeAssistantLogText(raw) {
-  return raw.split(/\r?\n/).filter(Boolean).slice(-1500).map((line) => {
+  return raw.split(/\r?\n/).filter(Boolean).slice(-1500).map((rawLine) => {
+    const line = rawLine.replace(/\x1b\[[0-9;]*m/g, "").trim();
     const match = line.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s+(?:\([^)]*\)\s+)?(?:\[([^\]]+)\]\s*)?(.*)$/i);
     if (!match) return { level: "INFO", domain: "homeassistant", message: line.slice(0, 2e3), timestamp: void 0 };
     const timestamp = Date.parse(match[1]);
@@ -367,9 +391,9 @@ function parseHomeAssistantLogText(raw) {
     };
   });
 }
-async function fetchSupervisorEndpoint(subPath) {
+async function fetchSupervisorEndpoint(subPath, timeoutMs = 5e3) {
   const token = process.env.SUPERVISOR_TOKEN?.trim();
-  if (!token) return null;
+  if (!token) return { ok: false, data: null, error: "Missing SUPERVISOR_TOKEN" };
   try {
     const url = buildHaEndpoint("http://supervisor", subPath);
     const res = await fetch(url, {
@@ -378,23 +402,24 @@ async function fetchSupervisorEndpoint(subPath) {
         "Content-Type": "application/json"
       },
       redirect: "error",
-      signal: AbortSignal.timeout(5e3)
+      signal: AbortSignal.timeout(timeoutMs)
     });
     if (res.ok) {
       const body = await res.json().catch(() => null);
-      return body?.data ?? body;
+      return { ok: true, data: body?.data ?? body, status: res.status };
     }
-  } catch {
+    return { ok: false, data: null, status: res.status, error: `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, data: null, error: err instanceof Error ? err.message : "Supervisor request failed" };
   }
-  return null;
 }
+var prevCoreNetSample = null;
 app.post("/api/ha/notify", async (req, res) => {
   try {
     const { haUrl, haToken, notifyService, title, message, notificationId } = req.body ?? {};
-    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
-    const candidates = getCoreUrlCandidates(haUrl);
+    const targets = getCoreTargets(haUrl, haToken);
     const effectiveNotifyService = typeof notifyService === "string" && notifyService.trim() ? notifyService.trim() : process.env.HA_NOTIFY_SERVICE?.trim() || "";
-    if (candidates.length === 0 || !effectiveHaToken || !title || !message) {
+    if (targets.length === 0 || !title || !message) {
       res.status(400).json({ error: "Home Assistant ba\u011Flant\u0131 bilgileri (URL ve Token) ile title ve message zorunludur." });
       return;
     }
@@ -404,22 +429,20 @@ app.post("/api/ha/notify", async (req, res) => {
       notification_id: String(notificationId || `system_hub_ai_${Date.now()}`)
     });
     const persistentRes = await fetchCoreEndpoint(
-      candidates,
+      targets,
       "api/services/persistent_notification/create",
-      effectiveHaToken,
       { method: "POST", body: payload }
     );
     if (!persistentRes.ok) {
-      res.status(422).json({ error: `Home Assistant bildirim servisine ula\u015F\u0131lamad\u0131 (durum: ${persistentRes.status || "hata"}).` });
+      res.status(422).json({ error: `Home Assistant bildirim servisine ula\u015F\u0131lamad\u0131 (durum: ${persistentRes.status || persistentRes.error || "hata"}).` });
       return;
     }
     if (effectiveNotifyService && effectiveNotifyService.startsWith("notify.")) {
       const serviceName = effectiveNotifyService.slice("notify.".length).replace(/[^a-zA-Z0-9_]/g, "");
       if (serviceName) {
         await fetchCoreEndpoint(
-          candidates,
+          targets,
           `api/services/notify/${serviceName}`,
-          effectiveHaToken,
           { method: "POST", body: JSON.stringify({ title: String(title), message: String(message) }) }
         );
       }
@@ -432,18 +455,27 @@ app.post("/api/ha/notify", async (req, res) => {
 app.post("/api/ha/fetch-logs", async (req, res) => {
   try {
     const { haUrl, haToken } = req.body ?? {};
-    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
-    const candidates = getCoreUrlCandidates(haUrl);
-    if (candidates.length === 0 || !effectiveHaToken) {
+    const targets = getCoreTargets(haUrl, haToken);
+    const hasSupervisor = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
+    if (targets.length === 0 && !hasSupervisor) {
       res.status(400).json({ error: "Home Assistant ba\u011Flant\u0131 bilgileri bulunamad\u0131." });
       return;
     }
-    let logRes = await fetchCoreEndpoint(candidates, "api/error/all", effectiveHaToken);
-    if (!logRes.ok || !logRes.data) {
-      logRes = await fetchCoreEndpoint(candidates, "api/error_log", effectiveHaToken);
+    const logRes = targets.length > 0 ? await fetchCoreEndpoint(targets, "api/error/all") : { ok: false, data: null };
+    if (logRes.ok && Array.isArray(logRes.data)) {
+      res.json({ logs: logRes.data });
+      return;
     }
-    const logs = Array.isArray(logRes.data) ? logRes.data : [];
-    res.json({ logs });
+    const rawText = (hasSupervisor ? await fetchSupervisorTextEndpoint("core/logs") : null) || (targets.length > 0 ? await fetchCoreTextEndpoint(targets, "api/error_log") : null);
+    if (rawText === null && !logRes.ok) {
+      res.status(422).json({ error: `Home Assistant g\xFCnl\xFCkleri \xE7ekilemedi (${logRes.error || "eri\u015Fim hatas\u0131"}).` });
+      return;
+    }
+    const parsed = rawText ? parseHomeAssistantLogText(rawText).filter((entry) => {
+      const lvl = String(entry.level || "").toUpperCase();
+      return lvl === "ERROR" || lvl === "CRITICAL" || lvl === "WARNING";
+    }) : [];
+    res.json({ logs: parsed });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant g\xFCnl\xFCkleri \xE7ekilemedi." });
   }
@@ -462,7 +494,8 @@ async function fetchMariaDbTelemetry() {
   }
   let connection;
   try {
-    const mysql = require2("mysql2/promise");
+    const mysqlMod = await import("mysql2/promise");
+    const mysql = mysqlMod.default ?? mysqlMod;
     connection = await mysql.createConnection({
       host,
       port,
@@ -504,58 +537,131 @@ async function fetchMariaDbTelemetry() {
 var handleLiveTelemetry = async (req, res) => {
   try {
     const { haUrl, haToken } = req.body ?? {};
-    const effectiveHaToken = typeof haToken === "string" && haToken.trim() ? haToken.trim() : process.env.HA_TOKEN?.trim() || process.env.SUPERVISOR_TOKEN?.trim() || "";
-    const candidates = getCoreUrlCandidates(haUrl);
+    const targets = getCoreTargets(haUrl, haToken);
     const hasSupervisor = Boolean(process.env.SUPERVISOR_TOKEN?.trim());
-    if (candidates.length === 0 && !hasSupervisor && !effectiveHaToken) {
+    if (targets.length === 0 && !hasSupervisor) {
       res.status(400).json({
         ok: false,
         connected: false,
-        error: "Home Assistant ba\u011Flant\u0131 bilgileri bulunamad\u0131. Ayarlar b\xF6l\xFCm\xFCnden HA URL ve Jeton giriniz."
+        error: "Home Assistant ba\u011Flant\u0131 bilgileri bulunamad\u0131. Ayarlar b\xF6l\xFCm\xFCnden HA URL ve Jeton giriniz.",
+        diagnostics: {
+          mode: "standalone",
+          hasSupervisorToken: false,
+          hasServerHaToken: Boolean(process.env.HA_TOKEN?.trim()),
+          coreTargetsCount: 0
+        }
       });
       return;
     }
-    const [configRes, statesRes, logsRes, coreLogText, hostInfo, hostStats, coreInfo, osInfo, addonsData, resolutionData, backupsData] = await Promise.all([
-      effectiveHaToken ? fetchCoreEndpoint(candidates, "api/config", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
-      effectiveHaToken ? fetchCoreEndpoint(candidates, "api/states", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
-      effectiveHaToken ? fetchCoreEndpoint(candidates, "api/error/all", effectiveHaToken) : Promise.resolve({ ok: false, data: null }),
+    const emptyCore = { ok: false, data: null };
+    const emptySup = { ok: false, data: null };
+    const [
+      configRes,
+      statesRes,
+      logsRes,
+      coreLogText,
+      hostInfoRes,
+      coreStatsRes,
+      supStatsRes,
+      coreInfoRes,
+      osInfoRes,
+      addonsRes,
+      resolutionRes,
+      backupsPrimaryRes
+    ] = await Promise.all([
+      targets.length > 0 ? fetchCoreEndpoint(targets, "api/config") : Promise.resolve(emptyCore),
+      targets.length > 0 ? fetchCoreEndpoint(targets, "api/states") : Promise.resolve(emptyCore),
+      targets.length > 0 ? fetchCoreEndpoint(targets, "api/error/all") : Promise.resolve(emptyCore),
       hasSupervisor ? fetchSupervisorTextEndpoint("core/logs") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("host/info") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("host/stats") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("core/info") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("os/info") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("addons") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("resolution/info") : Promise.resolve(null),
-      hasSupervisor ? fetchSupervisorEndpoint("backups/info") : Promise.resolve(null)
+      hasSupervisor ? fetchSupervisorEndpoint("host/info") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("core/stats") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("supervisor/stats") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("core/info") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("os/info") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("addons") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("resolution/info") : Promise.resolve(emptySup),
+      hasSupervisor ? fetchSupervisorEndpoint("backups") : Promise.resolve(emptySup)
     ]);
+    const backupsRes = backupsPrimaryRes.ok || !hasSupervisor ? backupsPrimaryRes : await fetchSupervisorEndpoint("backups/info");
+    let enrichedAddonsData = addonsRes.data;
+    const rawAddonList = Array.isArray(addonsRes.data?.addons) ? addonsRes.data.addons : null;
+    if (hasSupervisor && rawAddonList && rawAddonList.length > 0) {
+      const startedSlugs = rawAddonList.filter((a) => String(a?.state || "").toLowerCase() === "started" && typeof a?.slug === "string").slice(0, 25).map((a) => String(a.slug));
+      const statsEntries = await Promise.all(
+        startedSlugs.map(async (slug) => {
+          const st = await fetchSupervisorEndpoint(`addons/${encodeURIComponent(slug)}/stats`, 2500);
+          return [slug, st.ok ? st.data : null];
+        })
+      );
+      const statsBySlug = new Map(statsEntries);
+      enrichedAddonsData = {
+        ...addonsRes.data || {},
+        addons: rawAddonList.map((addon) => {
+          const st = statsBySlug.get(String(addon?.slug || ""));
+          return st ? { ...addon, ...st } : addon;
+        })
+      };
+    }
+    let coreStatsEnriched = coreStatsRes.data ? { ...coreStatsRes.data } : null;
+    if (coreStatsEnriched && typeof coreStatsEnriched.network_rx === "number" && typeof coreStatsEnriched.network_tx === "number") {
+      const now = Date.now();
+      const rx = Number(coreStatsEnriched.network_rx);
+      const tx = Number(coreStatsEnriched.network_tx);
+      if (prevCoreNetSample && now > prevCoreNetSample.at && now - prevCoreNetSample.at < 3e5 && rx >= prevCoreNetSample.rx && tx >= prevCoreNetSample.tx) {
+        const elapsedSec = Math.max(1, (now - prevCoreNetSample.at) / 1e3);
+        coreStatsEnriched.network_rx_kbps = Number(((rx - prevCoreNetSample.rx) / 1024 / elapsedSec).toFixed(1));
+        coreStatsEnriched.network_tx_kbps = Number(((tx - prevCoreNetSample.tx) / 1024 / elapsedSec).toFixed(1));
+      }
+      prevCoreNetSample = { rx, tx, at: now };
+    }
     let rawCoreLogText = coreLogText;
-    if (!Array.isArray(logsRes.data) && effectiveHaToken) {
-      rawCoreLogText = rawCoreLogText || await fetchCoreTextEndpoint(candidates, "api/error_log", effectiveHaToken);
+    if (!Array.isArray(logsRes.data) && (!rawCoreLogText || !rawCoreLogText.trim()) && targets.length > 0) {
+      rawCoreLogText = await fetchCoreTextEndpoint(targets, "api/error_log");
     }
     const structuredLogs = Array.isArray(logsRes.data) ? logsRes.data : [];
     const textLogs = rawCoreLogText ? parseHomeAssistantLogText(rawCoreLogText) : [];
     const logs = [...structuredLogs, ...textLogs].slice(-1500);
     const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
-    const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || hostStats || coreInfo);
+    const hasSupervisorData = Boolean(hostInfoRes.ok || coreStatsRes.ok || supStatsRes.ok || coreInfoRes.ok || osInfoRes.ok || addonsRes.ok);
+    const isConnected = Boolean(configRes.ok || statesRes.ok || hasSupervisorData);
     const databaseTelemetry = await fetchMariaDbTelemetry();
     res.json({
       ok: true,
       connected: isConnected,
-      source: hostInfo || hostStats || coreInfo ? "supervisor" : "direct_ha",
+      source: hasSupervisorData ? "supervisor" : "direct_ha",
       config: configRes.data || {},
       states: Array.isArray(statesRes.data) ? statesRes.data : [],
       supervisor: {
-        host: { ...hostInfo || {}, ...hostStats || {} },
-        core: coreInfo,
-        os: osInfo,
-        addons: addonsData,
-        resolution: resolutionData,
-        backups: backupsData
+        host: hostInfoRes.data || null,
+        coreStats: coreStatsEnriched,
+        supervisorStats: supStatsRes.data || null,
+        core: coreInfoRes.data || null,
+        os: osInfoRes.data || null,
+        addons: enrichedAddonsData,
+        resolution: resolutionRes.data || null,
+        backups: backupsRes.data || null
       },
       logs,
       logsSourceAvailable,
       statesSourceAvailable: statesRes.ok,
-      database: databaseTelemetry
+      database: databaseTelemetry,
+      diagnostics: {
+        mode: hasSupervisor ? "supervisor_addon" : "standalone",
+        hasSupervisorToken: hasSupervisor,
+        hasServerHaToken: Boolean(process.env.HA_TOKEN?.trim()),
+        coreTargets: targets.map((t) => t.label),
+        coreConfigStatus: configRes.status,
+        coreConfigError: configRes.error,
+        coreStatesStatus: statesRes.status,
+        coreStatesError: statesRes.error,
+        supervisorHostStatus: hostInfoRes.status,
+        supervisorHostError: hostInfoRes.error,
+        supervisorCoreStatsStatus: coreStatsRes.status,
+        supervisorAddonsStatus: addonsRes.status,
+        supervisorBackupsStatus: backupsRes.status,
+        mariadbConnected: databaseTelemetry.connected,
+        mariadbError: databaseTelemetry.error
+      }
     });
   } catch (err) {
     res.status(500).json({
@@ -574,22 +680,18 @@ app.post("/api/ha/update/install", async (req, res) => {
       res.status(400).json({ ok: false, error: "Ge\xE7ersiz Home Assistant update entity_id." });
       return;
     }
-    const suppliedToken = typeof req.body?.haToken === "string" ? req.body.haToken.trim() : "";
-    const effectiveToken = process.env.SUPERVISOR_TOKEN?.trim() || suppliedToken || process.env.HA_TOKEN?.trim() || "";
-    const haUrl = typeof req.body?.haUrl === "string" ? req.body.haUrl : "";
-    const candidates = getCoreUrlCandidates(haUrl);
-    if (!effectiveToken || candidates.length === 0) {
+    const targets = getCoreTargets(req.body?.haUrl, req.body?.haToken);
+    if (targets.length === 0) {
       res.status(400).json({ ok: false, error: "Home Assistant ba\u011Flant\u0131s\u0131 bulunamad\u0131." });
       return;
     }
     const result = await fetchCoreEndpoint(
-      candidates,
+      targets,
       "api/services/update/install",
-      effectiveToken,
       { method: "POST", body: JSON.stringify({ entity_id: entityId }) }
     );
     if (!result.ok) {
-      res.status(502).json({ ok: false, error: "Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131." });
+      res.status(502).json({ ok: false, error: `Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131 (${result.error || "hata"}).` });
       return;
     }
     res.json({ ok: true, accepted: true, entityId, message: "G\xFCncelleme iste\u011Fi Home Assistant taraf\u0131ndan kabul edildi." });
@@ -603,7 +705,11 @@ app.get("/api/runtime-info", (req, res) => {
   );
   res.json({
     isHaAddon,
-    hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim())
+    hasServerToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
+    defaultLanguage: process.env.HUB_LANGUAGE === "en" ? "en" : "tr",
+    defaultAutoDiagnose: process.env.HUB_AUTO_DIAGNOSE !== "false",
+    defaultNotifyService: process.env.HA_NOTIFY_SERVICE?.trim() || "notify.mobile_app",
+    version: "1.0.8"
   });
 });
 app.post("/api/git/token", (req, res) => {

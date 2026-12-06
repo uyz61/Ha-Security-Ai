@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.8
+- Fixed Home Assistant Supervisor/Core token-URL pairing so stale browser credentials never override the internal `SUPERVISOR_TOKEN` bridge (`401` fix).
+- Replaced invalid `host/stats` Supervisor call with real `/core/stats`, `/supervisor/stats`, `/addons/{slug}/stats`, and `/backups` endpoints, plus live network KB/s delta calculation.
+- Fixed ESM `mysql2/promise` dynamic import for MariaDB Recorder metrics and stripped ANSI color codes when parsing Supervisor `core/logs`.
+- Added 30-second live telemetry polling, transient error preservation, connection diagnostics in Settings, 14-day backup history mapping, and restored-entity orphan detection.
+
 ## 1.0.7
 - Disabled the external Supervisor watchdog probe that was repeatedly restarting the add-on when its internal-only Ingress port was not published on the host.
 - Kept the in-container `/health` endpoint available for diagnostics.

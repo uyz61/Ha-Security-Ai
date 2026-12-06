@@ -25,6 +25,17 @@ export interface HaConfigPayload {
   config_dir?: string;
 }
 
+export interface SupervisorStatsPayload {
+  cpu_percent?: number;
+  memory_percent?: number;
+  memory_usage?: number;
+  memory_limit?: number;
+  network_rx?: number;
+  network_tx?: number;
+  network_rx_kbps?: number;
+  network_tx_kbps?: number;
+}
+
 export interface SupervisorDataPayload {
   host?: {
     operating_system?: string;
@@ -38,14 +49,18 @@ export interface SupervisorDataPayload {
     memory_used?: number;
     memory_usage?: number;
     memory_limit?: number;
-    boot_timestamp?: number;
+    boot_timestamp?: number | string;
+    startup_time?: string;
   };
+  coreStats?: SupervisorStatsPayload | null;
+  supervisorStats?: SupervisorStatsPayload | null;
   core?: {
     version?: string;
     version_latest?: string;
     update_available?: boolean;
     arch?: string;
     ip_address?: string;
+    startup_time?: string;
   };
   os?: {
     version?: string;
@@ -102,9 +117,28 @@ export interface HaLogEntry {
   first_occurred?: number;
 }
 
+export interface LiveHaDiagnostics {
+  mode?: 'supervisor_addon' | 'standalone';
+  hasSupervisorToken?: boolean;
+  hasServerHaToken?: boolean;
+  coreTargets?: string[];
+  coreConfigStatus?: number;
+  coreConfigError?: string;
+  coreStatesStatus?: number;
+  coreStatesError?: string;
+  supervisorHostStatus?: number;
+  supervisorHostError?: string;
+  supervisorCoreStatsStatus?: number;
+  supervisorAddonsStatus?: number;
+  supervisorBackupsStatus?: number;
+  mariadbConnected?: boolean;
+  mariadbError?: string;
+}
+
 export interface LiveHaDataPayload {
   connected: boolean;
   source?: 'supervisor' | 'direct_ha';
+  error?: string;
   config?: HaConfigPayload;
   states?: HaEntityState[];
   supervisor?: SupervisorDataPayload;
@@ -119,12 +153,30 @@ export interface LiveHaDataPayload {
     topWriters?: Array<{ entityId: string; events24h: number }>;
     error?: string;
   };
+  diagnostics?: LiveHaDiagnostics;
 }
 
 function parseNumericSensor(state: HaEntityState | undefined): number | null {
   if (!state || state.state === 'unavailable' || state.state === 'unknown') return null;
   const num = parseFloat(state.state);
   return Number.isFinite(num) ? num : null;
+}
+
+function parseEpochMs(value: unknown): number | null {
+  if (typeof value === 'string' && value.trim()) {
+    const asNum = Number(value);
+    if (Number.isFinite(asNum)) {
+      return parseEpochMs(asNum);
+    }
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    if (value > 1e14) return Math.floor(value / 1000); // microseconds
+    if (value > 1e11) return value; // milliseconds
+    return value * 1000; // seconds
+  }
+  return null;
 }
 
 function sanitizeLogMessage(value: string): string {
@@ -184,19 +236,6 @@ export function mapHaTelemetryToSnapshot(
   next.automations = [];
   next.automationLinkedEntities = [];
 
-  if (payload.logsSourceAvailable !== true) {
-    next.security = [];
-    next.securityRestSummary = undefined;
-    next.securityExtraCount = 0;
-    next.watchdog.events = [];
-    next.watchdog.recentReloads = [];
-    next.logs.groups = [];
-  }
-  if (payload.statesSourceAvailable !== true) {
-    next.automations = [];
-    next.automationLinkedEntities = [];
-  }
-
   // 1. Versioning
   if (config.version) {
     next.haVersion = String(config.version);
@@ -212,55 +251,65 @@ export function mapHaTelemetryToSnapshot(
     next.osVersion = String(config.os_version);
   }
 
-  // 2. Hardware Resources (Supervisor takes precedence, fallback to HA sensor entities)
+  // 2. Hardware Resources (Host -> System Monitor sensors -> Supervisor Core container stats fallback)
+  let cpuMeasured = false;
+  let ramMeasured = false;
+  let diskMeasured = false;
+  let networkMeasured = false;
+
+  const cpuSensor = findStateByPatterns(states, [
+    /^sensor\.(processor_use|cpu_percent|system_monitor_processor_use|ha_system_hub_cpu)$/i,
+    /processor_use/i,
+    /cpu_percent/i,
+  ]);
+  const cpuSensorVal = parseNumericSensor(cpuSensor);
   if (typeof sup?.host?.cpu_percent === 'number' && Number.isFinite(sup.host.cpu_percent)) {
     next.resources.cpuPercent = Math.min(100, Math.max(0, Math.round(sup.host.cpu_percent)));
-  } else {
-    const cpuSensor = findStateByPatterns(states, [
-      /^sensor\.(processor_use|cpu_percent|system_monitor_processor_use|ha_system_hub_cpu)$/i,
-      /processor_use/i,
-      /cpu_percent/i,
-    ]);
-    const cpuVal = parseNumericSensor(cpuSensor);
-    if (cpuVal !== null) {
-      next.resources.cpuPercent = Math.min(100, Math.max(0, Math.round(cpuVal)));
-    }
+    cpuMeasured = true;
+  } else if (cpuSensorVal !== null) {
+    next.resources.cpuPercent = Math.min(100, Math.max(0, Math.round(cpuSensorVal)));
+    cpuMeasured = true;
+  } else if (typeof sup?.coreStats?.cpu_percent === 'number' && Number.isFinite(sup.coreStats.cpu_percent)) {
+    next.resources.cpuPercent = Math.min(100, Math.max(0, Math.round(sup.coreStats.cpu_percent)));
+    cpuMeasured = true;
   }
 
+  const ramSensor = findStateByPatterns(states, [
+    /^sensor\.(memory_use_percent|ram_percent|system_monitor_memory_use_percent|ha_system_hub_ram)$/i,
+    /memory_use_percent/i,
+  ]);
+  const ramSensorVal = parseNumericSensor(ramSensor);
   if (typeof sup?.host?.memory_percent === 'number' && Number.isFinite(sup.host.memory_percent)) {
     next.resources.ramPercent = Math.min(100, Math.max(0, Math.round(sup.host.memory_percent)));
+    ramMeasured = true;
   } else if (typeof sup?.host?.memory_usage === 'number' && typeof sup?.host?.memory_limit === 'number' && sup.host.memory_limit > 0) {
     next.resources.ramPercent = Math.min(100, Math.max(0, Math.round((sup.host.memory_usage / sup.host.memory_limit) * 100)));
+    ramMeasured = true;
   } else if (sup?.host?.memory_used && sup?.host?.memory_total) {
-    next.resources.ramPercent = Math.min(
-      100,
-      Math.max(0, Math.round((sup.host.memory_used / sup.host.memory_total) * 100))
-    );
-  } else {
-    const ramSensor = findStateByPatterns(states, [
-      /^sensor\.(memory_use_percent|ram_percent|system_monitor_memory_use_percent|ha_system_hub_ram)$/i,
-      /memory_use_percent/i,
-    ]);
-    const ramVal = parseNumericSensor(ramSensor);
-    if (ramVal !== null) {
-      next.resources.ramPercent = Math.min(100, Math.max(0, Math.round(ramVal)));
-    }
+    next.resources.ramPercent = Math.min(100, Math.max(0, Math.round((sup.host.memory_used / sup.host.memory_total) * 100)));
+    ramMeasured = true;
+  } else if (ramSensorVal !== null) {
+    next.resources.ramPercent = Math.min(100, Math.max(0, Math.round(ramSensorVal)));
+    ramMeasured = true;
+  } else if (typeof sup?.coreStats?.memory_percent === 'number' && Number.isFinite(sup.coreStats.memory_percent)) {
+    next.resources.ramPercent = Math.min(100, Math.max(0, Math.round(sup.coreStats.memory_percent)));
+    ramMeasured = true;
+  } else if (typeof sup?.coreStats?.memory_usage === 'number' && typeof sup?.coreStats?.memory_limit === 'number' && sup.coreStats.memory_limit > 0) {
+    next.resources.ramPercent = Math.min(100, Math.max(0, Math.round((sup.coreStats.memory_usage / sup.coreStats.memory_limit) * 100)));
+    ramMeasured = true;
   }
 
+  const diskSensor = findStateByPatterns(states, [
+    /^sensor\.(disk_use_percent|system_monitor_disk_use_percent|ha_system_hub_disk)$/i,
+    /disk_use_percent/i,
+  ]);
+  const diskSensorVal = parseNumericSensor(diskSensor);
   if (sup?.host?.disk_used !== undefined && sup?.host?.disk_total && sup.host.disk_total > 0) {
-    next.resources.diskPercent = Math.min(
-      100,
-      Math.max(0, Math.round((sup.host.disk_used / sup.host.disk_total) * 100))
-    );
-  } else {
-    const diskSensor = findStateByPatterns(states, [
-      /^sensor\.(disk_use_percent|system_monitor_disk_use_percent|ha_system_hub_disk)$/i,
-      /disk_use_percent/i,
-    ]);
-    const diskVal = parseNumericSensor(diskSensor);
-    if (diskVal !== null) {
-      next.resources.diskPercent = Math.min(100, Math.max(0, Math.round(diskVal)));
-    }
+    next.resources.diskPercent = Math.min(100, Math.max(0, Math.round((sup.host.disk_used / sup.host.disk_total) * 100)));
+    diskMeasured = true;
+  } else if (diskSensorVal !== null) {
+    next.resources.diskPercent = Math.min(100, Math.max(0, Math.round(diskSensorVal)));
+    diskMeasured = true;
   }
 
   const tempSensor = findStateByPatterns(states, [
@@ -281,6 +330,20 @@ export function mapHaTelemetryToSnapshot(
     next.resources.load1m = Number(loadVal.toFixed(2));
   }
 
+  const netInSensor = findStateByPatterns(states, [/network_throughput_in/i, /network_in/i]);
+  const netOutSensor = findStateByPatterns(states, [/network_throughput_out/i, /network_out/i]);
+  const netInVal = parseNumericSensor(netInSensor);
+  const netOutVal = parseNumericSensor(netOutSensor);
+  if (typeof sup?.coreStats?.network_rx_kbps === 'number' && typeof sup?.coreStats?.network_tx_kbps === 'number') {
+    next.resources.networkInKbps = sup.coreStats.network_rx_kbps;
+    next.resources.networkOutKbps = sup.coreStats.network_tx_kbps;
+    networkMeasured = true;
+  } else if (netInVal !== null || netOutVal !== null) {
+    next.resources.networkInKbps = Math.max(0, Math.round(netInVal ?? 0));
+    next.resources.networkOutKbps = Math.max(0, Math.round(netOutVal ?? 0));
+    networkMeasured = true;
+  }
+
   // 3. Uptime
   const uptimeSensor = findStateByPatterns(states, [
     /^sensor\.(last_boot|uptime|system_monitor_last_boot)$/i,
@@ -293,14 +356,18 @@ export function mapHaTelemetryToSnapshot(
     } else {
       const rawNum = parseFloat(uptimeSensor.state);
       if (!isNaN(rawNum)) {
-        // If state is in days, convert to hours; if in hours, keep
         const uom = String(uptimeSensor.attributes?.unit_of_measurement || '').toLowerCase();
         next.uptimeHours = uom.includes('d') ? Math.round(rawNum * 24) : Math.round(rawNum);
       }
     }
-  } else if (sup?.host?.boot_timestamp) {
-    const hours = Math.max(1, Math.round((Date.now() - sup.host.boot_timestamp * 1000) / (1000 * 60 * 60)));
-    next.uptimeHours = hours;
+  } else {
+    const bootMs =
+      parseEpochMs(sup?.host?.boot_timestamp) ??
+      parseEpochMs(sup?.host?.startup_time) ??
+      parseEpochMs(sup?.core?.startup_time);
+    if (bootMs !== null) {
+      next.uptimeHours = Math.max(1, Math.round((Date.now() - bootMs) / (1000 * 60 * 60)));
+    }
   }
 
   // 4. Containers / Add-ons from Supervisor
@@ -316,14 +383,14 @@ export function mapHaTelemetryToSnapshot(
         state: mappedState,
         version: String(a.version || '—'),
         updateAvailable: typeof a.update_available === 'boolean' ? a.update_available : undefined,
-        cpuPercent: typeof a.cpu_percent === 'number' ? Math.round(a.cpu_percent) : null,
+        cpuPercent: typeof a.cpu_percent === 'number' ? Number(a.cpu_percent.toFixed(1)) : null,
         memoryMb: memMb,
       };
     });
     next.containers = realContainers;
   }
 
-  // 5. Database Size (via sensors)
+  // 5. Database Size (via MariaDB or Recorder sensors)
   const dbSensor = findStateByPatterns(states, [
     /^sensor\.(home_assistant_v2_db_size|recorder_database_size|ha_system_hub_database_size)$/i,
     /db_size/i,
@@ -337,6 +404,7 @@ export function mapHaTelemetryToSnapshot(
     next.database.topWriters = payload.database.topWriters || [];
     next.database.connectionError = undefined;
   } else if (dbVal !== null) {
+    next.database.engine = 'SQLite';
     const uom = String(dbSensor?.attributes?.unit_of_measurement || '').toUpperCase();
     if (uom.includes('GB') || uom.includes('GIB')) {
       next.database.sizeMb = Math.round(dbVal * 1024);
@@ -399,7 +467,8 @@ export function mapHaTelemetryToSnapshot(
   const unavailableEntities = states.filter((s) => {
     const domain = s.entity_id.split('.')[0];
     if (!silentDomains.includes(domain)) return false;
-    if (s.entity_id.includes('battery')) return false; // avoid duplicate with batteries
+    if (s.entity_id.includes('battery')) return false;
+    if (s.attributes?.restored === true) return false;
     return s.state === 'unavailable' || s.state === 'unknown';
   });
 
@@ -428,7 +497,29 @@ export function mapHaTelemetryToSnapshot(
       };
     });
     next.silentDevices = realSilent;
+  }
 
+  // 7b. Restored / Orphan Entities derived from Home Assistant state machine (attributes.restored === true)
+  const restoredEntities = states.filter((s) => s.attributes?.restored === true && (s.state === 'unavailable' || s.state === 'unknown'));
+  if (restoredEntities.length > 0) {
+    next.orphans = {
+      entities: restoredEntities.length,
+      devices: 0,
+      removedCount: 0,
+      ignoredCount: 0,
+      items: restoredEntities.slice(0, 30).map((s) => {
+        const changedAt = s.last_changed ? Date.parse(s.last_changed) : Number.NaN;
+        const daysAgo = Number.isFinite(changedAt) ? Math.max(0, Math.floor((Date.now() - changedAt) / 86400000)) : null;
+        return {
+          id: s.entity_id,
+          name: String(s.attributes?.friendly_name || s.entity_id),
+          entityId: s.entity_id,
+          integration: s.entity_id.split('.')[0] || 'homeassistant',
+          reason: 'integration_removed' as const,
+          durationLabel: daysAgo === null ? '—' : (lang === 'tr' ? `${daysAgo} gün` : `${daysAgo}d`),
+        };
+      }),
+    };
   }
 
   // 8. Updates from Home Assistant Entities
@@ -451,19 +542,43 @@ export function mapHaTelemetryToSnapshot(
     }
   }
 
-  // 9. Backups from Supervisor
-  if (Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0) {
-    const sorted = [...sup.backups.backups].sort((a, b) => {
+  // 9. Backups from Supervisor (real 14-day history)
+  const backupList = Array.isArray(sup?.backups?.backups) ? sup.backups.backups : null;
+  if (backupList && backupList.length > 0) {
+    const sorted = [...backupList].sort((a, b) => {
       const da = a.date ? Date.parse(a.date) : 0;
       const db = b.date ? Date.parse(b.date) : 0;
       return db - da;
     });
     const latest = sorted[0];
     if (latest && latest.date) {
-      const hoursAgo = Math.max(0, Math.round((Date.now() - Date.parse(latest.date)) / (1000 * 60 * 60)));
-      next.backups.lastSuccessHoursAgo = hoursAgo;
-      next.backups.lastFailed = false;
+      const parsedLatest = Date.parse(latest.date);
+      if (Number.isFinite(parsedLatest)) {
+        const hoursAgo = Math.max(0, Math.round((Date.now() - parsedLatest) / (1000 * 60 * 60)));
+        next.backups.lastSuccessHoursAgo = hoursAgo;
+        next.backups.lastFailed = false;
+        next.backups.nextBackupInHours = Math.max(0, 24 - (hoursAgo % 24));
+      }
     }
+    const backupDays = new Set<string>();
+    for (const b of backupList) {
+      if (!b.date) continue;
+      const ms = Date.parse(b.date);
+      if (Number.isFinite(ms)) {
+        backupDays.add(new Date(ms).toISOString().slice(0, 10));
+      }
+    }
+    const history: ('ok' | 'bad' | 'skip')[] = [];
+    const now = Date.now();
+    for (let d = 13; d >= 0; d--) {
+      const key = new Date(now - d * 86400000).toISOString().slice(0, 10);
+      history.push(backupDays.has(key) ? 'ok' : 'skip');
+    }
+    next.backups.dailyHistory = history;
+  } else if (backupList && backupList.length === 0) {
+    next.backups.lastSuccessHoursAgo = 999;
+    next.backups.lastFailed = false;
+    next.backups.dailyHistory = [];
   }
 
   // 10. Real Faults from Home Assistant Logs
@@ -543,7 +658,7 @@ export function mapHaTelemetryToSnapshot(
       : 'Only failed-login indicators in accessible Core logs were checked; this is not a full security audit.';
   }
 
-  // 13. Log-derived integration recovery signals (not a standalone watchdog daemon).
+  // 13. Log-derived integration recovery signals
   const recoveryPattern = /failed to set up|setup failed|unable to set up|retrying setup|platform .* not ready|config entry .* failed|giving up.*setup/i;
   const recoveryLogs = logEntries.filter((entry) => recoveryPattern.test(toLogText(entry)));
   const recoveryGroups = new Map<string, HaLogEntry[]>();
@@ -624,7 +739,7 @@ export function mapHaTelemetryToSnapshot(
   for (const entry of logEntries) {
     const level = String(entry.level || '').toUpperCase();
     if (level !== 'ERROR' && level !== 'CRITICAL' && level !== 'WARNING' && level !== 'WARN') continue;
-    if (typeof entry.timestamp !== 'number' || entry.timestamp < oneDayAgo) continue;
+    if (typeof entry.timestamp === 'number' && entry.timestamp < oneDayAgo) continue;
     const domain = String(entry.domain || entry.name || 'homeassistant');
     const current = logGroups.get(domain) || { errors: 0, warnings: 0, lastSeen: 0, sample: '' };
     if (level === 'ERROR' || level === 'CRITICAL') current.errors += Math.max(1, Number(entry.count || 1));
@@ -644,27 +759,26 @@ export function mapHaTelemetryToSnapshot(
   }
 
   next.dataAvailability = {
-    temperature: parseNumericSensor(findStateByPatterns(states, [/processor_temperature/i, /cpu_temperature/i])) !== null,
-    network: false,
-    load: parseNumericSensor(findStateByPatterns(states, [/load_1m/i])) !== null,
-    system: Boolean(
-      (typeof sup?.host?.cpu_percent === 'number' || parseNumericSensor(findStateByPatterns(states, [/processor_use/i, /cpu_percent/i])) !== null) &&
-      (typeof sup?.host?.memory_percent === 'number' || (typeof sup?.host?.memory_used === 'number' && typeof sup?.host?.memory_total === 'number' && sup.host.memory_total > 0) || (typeof sup?.host?.memory_usage === 'number' && typeof sup?.host?.memory_limit === 'number' && sup.host.memory_limit > 0) || parseNumericSensor(findStateByPatterns(states, [/memory_use_percent/i])) !== null) &&
-      ((typeof sup?.host?.disk_used === 'number' && typeof sup?.host?.disk_total === 'number' && sup.host.disk_total > 0) || parseNumericSensor(findStateByPatterns(states, [/disk_use_percent/i])) !== null)
-    ),
+    temperature: tempVal !== null,
+    network: networkMeasured,
+    load: loadVal !== null,
+    cpu: cpuMeasured,
+    ram: ramMeasured,
+    disk: diskMeasured,
+    system: cpuMeasured || ramMeasured || diskMeasured,
     containers: Array.isArray(sup?.addons?.addons) && sup.addons.addons.length > 0,
-    database: payload.database?.connected === true || parseNumericSensor(findStateByPatterns(states, [/db_size/i, /database_size/i])) !== null,
+    database: payload.database?.connected === true || dbVal !== null,
     security: payload.logsSourceAvailable === true,
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
-    automations: payload.statesSourceAvailable === true && payload.logsSourceAvailable === true,
-    marketplace: payload.statesSourceAvailable === true && updateEntities.length > 0,
-    backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
+    automations: payload.statesSourceAvailable === true,
+    marketplace: payload.statesSourceAvailable === true,
+    backups: backupList !== null,
     purge: false,
     git_sync: false,
     silent: payload.statesSourceAvailable === true,
-    batteries: payload.statesSourceAvailable === true && batteryStates.length > 0,
-    orphans: false,
+    batteries: payload.statesSourceAvailable === true,
+    orphans: payload.statesSourceAvailable === true,
   };
 
   return { snapshot: next, newFaults };

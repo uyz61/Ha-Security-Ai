@@ -1,5 +1,6 @@
 import { BellRing, CheckCircle2, CloudDownload, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { LiveHaDiagnostics } from '../lib/haTelemetryMapper';
 import type { Language } from '../lib/systemHubEngine';
 
 export interface HubSettings {
@@ -16,6 +17,8 @@ interface SettingsViewProps {
   settings: HubSettings;
   isHaAddon?: boolean;
   haConnected?: boolean;
+  haError?: string | null;
+  diagnostics?: LiveHaDiagnostics | null;
   onChangeLang: (lang: Language) => void;
   onToggleDarkMode: () => void;
   onSaveSettings: (next: HubSettings) => void;
@@ -29,6 +32,8 @@ export function SettingsView({
   settings,
   isHaAddon = false,
   haConnected = false,
+  haError = null,
+  diagnostics = null,
   onChangeLang,
   onToggleDarkMode,
   onSaveSettings,
@@ -39,12 +44,16 @@ export function SettingsView({
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
+
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
     onSaveSettings(draft);
     setStatusMsg({
       ok: true,
-      text: lang === 'tr' ? 'Ayarlar kaydedildi.' : 'Settings saved.',
+      text: lang === 'tr' ? 'Ayarlar kaydedildi ve bağlantı yenileniyor.' : 'Settings saved and reconnecting.',
     });
   }
 
@@ -163,13 +172,32 @@ export function SettingsView({
           {isHaAddon && (
             <div className="rounded-lg bg-sky-50/80 p-3 text-xs text-sky-900 border border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/60">
               <p className="font-semibold">
-                {lang === 'tr' ? '✓ Home Assistant Eklenti Dahili Köprüsü Devrede' : '✓ Home Assistant Add-on Internal Bridge Active'}
+                {lang === 'tr' ? 'Home Assistant Eklenti Dahili Köprüsü Etkin' : 'Home Assistant Add-on Internal Bridge Enabled'}
               </p>
               <p className="mt-0.5 text-sky-700 dark:text-sky-300">
                 {lang === 'tr'
                   ? 'Eklenti, Home Assistant Core ve Supervisor API ile doğrudan dahili ağ üzerinden bağlanır. URL veya Token girmeniz gerekmez (isteğe bağlı harici instance bağlantısı için doldurabilirsiniz).'
                   : 'The add-on communicates automatically with Home Assistant Core & Supervisor via internal bridge. Specifying URL/Token is optional.'}
               </p>
+            </div>
+          )}
+
+          {(haError || diagnostics) && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+              <div className="font-semibold text-slate-900 dark:text-slate-100">
+                {lang === 'tr' ? 'Bağlantı Tanılama Özeti' : 'Connection Diagnostics'}
+              </div>
+              {haError && <p className="mt-1 text-red-700 dark:text-red-400">{haError}</p>}
+              {diagnostics && (
+                <div className="mt-1.5 grid grid-cols-1 gap-1 font-mono text-[11px] sm:grid-cols-2">
+                  <span>Core /api/config: {diagnostics.coreConfigStatus ?? diagnostics.coreConfigError ?? '—'}</span>
+                  <span>Core /api/states: {diagnostics.coreStatesStatus ?? diagnostics.coreStatesError ?? '—'}</span>
+                  <span>Supervisor /host/info: {diagnostics.supervisorHostStatus ?? diagnostics.supervisorHostError ?? '—'}</span>
+                  <span>Supervisor /core/stats: {diagnostics.supervisorCoreStatsStatus ?? '—'}</span>
+                  <span>Supervisor /addons: {diagnostics.supervisorAddonsStatus ?? '—'}</span>
+                  <span>MariaDB: {diagnostics.mariadbConnected ? 'OK' : (diagnostics.mariadbError || '—')}</span>
+                </div>
+              )}
             </div>
           )}
 

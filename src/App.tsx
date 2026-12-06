@@ -18,7 +18,7 @@ import { SettingsView, type HubSettings } from './components/SettingsView';
 import { StatusOverview } from './components/StatusOverview';
 import { GROUP_LABELS, UI_COPY } from './lib/i18n';
 import type { GitStatusPayload } from './lib/gitHelpers';
-import { mapHaTelemetryToSnapshot, type LiveHaDataPayload } from './lib/haTelemetryMapper';
+import { mapHaTelemetryToSnapshot, type LiveHaDataPayload, type LiveHaDiagnostics } from './lib/haTelemetryMapper';
 import { fetchApiJson } from './lib/safeFetch';
 import { createEmptySnapshot, INITIAL_FAULTS, INITIAL_NOTIFICATIONS } from './lib/seedData';
 import {
@@ -137,21 +137,44 @@ export default function App() {
       window.location.port === '8099'
     );
   });
+  const [runtimeChecked, setRuntimeChecked] = useState(false);
   const [githubDrawerOpen, setGithubDrawerOpen] = useState(false);
   const [gitStatus, setGitStatus] = useState<GitStatusPayload | null>(null);
   const [loadingGitStatus, setLoadingGitStatus] = useState(false);
   const [pushingGit, setPushingGit] = useState(false);
   const [pushFeedback, setPushFeedback] = useState<{ ok: boolean; text: string; webUrl?: string } | null>(null);
   const [haConnected, setHaConnected] = useState<boolean>(false);
+  const [haError, setHaError] = useState<string | null>(null);
+  const [haDiagnostics, setHaDiagnostics] = useState<LiveHaDiagnostics | null>(null);
 
   useEffect(() => {
-    fetchApiJson<{ isHaAddon?: boolean }>('api/runtime-info')
+    fetchApiJson<{
+      isHaAddon?: boolean;
+      defaultLanguage?: Language;
+      defaultAutoDiagnose?: boolean;
+      defaultNotifyService?: string;
+    }>('api/runtime-info')
       .then(({ ok, data }) => {
-        if (ok && typeof data?.isHaAddon === 'boolean') {
-          setIsHaAddon(data.isHaAddon);
+        if (ok && data) {
+          if (typeof data.isHaAddon === 'boolean') {
+            setIsHaAddon(data.isHaAddon);
+          }
+          if (!localStorage.getItem(STORAGE_KEYS.lang) && (data.defaultLanguage === 'en' || data.defaultLanguage === 'tr')) {
+            setLang(data.defaultLanguage);
+          }
+          if (!localStorage.getItem(STORAGE_KEYS.settings)) {
+            setSettings((prev) => ({
+              ...prev,
+              autoDiagnoseOnFault: typeof data.defaultAutoDiagnose === 'boolean' ? data.defaultAutoDiagnose : prev.autoDiagnoseOnFault,
+              haNotifyService: data.defaultNotifyService || prev.haNotifyService,
+            }));
+          }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setRuntimeChecked(true);
+      });
   }, []);
 
   const refreshGitStatus = useCallback(async () => {
@@ -232,13 +255,17 @@ export default function App() {
 
   const fetchLiveHaTelemetry = useCallback(async () => {
     try {
-      const { ok, data } = await fetchApiJson<LiveHaDataPayload>('api/ha/live-telemetry', {
+      const { ok, status, data } = await fetchApiJson<LiveHaDataPayload>('api/ha/live-telemetry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ haUrl: settings.haUrl, haToken: settings.haToken }),
       });
+      if (data?.diagnostics) {
+        setHaDiagnostics(data.diagnostics);
+      }
       if (ok && data && data.connected) {
         setHaConnected(true);
+        setHaError(null);
         setSnapshot((prev) => {
           const { snapshot: nextSnapshot, newFaults } = mapHaTelemetryToSnapshot(prev, data, lang);
           if (newFaults.length > 0) {
@@ -255,16 +282,23 @@ export default function App() {
         });
       } else {
         setHaConnected(false);
-        setSnapshot(createEmptySnapshot());
+        setHaError(data?.error || null);
+        if (status === 400 || status === 401 || status === 403) {
+          setSnapshot(createEmptySnapshot());
+        }
       }
-    } catch {
+    } catch (err) {
       setHaConnected(false);
-      setSnapshot(createEmptySnapshot());
+      setHaError(err instanceof Error ? err.message : null);
     }
   }, [settings.haUrl, settings.haToken, lang]);
 
   useEffect(() => {
-    fetchLiveHaTelemetry();
+    void fetchLiveHaTelemetry();
+    const timer = window.setInterval(() => {
+      void fetchLiveHaTelemetry();
+    }, 30000);
+    return () => window.clearInterval(timer);
   }, [fetchLiveHaTelemetry]);
 
   useEffect(() => {
@@ -317,7 +351,7 @@ export default function App() {
       }
     }
 
-    if (settings.haUrl && settings.haToken) {
+    if (isHaAddon || (settings.haUrl && settings.haToken)) {
       channels.push('ha_notify');
       fetch('api/ha/notify', {
         method: 'POST',
@@ -331,7 +365,7 @@ export default function App() {
           notificationId: `system_hub_ai_${fault.id}`,
         }),
       }).catch(() => {
-        // Best-effort live bridge when user configured HA credentials
+        // Best-effort live bridge when add-on or user HA credentials are present
       });
     }
 
@@ -614,7 +648,7 @@ export default function App() {
             </div>
 
             <div className="relative z-10 flex w-full items-center justify-end gap-1.5 sm:w-auto">
-              {!isHaAddon && (
+              {runtimeChecked && !isHaAddon && (
                 <button
                   type="button"
                   onClick={() => {
@@ -770,16 +804,30 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
-        {(!haConnected || areas.some((area) => area.dataAvailable === false)) && (
-          <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-            <strong>
-              {!haConnected
-                ? (lang === 'tr' ? 'Canlı Home Assistant bağlantısı yok.' : 'No live Home Assistant connection.')
-                : (lang === 'tr' ? 'Bazı modüllerde gerçek veri kaynağı yok.' : 'Some modules have no live data source.')}
-            </strong>{' '}
-            {lang === 'tr'
-              ? 'Veri alınamayan alanlar “Veri yok” olarak gösterilir; sağlıklı kabul edilmez.'
-              : 'Modules without data are marked “No data” and are not counted as healthy.'}
+        {!haConnected && (
+          <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <div>
+              <strong>
+                {lang === 'tr' ? 'Canlı Home Assistant bağlantısı kurulamadı.' : 'No live Home Assistant connection.'}
+              </strong>{' '}
+              <span>
+                {haError ||
+                  (isHaAddon
+                    ? (lang === 'tr'
+                        ? 'Dahili Supervisor/Core köprüsü yanıt vermedi; ayrıntılar için Ayarlar > Bağlantı Tanılama bölümüne bakın.'
+                        : 'Internal Supervisor/Core bridge did not respond; check Settings > Connection Diagnostics.')
+                    : (lang === 'tr'
+                        ? 'Canlı veri çekmek için Ayarlar bölümünden Home Assistant URL ve Erişim Jetonu giriniz.'
+                        : 'Enter your Home Assistant URL and Access Token in Settings to stream live data.'))}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveNav('settings')}
+              className="rounded-lg border border-amber-400/70 bg-white/80 px-3 py-1 text-xs font-semibold text-amber-950 hover:bg-white dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+            >
+              {t.navSettings}
+            </button>
           </div>
         )}
         {activeNav === 'status' && (
@@ -851,6 +899,8 @@ export default function App() {
             settings={settings}
             isHaAddon={isHaAddon}
             haConnected={haConnected}
+            haError={haError}
+            diagnostics={haDiagnostics}
             onChangeLang={setLang}
             onToggleDarkMode={() => setDarkMode((d) => !d)}
             onSaveSettings={setSettings}
