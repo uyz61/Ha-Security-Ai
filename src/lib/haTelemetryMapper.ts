@@ -147,6 +147,18 @@ export function mapHaTelemetryToSnapshot(
 
   const next: SystemHubSnapshot = JSON.parse(JSON.stringify(base));
   const newFaults: FaultRecord[] = [];
+  if (payload.logsSourceAvailable !== true) {
+    next.security = [];
+    next.securityRestSummary = undefined;
+    next.securityExtraCount = 0;
+    next.watchdog.events = [];
+    next.watchdog.recentReloads = [];
+    next.logs.groups = [];
+  }
+  if (payload.statesSourceAvailable !== true) {
+    next.automations = [];
+    next.automationLinkedEntities = [];
+  }
 
   // 1. Versioning
   if (config.version) {
