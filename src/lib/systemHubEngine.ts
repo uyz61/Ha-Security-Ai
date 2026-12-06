@@ -327,7 +327,9 @@ export function evaluateModuleStatuses(
     evaluateTone(r.cpuPercent, th.cpu[0], th.cpu[1]),
     evaluateTone(r.ramPercent, th.ram[0], th.ram[1]),
     evaluateTone(r.diskPercent, th.disk[0], th.disk[1]),
-    evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
+    ...(snapshot.dataAvailability?.temperature === false
+      ? []
+      : [evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1])]),
   ];
   const sysBase: Tone = sysTones.includes('bad') ? 'bad' : sysTones.includes('warn') ? 'warn' : 'good';
 
