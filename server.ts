@@ -371,7 +371,7 @@ async function fetchSupervisorTextEndpoint(subPath: string): Promise<string | nu
 
 function parseHomeAssistantLogText(raw: string): Array<Record<string, unknown>> {
   return raw.split(/\r?\n/).filter(Boolean).slice(-1500).map((line) => {
-    const match = line.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s+(?:\([^)]*\)\s+)?(?:\[([^\]]+)\]\s*)?(.*)$/i);
+    const match = line.match(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?\s+(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s+(?:\([^)]*\)\s+)?(?:\[([^\]]+)\]\s*)?(.*)$/i);
     if (!match) return { level: 'INFO', domain: 'homeassistant', message: line.slice(0, 2000), timestamp: undefined };
     const timestamp = Date.parse(match[1]);
     return {
