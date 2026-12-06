@@ -540,13 +540,13 @@ export function ModulesView({
                 dark={dark}
                 refreshing={refreshingKey === 'watchdog'}
                 onRefresh={() =>
-                  pulseRefresh('watchdog', tr ? 'Watchdog entegrasyon durumu yenilendi.' : 'Watchdog refreshed.')
+                  pulseRefresh('watchdog', tr ? 'Core günlüklerindeki kurulum sinyalleri yenilendi.' : 'Core log recovery signals refreshed.')
                 }
               >
                 <div className="grid grid-cols-3 gap-2.5">
                   <HubStatBox
                     value={events.length}
-                    label={tr ? 'Erişilemeyen' : 'Unavailable'}
+                    label={tr ? 'Kurulum hatası' : 'Setup errors'}
                     tone={events.length > 0 ? 'warn' : 'neutral'}
                   />
                   <HubStatBox value="—" label={tr ? 'Gerçek yeniden yükleme verisi yok' : 'Reload data unavailable'} />
@@ -752,7 +752,7 @@ export function ModulesView({
                     <span className="inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-600 dark:text-slate-300">
                       <Link2 className="h-3.5 w-3.5" />
                       <span>
-                        {tr ? 'BAĞLI ERİŞİLEMEYEN VARLIKLAR' : 'UNAVAILABLE LINKED ENTITIES'}
+                        {tr ? 'ERİŞİLEMEYEN OTOMASYONLAR' : 'UNAVAILABLE AUTOMATIONS'}
                       </span>
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-500 dark:text-slate-400">
@@ -775,8 +775,8 @@ export function ModulesView({
                           tone="warn"
                           monoPrimary
                           icon={<Link2 className="h-4 w-4" />}
-                          primary={le.entityId}
-                          secondary={le.automationName}
+                          primary={le.automationName}
+                          secondary={le.entityId}
                           rightPrimary={le.state}
                         />
                       ))}
