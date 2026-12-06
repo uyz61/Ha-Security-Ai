@@ -331,8 +331,9 @@ export function evaluateModuleStatuses(
   ];
   const sysBase: Tone = sysTones.includes('bad') ? 'bad' : sysTones.includes('warn') ? 'warn' : 'good';
 
-  const downContainers = snapshot.containers.filter((c) => c.state !== 'started');
-  const contBase: Tone = downContainers.length > 0 ? 'bad' : snapshot.containers.some((c) => c.updateAvailable) ? 'warn' : 'good';
+  const downContainers = snapshot.containers.filter((c) => c.state === 'stopped' || c.state === 'error');
+  const unknownContainers = snapshot.containers.filter((c) => c.state === 'unknown');
+  const contBase: Tone = downContainers.length > 0 ? 'bad' : unknownContainers.length > 0 ? 'info' : snapshot.containers.some((c) => c.updateAvailable === true) ? 'warn' : 'good';
 
   const dbRatio = snapshot.database.sizeMb / Math.max(1, snapshot.database.maxSizeMb);
   const dbBase: Tone = dbRatio >= 1 ? 'warn' : dbRatio >= 0.85 ? 'info' : 'good';
@@ -423,9 +424,9 @@ export function evaluateModuleStatuses(
             ? `${snapshot.security.filter((s) => s.severity === 'critical').length || snapshot.security.length} güvenlik uyarısı`
             : `${snapshot.security.length} security points`
           : tr
-            ? 'Güvenli'
-            : 'All good',
-      details: snapshot.security[0]?.title ?? (tr ? 'Açık tespit edilmedi' : 'No exposures found'),
+            ? 'Başarısız giriş izi yok'
+            : 'No failed-login indicators',
+      details: snapshot.security[0]?.title ?? (tr ? 'Erişilebilen Core günlüklerinde eşleşme yok' : 'No matches in accessible Core logs'),
       faultCount: (unresolvedByModule.get('security') ?? []).length,
     },
     {
