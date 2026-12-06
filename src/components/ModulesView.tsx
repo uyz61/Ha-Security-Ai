@@ -433,7 +433,7 @@ export function ModulesView({
             const critCount = snapshot.security.filter((s) => s.severity === 'critical').length;
             const warnCount = snapshot.security.filter((s) => s.severity === 'warning').length;
             const securityAvailable = hasLiveData('security');
-            const secTone: Tone = !securityAvailable ? 'info' : critCount > 0 ? 'bad' : warnCount > 0 ? 'warn' : 'good';
+            const secTone: Tone = !securityAvailable ? 'info' : critCount > 0 ? 'bad' : warnCount > 0 ? 'warn' : 'info';
             const displayed = secExpanded ? snapshot.security : snapshot.security.slice(0, 6);
 
             const secIcon = (cat: string) => {
@@ -447,8 +447,8 @@ export function ModulesView({
             return (
               <HubCard
                 title={tr ? 'Güvenlik' : 'Security'}
-                subtitle={securityAvailable ? (tr ? '15 dakika önce tarandı' : 'Scanned 15 minutes ago') : (tr ? 'Canlı güvenlik taraması bağlı değil' : 'No live security audit source')}
-                statusText={!securityAvailable ? (tr ? 'Veri yok · güvenli olduğu doğrulanmadı' : 'No data · security is not verified') : (tr ? `${critCount} düzeltilecek · ${warnCount + (snapshot.securityExtraCount ?? 0)} kontrol` : `${critCount} to fix · ${warnCount + (snapshot.securityExtraCount ?? 0)} to check`)}
+                subtitle={securityAvailable ? (tr ? 'Home Assistant Core günlükleri taranıyor' : 'Scanning Home Assistant Core logs') : (tr ? 'Günlük kaynağına erişilemiyor' : 'Core log source unavailable')}
+                statusText={!securityAvailable ? (tr ? 'Veri yok · güvenlik doğrulanmadı' : 'No data · security unverified') : (critCount + warnCount > 0 ? (tr ? `${critCount + warnCount} şüpheli günlük kaydı` : `${critCount + warnCount} suspicious log entries`) : (tr ? 'Başarısız giriş izi bulunmadı' : 'No failed-login indicators found'))}
                 tone={secTone}
                 scene="security"
                 icon={<ShieldAlert className="h-5 w-5" />}
@@ -506,28 +506,11 @@ export function ModulesView({
                     </button>
                   )}
 
-                  {secExpanded && (
-                    <div className="space-y-2">
-                      <HubRow
-                        tone="warn"
-                        icon={<KeyRound className="h-4 w-4" />}
-                        primary="secrets.yaml"
-                        secondary={tr ? '2 zayıf şifre politikası uyarısı' : '2 weak credential hints'}
-                        rightPrimary={tr ? 'Zayıf' : 'Weak'}
-                      />
-                    </div>
-                  )}
-
                   <HubRow
-                    tone="good"
-                    icon={<CheckCircle2 className="h-4 w-4" />}
-                    primary={tr ? 'Diğer güvenlik kontrolleri yolunda' : 'The rest is in order'}
-                    secondary={
-                      snapshot.securityRestSummary ??
-                      (tr
-                        ? 'HTTPS aktif · IP yasaklama açık · 2FA etkin'
-                        : 'HTTPS · IP ban on · 1 of 2 admins with 2FA')
-                    }
+                    tone="info"
+                    icon={<HelpCircle className="h-4 w-4" />}
+                    primary={tr ? 'Denetim kapsamı' : 'Audit scope'}
+                    secondary={snapshot.securityRestSummary || (tr ? 'Yalnızca erişilebilen günlükler incelenir.' : 'Only accessible logs are inspected.')}
                   />
                 </div>
               </HubCard>
@@ -545,13 +528,13 @@ export function ModulesView({
             const recent = snapshot.watchdog.recentReloads ?? [];
             const gaveUpCount = events.filter((e) => e.kind === 'gave_up' || e.kind === 'reload_failed').length;
             const watchdogAvailable = hasLiveData('watchdog');
-            const wdTone: Tone = !watchdogAvailable ? 'info' : gaveUpCount > 0 ? 'bad' : events.length > 0 ? 'warn' : 'good';
+            const wdTone: Tone = !watchdogAvailable ? 'info' : gaveUpCount > 0 ? 'bad' : events.length > 0 ? 'warn' : 'info';
 
             return (
               <HubCard
-                title="Watchdog"
-                subtitle={watchdogAvailable ? (tr ? '2 dakika önce kontrol edildi' : 'Checked 2 minutes ago') : (tr ? 'Watchdog veri kaynağı bağlı değil' : 'No Watchdog data source')}
-                statusText={!watchdogAvailable ? (tr ? 'Veri yok' : 'No data') : (tr ? `${events.length} ulaşılamıyor · ${gaveUpCount} vazgeçildi` : `${events.length} unavailable · ${gaveUpCount} given up`)}
+                title={tr ? 'Entegrasyon Kurtarma İzleyicisi' : 'Integration Recovery Monitor'}
+                subtitle={watchdogAvailable ? (tr ? 'Home Assistant Core günlüklerinden' : 'From Home Assistant Core logs') : (tr ? 'Core günlük kaynağına erişilemiyor' : 'Core log source unavailable')}
+                statusText={!watchdogAvailable ? (tr ? 'Veri yok' : 'No data') : (events.length > 0 ? (tr ? `${events.length} kurulum hatası` : `${events.length} setup errors`) : (tr ? 'Eşleşen kurulum hatası bulunmadı' : 'No matching setup errors found'))}
                 tone={wdTone}
                 scene="watchdog"
                 icon={<ShieldOff className="h-5 w-5" />}
@@ -575,14 +558,14 @@ export function ModulesView({
                 </div>
 
                 <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'ULAŞILAMAYAN ENTEGRASYONLAR' : 'UNAVAILABLE INTEGRATIONS'}
+                  {tr ? 'GÜNLÜKLERDEKİ KURULUM HATALARI' : 'SETUP ERRORS IN LOGS'}
                 </div>
                 <div className="space-y-2">
                   {events.length === 0 ? (
                     <HubRow
-                      tone="good"
-                      icon={<CheckCircle2 className="h-4 w-4" />}
-                      primary={tr ? 'Tüm entegrasyonlar sağlıklı' : 'All integrations healthy'}
+                      tone={watchdogAvailable ? 'info' : 'info'}
+                      icon={<HelpCircle className="h-4 w-4" />}
+                      primary={!watchdogAvailable ? (tr ? 'Günlük verisi yok' : 'No log data') : (tr ? 'Erişilebilen günlüklerde kurulum hatası bulunmadı' : 'No setup failures found in accessible logs')}
                     />
                   ) : (
                     events.map((ev) => {
@@ -613,42 +596,10 @@ export function ModulesView({
                                   module: 'watchdog',
                                   integration: ev.integration,
                                   severity: 'critical',
-                                  title: `Watchdog ${ev.integration} entegrasyonundan vazgeçti`,
+                                  title: `Core log: ${ev.integration} setup failure`,
                                   rawError: ev.details,
                                 })}
-                              <button
-                                type="button"
-                                title={tr ? 'Entegrasyonu yeniden yükle' : 'Reload integration'}
-                                onClick={() => {
-                                  onUpdateSnapshot((prev) => ({
-                                    ...prev,
-                                    watchdog: {
-                                      ...prev.watchdog,
-                                      events: prev.watchdog.events.filter((item) => item.id !== ev.id),
-                                      recentReloads: [
-                                        {
-                                          ...ev,
-                                          id: `reload-${Date.now()}`,
-                                          kind: 'reloaded' as const,
-                                          attempts: 1,
-                                          relativeTime: tr ? 'Az önce' : 'Just now',
-                                          details: `${ev.domain ?? ev.entryId} · manuel reload`,
-                                        },
-                                        ...(prev.watchdog.recentReloads ?? []),
-                                      ].slice(0, 5),
-                                    },
-                                  }));
-                                  pulseRefresh(
-                                    'watchdog',
-                                    tr
-                                      ? `${ev.integration} manuel olarak yeniden yüklendi.`
-                                      : `${ev.integration} reloaded.`
-                                  );
-                                }}
-                                className="grid h-8 w-8 place-items-center rounded-full border border-red-200 bg-white text-[#d1383e] transition-colors hover:bg-red-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-300"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" />
-                              </button>
+
                             </div>
                           }
                         />
@@ -658,7 +609,7 @@ export function ModulesView({
                 </div>
 
                 <div className="pt-1 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-                  {tr ? 'SON YENİDEN YÜKLEMELER' : 'RECENT RELOADS'}
+                  {tr ? 'SON GÜNLÜK KAYITLARI' : 'RECENT LOG ENTRIES'}
                 </div>
                 <div className="space-y-2">
                   {recent.map((r) => {
@@ -707,14 +658,14 @@ export function ModulesView({
                         : `Last failure ${failedAutos[0].lastTriggered}`
                       : !automationsAvailable
                         ? (tr ? 'Otomasyon verisi yok' : 'No automation data')
-                        : tr ? 'Kesintisiz çalışıyor' : 'Operating cleanly'
+                        : tr ? 'Erişilebilen kaynaklarda hata bulunmadı' : 'No failures found in accessible sources'
                   }
                   statusText={
                     !automationsAvailable
                       ? (tr ? 'Veri yok' : 'No data')
                       : totalProblems > 0
                         ? tr ? `${totalProblems} sorun` : `${totalProblems} problems`
-                        : tr ? 'Sorunsuz' : 'Healthy'
+                        : tr ? 'Erişilebilen kaynaklarda hata bulunmadı' : 'No failures found in accessible sources'
                   }
                   tone={autoTone}
                   scene="automations"
