@@ -542,7 +542,7 @@ export function mapHaTelemetryToSnapshot(
     state: state.state,
   }));
   const automationFailureLogs = logEntries.filter((entry) =>
-    /automation\.[a-z0-9_]+/i.test(toLogText(entry)) &&
+    /automation(?:\.[a-z0-9_]+|\b)/i.test(`${entry.domain || ''} ${toLogText(entry)}`) &&
     /error|failed|exception|traceback|not found|unable to/i.test(toLogText(entry))
   );
   const issueMap = new Map<string, { entries: HaLogEntry[]; name: string }>();
