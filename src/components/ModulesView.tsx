@@ -582,7 +582,7 @@ export function ModulesView({
                             ? tr
                               ? 'Bekleme süresi'
                               : 'Grace period'
-                            : `${ev.attempts}/${ev.maxAttempts ?? 3} ${tr ? 'deneme' : 'reloads'}`;
+                            : `${ev.attempts} ${tr ? 'günlük kaydı' : 'log entries'}`;
 
                       return (
                         <HubRow
