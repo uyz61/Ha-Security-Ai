@@ -58,6 +58,7 @@ interface ModulesViewProps {
   activeGroup: GroupId;
   snapshot: SystemHubSnapshot;
   onUpdateSnapshot: (updater: (prev: SystemHubSnapshot) => SystemHubSnapshot) => void;
+  onRefreshTelemetry: () => Promise<void>;
   onDiagnoseTelemetry: (payload: {
     module: ModuleId;
     integration: string;
@@ -141,6 +142,7 @@ export function ModulesView({
   snapshot,
   onUpdateSnapshot,
   onDiagnoseTelemetry,
+  onRefreshTelemetry,
 }: ModulesViewProps) {
   const t = UI_COPY[lang];
   const tr = lang === 'tr';
@@ -454,9 +456,10 @@ export function ModulesView({
                 icon={<ShieldAlert className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'security'}
-                onRefresh={() =>
-                  pulseRefresh('security', tr ? 'Güvenlik denetimi yeniden tarandı.' : 'Security audit refreshed.')
-                }
+                onRefresh={() => {
+                  void onRefreshTelemetry();
+                  pulseRefresh('security', tr ? 'Home Assistant günlükleri yeniden alınıyor.' : 'Refreshing Home Assistant logs.');
+                }}
               >
                 <div className="space-y-2">
                   {displayed.map((sec) => (
@@ -539,9 +542,10 @@ export function ModulesView({
                 icon={<ShieldOff className="h-5 w-5" />}
                 dark={dark}
                 refreshing={refreshingKey === 'watchdog'}
-                onRefresh={() =>
-                  pulseRefresh('watchdog', tr ? 'Core günlüklerindeki kurulum sinyalleri yenilendi.' : 'Core log recovery signals refreshed.')
-                }
+                onRefresh={() => {
+                  void onRefreshTelemetry();
+                  pulseRefresh('watchdog', tr ? 'Core günlükleri yeniden alınıyor.' : 'Refreshing Core logs.');
+                }}
               >
                 <div className="grid grid-cols-3 gap-2.5">
                   <HubStatBox
@@ -644,12 +648,10 @@ export function ModulesView({
                   icon={<Bot className="h-5 w-5" />}
                   dark={dark}
                   refreshing={refreshingKey === 'automations'}
-                  onRefresh={() =>
-                    pulseRefresh(
-                      'automations',
-                      tr ? 'Otomasyon izleme kayıtları güncellendi.' : 'Automation monitor refreshed.'
-                    )
-                  }
+                  onRefresh={() => {
+                    void onRefreshTelemetry();
+                    pulseRefresh('automations', tr ? 'Otomasyon durumları ve günlükler yenileniyor.' : 'Refreshing automation states and logs.');
+                  }}
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <HubStatBox
