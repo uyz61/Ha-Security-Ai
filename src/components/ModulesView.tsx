@@ -1064,16 +1064,16 @@ export function ModulesView({
           {(() => {
             const lowCount = snapshot.batteries.filter((b) => b.low).length;
             const unavailCount = snapshot.batteries.filter((b) => b.unavailable).length;
-            const batterySourceAvailable = hasLiveData('batteries');
-            const batteriesAvailable = batterySourceAvailable && snapshot.batteries.length > 0;
+            const batteryStatesReadable = hasLiveData('silent');
+            const batteriesAvailable = hasLiveData('batteries') && snapshot.batteries.length > 0;
             const bTone: Tone = !batteriesAvailable ? 'info' : unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title={tr ? 'Piller' : 'Batteries'}
-                subtitle={!batterySourceAvailable ? (tr ? 'Pil sensörü verisi okunamadı' : 'Battery sensor data unavailable') : `${snapshot.batteries.length} ${tr ? 'pil sensörü bulundu' : 'battery sensors found'}`}
-                statusText={!batterySourceAvailable ? (tr ? 'Veri yok' : 'No data') : snapshot.batteries.length === 0 ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
-                tone={!batterySourceAvailable ? 'info' : bTone}
+                subtitle={!batteryStatesReadable ? (tr ? 'Home Assistant varlık verisi okunamadı' : 'Home Assistant entity data unavailable') : `${snapshot.batteries.length} ${tr ? 'pil sensörü bulundu' : 'battery sensors found'}`}
+                statusText={!batteryStatesReadable ? (tr ? 'Veri yok' : 'No data') : snapshot.batteries.length === 0 ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
+                tone={!batteryStatesReadable ? 'info' : bTone}
                 scene="batteries"
                 icon={<BatteryWarning className="h-5 w-5" />}
                 dark={dark}
@@ -1093,7 +1093,7 @@ export function ModulesView({
               >
                 <div className="space-y-2">
                   {snapshot.batteries.length === 0 ? (
-                    <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={!batterySourceAvailable ? (tr ? 'Pil verisi mevcut değil.' : 'Battery data is unavailable.') : (tr ? 'Home Assistant içinde pil sensörü bulunamadı.' : 'No battery sensors found in Home Assistant.')} />
+                    <HubRow tone="info" icon={<HelpCircle className="h-4 w-4" />} primary={!batteryStatesReadable ? (tr ? 'Home Assistant pil verisi mevcut değil.' : 'Home Assistant battery data is unavailable.') : (tr ? 'Home Assistant içinde pil sensörü bulunamadı.' : 'No battery sensors found in Home Assistant.')} />
                   ) : snapshot.batteries.map((bat) => {
                     const rowTone = bat.unavailable
                       ? 'bad'
