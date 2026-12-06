@@ -567,7 +567,7 @@ export function ModulesView({
                     label={tr ? 'Erişilemeyen' : 'Unavailable'}
                     tone={events.length > 0 ? 'warn' : 'neutral'}
                   />
-                  <HubStatBox value={recent.length + 1} label={tr ? 'Yeniden yükleme' : 'Reloads'} />
+                  <HubStatBox value={watchdogAvailable ? recent.length + 1 : '—'} label={tr ? 'Yeniden yükleme' : 'Reloads'} />
                   <HubStatBox
                     value={snapshot.watchdog.ignoredCount ?? 0}
                     label={tr ? 'Yok sayılan' : 'Ignored'}
@@ -1070,31 +1070,20 @@ export function ModulesView({
             const g = snapshot.gitSync;
             const liveChangedFiles = g.changedFileList ?? [];
             const liveChangedCount = g.changedFiles;
-            const liveBranch = g.branch;
-            const liveRemoteLabel = g.remoteRepo || 'homeassistant-config';
-            const liveCommitHash = g.lastCommitHash || '3f9c2ab';
-            const liveCommitMsg = g.lastCommitMessage || 'chore(config): automated sync';
-            const liveCommitAgo = g.lastCommitAgo || '42 dk önce';
+            const gitAvailable = hasLiveData('git_sync');
+            const liveBranch = gitAvailable ? (g.branch || '—') : '—';
+            const liveRemoteLabel = gitAvailable ? (g.remoteRepo || '—') : '—';
+            const liveCommitHash = gitAvailable ? (g.lastCommitHash || '—') : '—';
+            const liveCommitMsg = gitAvailable ? (g.lastCommitMessage || (tr ? 'Commit verisi yok' : 'No commit data')) : (tr ? 'Git bağlantısı yok' : 'Git source unavailable');
+            const liveCommitAgo = gitAvailable ? (g.lastCommitAgo || '—') : '—';
 
-            const gTone: Tone = g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
+            const gTone: Tone = !gitAvailable ? 'info' : g.lastError ? 'bad' : liveChangedCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title="Git Sync"
                 subtitle={`${liveBranch} → ${liveRemoteLabel}`}
-                statusText={
-                  g.lastError
-                    ? tr
-                      ? 'Hata'
-                      : 'Error'
-                    : liveChangedCount > 0
-                      ? tr
-                        ? 'Değişiklik var'
-                        : 'Changes'
-                      : tr
-                        ? 'Temiz'
-                        : 'Clean'
-                }
+                statusText={!gitAvailable ? (tr ? 'Git verisi yok' : 'No Git data') : (g.lastError ? (tr ? 'Hata' : 'Error') : liveChangedCount > 0 ? (tr ? 'Değişiklik var' : 'Changes') : (tr ? 'Temiz' : 'Clean'))}
                 tone={gTone}
                 scene="git"
                 icon={<GitBranch className="h-5 w-5" />}
@@ -1203,11 +1192,7 @@ export function ModulesView({
             return (
               <HubCard
                 title={tr ? 'Yedeklemeler' : 'Backups'}
-                subtitle={
-                  tr
-                    ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde`
-                    : `Next backup in ${bk.nextBackupInHours}h`
-                }
+                subtitle={!backupsAvailable ? (tr ? 'Yedekleme kaynağı bağlı değil' : 'Backup source unavailable') : (tr ? `Sonraki otomatik yedekleme ${bk.nextBackupInHours} saat içinde` : `Next backup in ${bk.nextBackupInHours}h`)}
                 statusText={!backupsAvailable ? (tr ? 'Yedekleme verisi yok' : 'No backup data') : (bk.lastFailed ? (tr ? 'Son yedekleme başarısız' : 'Backup failed') : (tr ? `${bk.lastSuccessHoursAgo} sa önce alındı` : `${bk.lastSuccessHoursAgo}h ago`))}
                 tone={bkTone}
                 scene="backups"
@@ -1292,17 +1277,14 @@ export function ModulesView({
           {(() => {
             const lowCount = snapshot.batteries.filter((b) => b.low).length;
             const unavailCount = snapshot.batteries.filter((b) => b.unavailable).length;
-            const bTone: Tone = unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
+            const batteriesAvailable = hasLiveData('batteries') && snapshot.batteries.length > 0;
+            const bTone: Tone = !batteriesAvailable ? 'info' : unavailCount > 0 || lowCount >= 3 ? 'bad' : lowCount > 0 ? 'warn' : 'good';
 
             return (
               <HubCard
                 title={tr ? 'Piller' : 'Batteries'}
                 subtitle={`${snapshot.batteries.length} ${tr ? 'pil sensörü izleniyor' : 'battery sensors tracked'}`}
-                statusText={
-                  tr
-                    ? `${lowCount} düşük · ${unavailCount} erişilemiyor`
-                    : `${lowCount} low · ${unavailCount} unavailable`
-                }
+                statusText={!batteriesAvailable ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found') : (tr ? `${lowCount} düşük · ${unavailCount} erişilemiyor` : `${lowCount} low · ${unavailCount} unavailable`)}
                 tone={bTone}
                 scene="batteries"
                 icon={<BatteryWarning className="h-5 w-5" />}
@@ -1647,7 +1629,7 @@ export function ModulesView({
               return (
                 <HubCard
                   title={tr ? 'Sessiz Cihazlar' : 'Silent Devices'}
-                  subtitle={`${snapshot.silentDevices.length} ${tr ? 'cihaz izleniyor' : 'devices monitored'}`}
+                  subtitle={silentAvailable ? (tr ? 'Home Assistant varlık durumları tarandı' : 'Home Assistant entity states scanned') : (tr ? 'Cihaz durumu verisi yok' : 'No device state data')}
                   statusText={
                     silentCount > 0
                       ? tr
