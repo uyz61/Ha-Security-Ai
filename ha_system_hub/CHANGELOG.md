@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+- Published the tested Home Assistant add-on update on the default branch so Supervisor can detect version 1.0.2.
+- Includes the v1.0.1 security hardening, live telemetry availability handling, and log-derived diagnostics.
+- Test checklist: see `TESTING.md`.
+
+
 ## 1.0.1
 - Hardened Home Assistant API access against browser-supplied URL/redirect abuse and disabled direct host-port exposure.
 - Added live telemetry availability handling; unavailable sources are shown as unknown instead of fabricated healthy/demo values.
