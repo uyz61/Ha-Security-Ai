@@ -566,9 +566,11 @@ export function mapHaTelemetryToSnapshot(
 
   // 15. Aggregate real log groups for the reliability screen.
   const logGroups = new Map<string, { errors: number; warnings: number; lastSeen: number; sample: string }>();
+  const oneDayAgo = Math.floor(Date.now() / 1000) - 24 * 60 * 60;
   for (const entry of logEntries) {
     const level = String(entry.level || '').toUpperCase();
     if (level !== 'ERROR' && level !== 'CRITICAL' && level !== 'WARNING' && level !== 'WARN') continue;
+    if (typeof entry.timestamp !== 'number' || entry.timestamp < oneDayAgo) continue;
     const domain = String(entry.domain || entry.name || 'homeassistant');
     const current = logGroups.get(domain) || { errors: 0, warnings: 0, lastSeen: 0, sample: '' };
     if (level === 'ERROR' || level === 'CRITICAL') current.errors += Math.max(1, Number(entry.count || 1));
