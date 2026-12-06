@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import mysql from 'mysql2/promise';
+import { createRequire } from 'node:module';
 import {
   parseGitStatusPorcelain,
   sanitizeGitOutput,
@@ -18,6 +18,8 @@ import {
 } from './src/lib/gitHelpers';
 
 const execFileAsync = promisify(execFile);
+const require = createRequire(import.meta.url);
+const mysql = require('mysql2/promise');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
@@ -441,7 +443,7 @@ async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
     return { connected: false, engine: 'MariaDB', error: 'MariaDB bağlantı ayarları geçersiz.' };
   }
 
-  let connection: mysql.Connection | undefined;
+  let connection: any;
   try {
     connection = await mysql.createConnection({
       host, port, user, password, database,
