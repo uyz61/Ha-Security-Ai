@@ -112,14 +112,18 @@ export function StatusOverview({
       ? 'text-[#a1272b] dark:text-red-400'
       : health.tone === 'warn'
         ? 'text-[#925902] dark:text-amber-400'
-        : 'text-[#256b29] dark:text-emerald-400';
+        : health.tone === 'info'
+          ? 'text-[#1d5ec4] dark:text-sky-400'
+          : 'text-[#256b29] dark:text-emerald-400';
 
   const healthCircle =
     health.tone === 'bad'
       ? 'bg-[#f6e2e2] text-[#d1383e] dark:bg-red-950/60 dark:text-red-400'
       : health.tone === 'warn'
         ? 'bg-[#f6ebd3] text-[#bd7b06] dark:bg-amber-950/60 dark:text-amber-400'
-        : 'bg-[#e4f1e6] text-[#2e7d32] dark:bg-emerald-950/60 dark:text-emerald-400';
+        : health.tone === 'info'
+          ? 'bg-[#e3eefb] text-[#2563eb] dark:bg-sky-950/60 dark:text-sky-300'
+          : 'bg-[#e4f1e6] text-[#2e7d32] dark:bg-emerald-950/60 dark:text-emerald-400';
 
   return (
     <div className="space-y-5">
