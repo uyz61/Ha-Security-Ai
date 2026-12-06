@@ -37,7 +37,7 @@ import {
   UserX,
   XCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GitStatusPayload } from '../lib/gitHelpers';
 import { GROUP_LABELS, UI_COPY } from '../lib/i18n';
 import {
