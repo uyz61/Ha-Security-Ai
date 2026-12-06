@@ -463,7 +463,7 @@ async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
       const [dailyRows] = await connection.query(
         'SELECT COUNT(*) AS total FROM states WHERE last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY)'
       );
-      topWriters = writerRows.map((row) => ({
+      topWriters = writerRows.map((row: any) => ({
         entityId: String(row.entity_id),
         events24h: Number(row.events24h || 0),
       }));
