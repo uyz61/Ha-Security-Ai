@@ -791,7 +791,6 @@ export default function App() {
         {activeNav === 'status' && (
           <StatusOverview
             lang={lang}
-            haConnected={haConnected}
             health={health}
             areas={areas}
             faults={faults}
