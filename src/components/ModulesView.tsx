@@ -1383,17 +1383,9 @@ export function ModulesView({
           <div className="space-y-5">
             <HubCard
               title={tr ? 'Yetim Varlıklar' : 'Orphan Entities'}
-              subtitle={tr ? '2 dakika önce tarandı' : 'Scanned 2 minutes ago'}
-              statusText={
-                activeOrphans.length > 0
-                  ? tr
-                    ? `${activeOrphans.length} yetim`
-                    : `${activeOrphans.length} orphans`
-                  : tr
-                    ? 'Temiz'
-                    : 'Clean'
-              }
-              tone={activeOrphans.length > 0 ? 'warn' : 'good'}
+              subtitle={hasLiveData('orphans') ? (tr ? '2 dakika önce tarandı' : 'Scanned 2 minutes ago') : (tr ? 'Yetim taraması henüz desteklenmiyor' : 'Orphan scan is not available yet')}
+              statusText={!hasLiveData('orphans') ? (tr ? 'Veri yok' : 'No data') : activeOrphans.length > 0 ? (tr ? `${activeOrphans.length} yetim` : `${activeOrphans.length} orphans`) : (tr ? 'Temiz' : 'Clean')}
+              tone={!hasLiveData('orphans') ? 'info' : activeOrphans.length > 0 ? 'warn' : 'good'}
               scene="orphans"
               icon={<Ghost className="h-5 w-5" />}
               dark={dark}
