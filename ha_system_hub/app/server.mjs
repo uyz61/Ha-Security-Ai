@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import express from "express";
+import { createRequire } from "node:module";
 
 // src/lib/gitHelpers.ts
 var GITHUB_SLUG_RE = /^[A-Za-z0-9_.-]+$/;
@@ -109,6 +110,8 @@ function stripRemoteCredentials(remoteUrl) {
 
 // server.ts
 var execFileAsync = promisify(execFile);
+var require2 = createRequire(import.meta.url);
+var mysql = require2("mysql2/promise");
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var PORT = Number(process.env.PORT || 3e3);
@@ -446,6 +449,55 @@ app.post("/api/ha/fetch-logs", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : "Home Assistant g\xFCnl\xFCkleri \xE7ekilemedi." });
   }
 });
+async function fetchMariaDbTelemetry() {
+  const host = process.env.MARIADB_HOST?.trim() || "core-mariadb";
+  const port = Number(process.env.MARIADB_PORT || 3306);
+  const database = process.env.MARIADB_DATABASE?.trim() || "homeassistant";
+  const user = process.env.MARIADB_USERNAME?.trim() || "homeassistant";
+  const password = process.env.MARIADB_PASSWORD || "";
+  if (!password) {
+    return { connected: false, engine: "MariaDB", error: "MariaDB parolas\u0131 eklenti yap\u0131land\u0131rmas\u0131nda girilmemi\u015F." };
+  }
+  if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535 || !/^[a-zA-Z0-9_$-]{1,64}$/.test(database) || !/^[a-zA-Z0-9_$-]{1,64}$/.test(user)) {
+    return { connected: false, engine: "MariaDB", error: "MariaDB ba\u011Flant\u0131 ayarlar\u0131 ge\xE7ersiz." };
+  }
+  let connection;
+  try {
+    connection = await mysql.createConnection({
+      host,
+      port,
+      user,
+      password,
+      database,
+      connectTimeout: 5e3,
+      enableKeepAlive: true
+    });
+    const [sizeRows] = await connection.query(
+      "SELECT COALESCE(SUM(data_length + index_length), 0) AS size_bytes FROM information_schema.tables WHERE table_schema = DATABASE()"
+    );
+    const sizeMb = Math.round(Number(sizeRows?.[0]?.size_bytes || 0) / (1024 * 1024));
+    let statesPerDay = 0;
+    let topWriters = [];
+    try {
+      const [writerRows] = await connection.query(
+        "SELECT sm.entity_id, COUNT(*) AS events24h FROM states s INNER JOIN states_meta sm ON sm.metadata_id = s.metadata_id WHERE s.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY) GROUP BY sm.entity_id ORDER BY events24h DESC LIMIT 10"
+      );
+      topWriters = writerRows.map((row) => ({
+        entityId: String(row.entity_id),
+        events24h: Number(row.events24h || 0)
+      }));
+      statesPerDay = topWriters.reduce((sum, row) => sum + row.events24h, 0);
+    } catch {
+    }
+    return { connected: true, engine: "MariaDB", sizeMb, statesPerDay, topWriters };
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    const safeMessage = code === "ECONNREFUSED" ? "MariaDB ba\u011Flant\u0131s\u0131 reddedildi. Eklenti a\u011F\u0131n\u0131, host ve portu kontrol edin." : code === "ER_ACCESS_DENIED_ERROR" ? "MariaDB kullan\u0131c\u0131 ad\u0131 veya parolas\u0131 kabul edilmedi." : code === "ER_BAD_DB_ERROR" ? "Belirtilen MariaDB veritaban\u0131 bulunamad\u0131." : "MariaDB ba\u011Flant\u0131s\u0131 kurulamad\u0131. Host, port ve kullan\u0131c\u0131 izinlerini kontrol edin.";
+    return { connected: false, engine: "MariaDB", error: safeMessage };
+  } finally {
+    await connection?.end().catch(() => void 0);
+  }
+}
 var handleLiveTelemetry = async (req, res) => {
   try {
     const { haUrl, haToken } = req.body ?? {};
@@ -482,6 +534,7 @@ var handleLiveTelemetry = async (req, res) => {
     const logs = [...structuredLogs, ...textLogs].slice(-1500);
     const logsSourceAvailable = logsRes.ok || rawCoreLogText !== null;
     const isConnected = Boolean(configRes.ok || statesRes.ok || hostInfo || hostStats || coreInfo);
+    const databaseTelemetry = await fetchMariaDbTelemetry();
     res.json({
       ok: true,
       connected: isConnected,
@@ -498,7 +551,8 @@ var handleLiveTelemetry = async (req, res) => {
       },
       logs,
       logsSourceAvailable,
-      statesSourceAvailable: statesRes.ok
+      statesSourceAvailable: statesRes.ok,
+      database: databaseTelemetry
     });
   } catch (err) {
     res.status(500).json({
