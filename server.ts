@@ -19,7 +19,6 @@ import {
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
-const mysql = require('mysql2/promise');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
@@ -102,7 +101,7 @@ app.set('trust proxy', false);
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/health', '/healthz'], (_req: Request, res: Response) => {
-  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.0.4' });
+  res.json({ ok: true, service: 'ha-system-hub-ai', version: '1.0.6' });
 });
 
 app.post('/api/ai/diagnose', async (req: Request, res: Response) => {
@@ -445,6 +444,7 @@ async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
 
   let connection: any;
   try {
+    const mysql = require('mysql2/promise');
     connection = await mysql.createConnection({
       host, port, user, password, database,
       connectTimeout: 5000,
