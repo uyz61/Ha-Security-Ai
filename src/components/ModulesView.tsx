@@ -1331,8 +1331,8 @@ export function ModulesView({
                                 module: 'silent',
                                 integration: dev.protocol,
                                 severity: 'warning',
-                                title: `${dev.name} (${dev.protocol}) ${dev.lastSeenMinutesAgo} dakikadır sessiz`,
-                                rawError: `Device '${dev.name}' via ${dev.protocol} last heard ${dev.lastSeenMinutesAgo}m ago (LQI=${dev.signalLqi ?? 'unknown'}).`,
+                                title: `${dev.name} (${dev.protocol}) ${dev.unavailableMinutes == null ? 'süresi bilinmiyor' : `${dev.unavailableMinutes} dakikadır erişilemiyor`}`,
+                                rawError: `Device '${dev.name}' via ${dev.protocol} unavailable for ${dev.unavailableMinutes == null ? 'an unknown duration' : `${dev.unavailableMinutes} minutes`} (LQI=${dev.signalLqi ?? 'unknown'}).`,
                               })
                             : undefined
                         }
