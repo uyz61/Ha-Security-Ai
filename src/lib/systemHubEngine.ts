@@ -558,7 +558,7 @@ export function evaluateModuleStatuses(
       module: 'batteries',
       group: 'devices',
       tone: worstToneFromFaults('batteries', batBase),
-      headline: lowBats.length > 0 ? (tr ? `${lowBats.length} değiştirilmeli` : `${lowBats.length} to replace`) : tr ? 'Piller iyi' : 'Batteries healthy',
+      headline: snapshot.batteries.length === 0\n        ? (tr ? 'Pil sensörü bulunamadı' : 'No battery sensors found')\n        : lowBats.length > 0\n          ? (tr ? `${lowBats.length} değiştirilmeli` : `${lowBats.length} to replace`)\n          : tr ? 'Piller iyi' : 'Batteries healthy',
       details:
         lowBats
           .slice(0, 2)
