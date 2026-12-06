@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prepare:
@@ -40,7 +40,41 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build_matrix: ${{ steps.matrix.outputs.matrix }}
+    permissions:
+      contents: write
     steps:
+      - name: Check out source branch for generated runtime bundle
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Bun for runtime bundle generation
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install root dependencies for runtime bundle
+        run: bun install --frozen-lockfile
+
+      - name: Generate committed add-on runtime bundle
+        run: bun run build:addon
+
+      - name: Commit generated add-on runtime for Home Assistant source builds
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TARGET_REF: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ha_system_hub/app/dist ha_system_hub/app/server.mjs
+          if git diff --cached --quiet; then
+            echo "Generated runtime bundle is already up to date."
+            exit 0
+          fi
+          git commit -m "build: sync generated add-on runtime bundle"
+          git push origin "HEAD:${TARGET_REF}"
+
       - name: Prepare build matrix
         id: matrix
         uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
