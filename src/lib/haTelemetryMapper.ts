@@ -453,6 +453,9 @@ export function mapHaTelemetryToSnapshot(
   }
 
   next.dataAvailability = {
+    temperature: parseNumericSensor(findStateByPatterns(states, [/processor_temperature/i, /cpu_temperature/i])) !== null,
+    network: false,
+    load: parseNumericSensor(findStateByPatterns(states, [/load_1m/i])) !== null,
     system: Boolean(
       (typeof sup?.host?.cpu_percent === 'number' || parseNumericSensor(findStateByPatterns(states, [/processor_use/i, /cpu_percent/i])) !== null) &&
       (typeof sup?.host?.memory_percent === 'number' || (typeof sup?.host?.memory_used === 'number' && typeof sup?.host?.memory_total === 'number' && sup.host.memory_total > 0) || parseNumericSensor(findStateByPatterns(states, [/memory_use_percent/i])) !== null) &&
