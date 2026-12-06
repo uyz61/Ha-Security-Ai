@@ -111,6 +111,14 @@ export interface LiveHaDataPayload {
   logs?: HaLogEntry[];
   logsSourceAvailable?: boolean;
   statesSourceAvailable?: boolean;
+  database?: {
+    connected: boolean;
+    engine: 'MariaDB';
+    sizeMb?: number;
+    statesPerDay?: number;
+    topWriters?: Array<{ entityId: string; events24h: number }>;
+    error?: string;
+  };
 }
 
 function parseNumericSensor(state: HaEntityState | undefined): number | null {
@@ -322,7 +330,12 @@ export function mapHaTelemetryToSnapshot(
     /database_size/i,
   ]);
   const dbVal = parseNumericSensor(dbSensor);
-  if (dbVal !== null) {
+  if (payload.database?.connected) {
+    next.database.engine = 'MariaDB';
+    next.database.sizeMb = Number(payload.database.sizeMb || 0);
+    next.database.statesPerDay = Number(payload.database.statesPerDay || 0);
+    next.database.topWriters = payload.database.topWriters || [];
+  } else if (dbVal !== null) {
     const uom = String(dbSensor?.attributes?.unit_of_measurement || '').toUpperCase();
     if (uom.includes('GB') || uom.includes('GIB')) {
       next.database.sizeMb = Math.round(dbVal * 1024);
@@ -637,7 +650,7 @@ export function mapHaTelemetryToSnapshot(
       ((typeof sup?.host?.disk_used === 'number' && typeof sup?.host?.disk_total === 'number' && sup.host.disk_total > 0) || parseNumericSensor(findStateByPatterns(states, [/disk_use_percent/i])) !== null)
     ),
     containers: Array.isArray(sup?.addons?.addons) && sup.addons.addons.length > 0,
-    database: parseNumericSensor(findStateByPatterns(states, [/db_size/i, /database_size/i])) !== null,
+    database: payload.database?.connected === true || parseNumericSensor(findStateByPatterns(states, [/db_size/i, /database_size/i])) !== null,
     security: payload.logsSourceAvailable === true,
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
