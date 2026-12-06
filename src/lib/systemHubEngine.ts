@@ -387,7 +387,11 @@ export function evaluateModuleStatuses(
       module: 'system',
       group: 'system',
       tone: worstToneFromFaults('system', sysBase),
-      headline: sysBase === 'good' ? (tr ? 'Tümü normal' : 'All normal') : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
+      headline: sysBase === 'good'
+        ? snapshot.dataAvailability?.temperature === false
+          ? (tr ? 'Ölçülen kaynaklar normal' : 'Measured resources normal')
+          : (tr ? 'Tümü normal' : 'All normal')
+        : (tr ? 'Yüksek kaynak kullanımı' : 'High resource load'),
       details: snapshot.dataAvailability?.temperature === false
         ? `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · Disk ${Math.round(r.diskPercent)}%`
         : `CPU ${Math.round(r.cpuPercent)}% · RAM ${Math.round(r.ramPercent)}% · ${Math.round(r.temperatureC)}°C`,
