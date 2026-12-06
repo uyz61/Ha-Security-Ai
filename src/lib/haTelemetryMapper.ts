@@ -36,6 +36,8 @@ export interface SupervisorDataPayload {
     memory_percent?: number;
     memory_total?: number;
     memory_used?: number;
+    memory_usage?: number;
+    memory_limit?: number;
     boot_timestamp?: number;
   };
   core?: {
@@ -219,6 +221,8 @@ export function mapHaTelemetryToSnapshot(
 
   if (typeof sup?.host?.memory_percent === 'number' && Number.isFinite(sup.host.memory_percent)) {
     next.resources.ramPercent = Math.min(100, Math.max(0, Math.round(sup.host.memory_percent)));
+  } else if (typeof sup?.host?.memory_usage === 'number' && typeof sup?.host?.memory_limit === 'number' && sup.host.memory_limit > 0) {
+    next.resources.ramPercent = Math.min(100, Math.max(0, Math.round((sup.host.memory_usage / sup.host.memory_limit) * 100)));
   } else if (sup?.host?.memory_used && sup?.host?.memory_total) {
     next.resources.ramPercent = Math.min(
       100,
@@ -629,7 +633,7 @@ export function mapHaTelemetryToSnapshot(
     load: parseNumericSensor(findStateByPatterns(states, [/load_1m/i])) !== null,
     system: Boolean(
       (typeof sup?.host?.cpu_percent === 'number' || parseNumericSensor(findStateByPatterns(states, [/processor_use/i, /cpu_percent/i])) !== null) &&
-      (typeof sup?.host?.memory_percent === 'number' || (typeof sup?.host?.memory_used === 'number' && typeof sup?.host?.memory_total === 'number' && sup.host.memory_total > 0) || parseNumericSensor(findStateByPatterns(states, [/memory_use_percent/i])) !== null) &&
+      (typeof sup?.host?.memory_percent === 'number' || (typeof sup?.host?.memory_used === 'number' && typeof sup?.host?.memory_total === 'number' && sup.host.memory_total > 0) || (typeof sup?.host?.memory_usage === 'number' && typeof sup?.host?.memory_limit === 'number' && sup.host.memory_limit > 0) || parseNumericSensor(findStateByPatterns(states, [/memory_use_percent/i])) !== null) &&
       ((typeof sup?.host?.disk_used === 'number' && typeof sup?.host?.disk_total === 'number' && sup.host.disk_total > 0) || parseNumericSensor(findStateByPatterns(states, [/disk_use_percent/i])) !== null)
     ),
     containers: Array.isArray(sup?.addons?.addons) && sup.addons.addons.length > 0,
