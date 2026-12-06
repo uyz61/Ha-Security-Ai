@@ -319,7 +319,7 @@ export function ModulesView({
                     title: `Sistem kaynak analizi (CPU ${r.cpuPercent}%, RAM ${r.ramPercent}%)`,
                     rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${hasLiveData('temperature') ? `${r.temperatureC}°C` : 'unknown'}, load_1m=${hasLiveData('load') ? r.load1m : 'unknown'}`,
                   })
-                }
+                : undefined}
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <CpuGauge label="CPU" value={resourcesAvailable ? r.cpuPercent : 0} display={resourcesAvailable ? `${r.cpuPercent}%` : '—'} tone={resourcesAvailable ? tones[0] : 'info'} />
