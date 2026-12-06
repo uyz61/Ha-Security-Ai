@@ -176,7 +176,7 @@ var app = express();
 app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.3" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.4" });
 });
 app.post("/api/ai/diagnose", async (req, res) => {
   try {
