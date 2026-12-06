@@ -291,7 +291,8 @@ export function ModulesView({
               evaluateTone(r.temperatureC, th.temperature[0], th.temperature[1]),
             ];
             const resourcesAvailable = hasLiveData('system');
-            const cardTone: Tone = !resourcesAvailable ? 'info' : tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'good';
+            const measuredTones = hasLiveData('temperature') ? tones : tones.slice(0, 3);
+            const cardTone: Tone = !resourcesAvailable ? 'info' : measuredTones.includes('bad') ? 'bad' : measuredTones.includes('warn') ? 'warn' : 'good';
             return (
               <HubCard
                 title={tr ? 'Sistem Kaynakları' : 'System Resources'}
@@ -309,14 +310,14 @@ export function ModulesView({
                 dark={dark}
                 refreshing={refreshingKey === 'resources'}
                 onRefresh={() => refreshLiveData('resources')}
-                aiLabel={t.analyzeWithAi}
-                onAiDiagnose={() =>
+                aiLabel={resourcesAvailable ? t.analyzeWithAi : undefined}
+                onAiDiagnose={resourcesAvailable ? () =>
                   onDiagnoseTelemetry({
                     module: 'system',
                     integration: 'System Monitor',
                     severity: cardTone === 'bad' ? 'critical' : 'warning',
                     title: `Sistem kaynak analizi (CPU ${r.cpuPercent}%, RAM ${r.ramPercent}%)`,
-                    rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${r.temperatureC}°C, load_1m=${r.load1m}`,
+                    rawError: `CPU=${r.cpuPercent}%, RAM=${r.ramPercent}%, Disk=${r.diskPercent}%, Temp=${hasLiveData('temperature') ? `${r.temperatureC}°C` : 'unknown'}, load_1m=${hasLiveData('load') ? r.load1m : 'unknown'}`,
                   })
                 }
               >
