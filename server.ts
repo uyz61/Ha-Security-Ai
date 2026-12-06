@@ -460,11 +460,14 @@ async function fetchMariaDbTelemetry(): Promise<MariaDbTelemetry> {
       const [writerRows] = await connection.query<any[]>(
         'SELECT sm.entity_id, COUNT(*) AS events24h FROM states s INNER JOIN states_meta sm ON sm.metadata_id = s.metadata_id WHERE s.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY) GROUP BY sm.entity_id ORDER BY events24h DESC LIMIT 10'
       );
+      const [dailyRows] = await connection.query<any[]>(
+        'SELECT COUNT(*) AS total FROM states WHERE last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 1 DAY)'
+      );
       topWriters = writerRows.map((row) => ({
         entityId: String(row.entity_id),
         events24h: Number(row.events24h || 0),
       }));
-      statesPerDay = topWriters.reduce((sum, row) => sum + row.events24h, 0);
+      statesPerDay = Number(dailyRows?.[0]?.total || 0);
     } catch {
       // Older Recorder schemas may not expose the current states_meta layout.
     }
