@@ -336,8 +336,6 @@ export function mapHaTelemetryToSnapshot(
     next.database.statesPerDay = Number(payload.database.statesPerDay || 0);
     next.database.topWriters = payload.database.topWriters || [];
     next.database.connectionError = undefined;
-  } else {
-    next.database.connectionError = payload.database?.error;
   } else if (dbVal !== null) {
     const uom = String(dbSensor?.attributes?.unit_of_measurement || '').toUpperCase();
     if (uom.includes('GB') || uom.includes('GIB')) {
@@ -345,6 +343,8 @@ export function mapHaTelemetryToSnapshot(
     } else {
       next.database.sizeMb = Math.round(dbVal);
     }
+  } else {
+    next.database.connectionError = payload.database?.error;
   }
 
   // 6. Real Batteries from HA States
