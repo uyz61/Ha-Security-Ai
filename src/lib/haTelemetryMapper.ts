@@ -638,12 +638,12 @@ export function mapHaTelemetryToSnapshot(
     logs: payload.logsSourceAvailable === true,
     watchdog: payload.logsSourceAvailable === true,
     automations: payload.statesSourceAvailable === true && payload.logsSourceAvailable === true,
-    marketplace: payload.statesSourceAvailable === true,
+    marketplace: payload.statesSourceAvailable === true && updateEntities.length > 0,
     backups: Array.isArray(sup?.backups?.backups) && sup.backups.backups.length > 0,
     purge: false,
     git_sync: false,
-    silent: Array.isArray(payload.states),
-    batteries: Array.isArray(payload.states),
+    silent: payload.statesSourceAvailable === true,
+    batteries: payload.statesSourceAvailable === true && batteryStates.length > 0,
     orphans: false,
   };
 
