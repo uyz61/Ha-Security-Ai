@@ -11,6 +11,7 @@ import {
   Sparkles,
   Terminal,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { MODULE_LABELS, UI_COPY } from '../lib/i18n';
@@ -30,6 +31,7 @@ interface FaultsAndAlertsViewProps {
   analyzingFaultId: string | null;
   batchAnalyzing: boolean;
   aiError: string | null;
+  onClearAiError?: () => void;
   onSelectFault: (faultId: string) => void;
   onAnalyzeFault: (fault: FaultRecord) => Promise<void>;
   onAnalyzeAllOpen: () => Promise<void>;
@@ -69,6 +71,7 @@ export function FaultsAndAlertsView({
   analyzingFaultId,
   batchAnalyzing,
   aiError,
+  onClearAiError,
   onSelectFault,
   onAnalyzeFault,
   onAnalyzeAllOpen,
@@ -196,14 +199,39 @@ export function FaultsAndAlertsView({
       {aiError && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-          <div>
-            <p className="font-semibold">
-              {lang === 'tr' ? 'Gemini AI analizi tamamlanamadı' : 'Gemini AI diagnosis failed'}
-            </p>
-            <p className="mt-0.5 text-xs opacity-90">{aiError}</p>
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {lang === 'tr' ? 'Gemini AI analizi tamamlanamadı' : 'Gemini AI diagnosis failed'}
+              </p>
+              <p className="mt-0.5 break-words text-xs opacity-90">{aiError}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {activeFault && !activeFault.diagnosis && (
+              <button
+                type="button"
+                disabled={analyzingFaultId === activeFault.id}
+                onClick={() => onAnalyzeFault(activeFault)}
+                className="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100/60 disabled:opacity-50 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>{lang === 'tr' ? 'Tekrar Dene' : 'Retry'}</span>
+              </button>
+            )}
+            {onClearAiError && (
+              <button
+                type="button"
+                onClick={onClearAiError}
+                aria-label={lang === 'tr' ? 'Hatayı kapat' : 'Dismiss error'}
+                className="rounded p-1 text-red-700 hover:bg-red-100 dark:text-red-300 dark:hover:bg-red-900"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -781,6 +781,7 @@ export default function App() {
             analyzingFaultId={analyzingFaultId}
             batchAnalyzing={batchAnalyzing}
             aiError={aiError}
+            onClearAiError={() => setAiError(null)}
             onSelectFault={setSelectedFaultId}
             onAnalyzeFault={async (f) => {
               await requestGeminiDiagnosis(f);

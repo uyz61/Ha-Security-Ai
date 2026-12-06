@@ -225,6 +225,20 @@ export function SettingsView({
                 placeholder={isHaAddon ? 'http://supervisor/core' : 'http://192.168.1.x:8123'}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
+              {/^https:\/\/[^/]+:8123\/?$/i.test(draft.haUrl.trim()) && (
+                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                  {tr
+                    ? 'Uyarı: Home Assistant varsayılan 8123 portunda genellikle HTTPS yerine http:// kullanır. SSL paket hatası alırsanız http:// yapın.'
+                    : 'Note: Port 8123 usually serves plain http:// rather than https://. Switch to http:// if you see an SSL packet error.'}
+                </p>
+              )}
+              {isHaAddon && draft.haUrl.trim() !== '' && (
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  {tr
+                    ? 'İpucu: Eklenti içindeyken URL ve Token alanlarını temizleyip kaydetmek en kararlı dahili bağlantıyı sağlar.'
+                    : 'Tip: Leaving URL and Token empty inside the add-on uses the most reliable internal Supervisor bridge.'}
+                </p>
+              )}
             </div>
 
             <div>

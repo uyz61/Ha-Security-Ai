@@ -176,11 +176,108 @@ var app = express();
 app.set("trust proxy", false);
 app.use(express.json({ limit: "1mb" }));
 app.get(["/health", "/healthz"], (_req, res) => {
-  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.9" });
+  res.json({ ok: true, service: "ha-system-hub-ai", version: "1.0.10" });
 });
+function extractGeminiErrorDetails(err) {
+  const rawMessage = err instanceof Error ? err.message : String(err || "Gemini error");
+  let code = err && typeof err === "object" && "status" in err && typeof err.status === "number" ? err.status : void 0;
+  let statusText;
+  let parsedMessage = rawMessage;
+  const trimmed = rawMessage.trim();
+  if (trimmed.startsWith("{")) {
+    try {
+      const obj = JSON.parse(trimmed);
+      if (obj?.error) {
+        if (typeof obj.error.code === "number") code = obj.error.code;
+        if (typeof obj.error.status === "string") statusText = obj.error.status;
+        if (typeof obj.error.message === "string") parsedMessage = obj.error.message;
+      }
+    } catch {
+    }
+  }
+  return { code, statusText, rawMessage: parsedMessage };
+}
+function isTransientGeminiError(err) {
+  const { code, statusText, rawMessage } = extractGeminiErrorDetails(err);
+  if (code === 429 || code === 500 || code === 502 || code === 503 || code === 504) return true;
+  if (statusText === "UNAVAILABLE" || statusText === "RESOURCE_EXHAUSTED" || statusText === "INTERNAL") return true;
+  return /high demand|unavailable|overloaded|temporarily|try again|timed? ?out|econnreset|etimedout/i.test(rawMessage);
+}
+function formatGeminiErrorForUser(err, language) {
+  const tr = language !== "en";
+  const { code, statusText, rawMessage } = extractGeminiErrorDetails(err);
+  if (rawMessage.includes("GEMINI_API_KEY")) {
+    return {
+      httpStatus: 500,
+      message: tr ? "GEMINI_API_KEY sunucu ortam\u0131nda tan\u0131ml\u0131 de\u011Fil. Eklenti yap\u0131land\u0131rmas\u0131n\u0131 veya AI Studio Gizli Anahtarlar\u0131n\u0131 (Settings > Secrets) kontrol edin." : "GEMINI_API_KEY is not configured on the server. Check add-on options or Settings > Secrets."
+    };
+  }
+  if (code === 503 || statusText === "UNAVAILABLE" || /high demand|unavailable/i.test(rawMessage)) {
+    return {
+      httpStatus: 503,
+      message: tr ? 'Gemini AI modelleri \u015Fu anda ge\xE7ici yo\u011Funluk ya\u015F\u0131yor (503). Otomatik yedek denemeler de yan\u0131t alamad\u0131; l\xFCtfen birka\xE7 saniye sonra "Tekrar Dene"ye bas\u0131n.' : "Gemini AI models are experiencing temporary high demand (503). Automatic retries did not receive a response; please retry in a few seconds."
+    };
+  }
+  if (code === 429 || statusText === "RESOURCE_EXHAUSTED") {
+    return {
+      httpStatus: 429,
+      message: tr ? "Gemini API istek kotas\u0131 s\u0131n\u0131r\u0131na ula\u015F\u0131ld\u0131 (429). K\u0131sa bir s\xFCre bekleyip tekrar deneyin veya Settings > Secrets \xFCzerinden API anahtar\u0131n\u0131z\u0131 kontrol edin." : "Gemini API quota limit reached (429). Wait briefly or check your API key in Settings > Secrets."
+    };
+  }
+  if (code === 401 || code === 403 || statusText === "PERMISSION_DENIED" || statusText === "API_KEY_INVALID") {
+    return {
+      httpStatus: 403,
+      message: tr ? "Gemini API anahtar\u0131 ge\xE7ersiz veya yetkisiz. Ayarlardan / Settings > Secrets b\xF6l\xFCm\xFCnden API anahtar\u0131n\u0131 do\u011Frulay\u0131n." : "Gemini API key is invalid or unauthorized. Please verify your key in Settings > Secrets."
+    };
+  }
+  return {
+    httpStatus: code && code >= 400 && code < 600 ? code : 422,
+    message: rawMessage
+  };
+}
+var DIAGNOSIS_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    shortTitle: {
+      type: Type.STRING,
+      description: "Concise notification headline (max 70 chars)."
+    },
+    severityLabel: {
+      type: Type.STRING,
+      description: "Short severity tag in target language (e.g. KR\u0130T\u0130K, UYARI, B\u0130LG\u0130 or CRITICAL, WARNING, INFO)."
+    },
+    summary: {
+      type: Type.STRING,
+      description: "1-2 sentence alert notification body explaining what broke."
+    },
+    rootCause: {
+      type: Type.STRING,
+      description: "Clear technical root cause analysis."
+    },
+    impact: {
+      type: Type.STRING,
+      description: "Concrete operational impact on automations, devices, or host stability."
+    },
+    steps: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "3 to 5 ordered, concrete resolution steps the admin should take."
+    },
+    fixCommandOrYaml: {
+      type: Type.STRING,
+      description: "Copyable Home Assistant YAML snippet, CLI command, or service call payload to resolve or mitigate the issue."
+    },
+    verificationCheck: {
+      type: Type.STRING,
+      description: "How to verify inside System Hub or Home Assistant that the fault is resolved."
+    }
+  },
+  required: ["shortTitle", "severityLabel", "summary", "rootCause", "impact", "steps", "fixCommandOrYaml", "verificationCheck"]
+};
 app.post("/api/ai/diagnose", async (req, res) => {
+  const language = req.body?.language === "en" ? "en" : "tr";
   try {
-    const { fault, language = "tr", systemContext } = req.body ?? {};
+    const { fault, systemContext } = req.body ?? {};
     if (!fault || typeof fault.title !== "string" || typeof fault.rawError !== "string") {
       res.status(400).json({ error: "Ge\xE7ersiz ar\u0131za verisi: title ve rawError zorunludur." });
       return;
@@ -202,72 +299,58 @@ ${fault.rawError}`,
       systemContext ? `
 System Context: ${JSON.stringify(systemContext)}` : ""
     ].join("\n");
-    const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: prompt,
-      config: {
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.LOW
-        },
-        systemInstruction: "Provide accurate, practical Home Assistant troubleshooting guidance tailored to Supervisor, Core, Zigbee2MQTT, ZHA, ESPHome, MariaDB/SQLite Recorder, and System Hub modules. Never invent non-existent services.",
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            shortTitle: {
-              type: Type.STRING,
-              description: "Concise notification headline (max 70 chars)."
-            },
-            severityLabel: {
-              type: Type.STRING,
-              description: "Short severity tag in target language (e.g. KR\u0130T\u0130K, UYARI, B\u0130LG\u0130 or CRITICAL, WARNING, INFO)."
-            },
-            summary: {
-              type: Type.STRING,
-              description: "1-2 sentence alert notification body explaining what broke."
-            },
-            rootCause: {
-              type: Type.STRING,
-              description: "Clear technical root cause analysis."
-            },
-            impact: {
-              type: Type.STRING,
-              description: "Concrete operational impact on automations, devices, or host stability."
-            },
-            steps: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: "3 to 5 ordered, concrete resolution steps the admin should take."
-            },
-            fixCommandOrYaml: {
-              type: Type.STRING,
-              description: "Copyable Home Assistant YAML snippet, CLI command, or service call payload to resolve or mitigate the issue."
-            },
-            verificationCheck: {
-              type: Type.STRING,
-              description: "How to verify inside System Hub or Home Assistant that the fault is resolved."
-            }
-          },
-          required: ["shortTitle", "severityLabel", "summary", "rootCause", "impact", "steps", "fixCommandOrYaml", "verificationCheck"]
+    const attempts = [
+      { model: "gemini-4-hydrogen", thinkingLevel: ThinkingLevel.LOW, delayBeforeMs: 0 },
+      { model: "gemini-4-hydrogen", thinkingLevel: ThinkingLevel.LOW, delayBeforeMs: 900 },
+      { model: "gemini-3.1-flash-lite", thinkingLevel: ThinkingLevel.LOW, delayBeforeMs: 500 },
+      { model: "gemini-3.1-flash-lite", delayBeforeMs: 900 }
+    ];
+    let rawText = "";
+    let usedModel = "gemini-4-hydrogen";
+    let lastError;
+    for (const attempt of attempts) {
+      if (attempt.delayBeforeMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, attempt.delayBeforeMs));
+      }
+      try {
+        const response = await ai.models.generateContent({
+          model: attempt.model,
+          contents: prompt,
+          config: {
+            ...attempt.thinkingLevel ? { thinkingConfig: { thinkingLevel: attempt.thinkingLevel } } : {},
+            systemInstruction: "Provide accurate, practical Home Assistant troubleshooting guidance tailored to Supervisor, Core, Zigbee2MQTT, ZHA, ESPHome, MariaDB/SQLite Recorder, and System Hub modules. Never invent non-existent services.",
+            responseMimeType: "application/json",
+            responseSchema: DIAGNOSIS_RESPONSE_SCHEMA
+          }
+        });
+        const candidateText = (response.text ?? "").trim();
+        if (!candidateText) {
+          throw new Error("Gemini bo\u015F yan\u0131t d\xF6nd\xFCrd\xFC.");
+        }
+        rawText = candidateText;
+        usedModel = attempt.model;
+        break;
+      } catch (err) {
+        lastError = err;
+        if (!isTransientGeminiError(err)) {
+          throw err;
         }
       }
-    });
-    const rawText = (response.text ?? "").trim();
+    }
     if (!rawText) {
-      throw new Error("Gemini bo\u015F yan\u0131t d\xF6nd\xFCrd\xFC.");
+      throw lastError ?? new Error("Gemini yan\u0131t \xFCretmedi.");
     }
     const parsed = JSON.parse(rawText);
     res.json({
       diagnosis: {
         ...parsed,
         analyzedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        model: "gemini-4-hydrogen"
+        model: usedModel
       }
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Gemini analizi s\u0131ras\u0131nda beklenmeyen hata olu\u015Ftu.";
-    const status = message.includes("GEMINI_API_KEY") ? 500 : 422;
-    res.status(status).json({ error: message });
+    const formatted = formatGeminiErrorForUser(err, language);
+    res.status(formatted.httpStatus).json({ error: formatted.message });
   }
 });
 function buildHaEndpoint(baseUrl, subPath) {
@@ -340,6 +423,9 @@ function formatFetchError(err, targetUrl) {
   }
   if (code === "EHOSTUNREACH" || code === "ENETUNREACH" || code === "ETIMEDOUT") {
     return `A\u011F hedefine ula\u015F\u0131lam\u0131yor (${host || code}).`;
+  }
+  if (code === "ERR_SSL_PACKET_LENGTH_TOO_LONG" || code === "ERR_SSL_WRONG_VERSION_NUMBER" || code === "EPROTO" || /packet length too long|wrong version number|ssl routines/i.test(`${code} ${cause?.message || ""} ${err.message}`)) {
+    return `SSL/TLS uyu\u015Fmazl\u0131\u011F\u0131 (${host || code}): Girilen adres "https://" kullan\u0131yor ancak Home Assistant bu portta \u015Fifresiz HTTP sunuyor. Ayarlarda URL'yi "http://..." olarak d\xFCzeltin (eklenti i\xE7indeyseniz URL alan\u0131n\u0131 bo\u015F b\u0131rak\u0131n).`;
   }
   if (code === "DEPTH_ZERO_SELF_SIGNED_CERT" || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || code === "ERR_TLS_CERT_ALTNAME_INVALID" || code === "CERT_HAS_EXPIRED") {
     return `SSL/TLS sertifikas\u0131 do\u011Frulanamad\u0131 (${code}). Dahili HTTP adresini kullan\u0131n.`;
@@ -727,20 +813,64 @@ app.post("/api/ha/update/install", async (req, res) => {
       res.status(400).json({ ok: false, error: "Home Assistant ba\u011Flant\u0131s\u0131 bulunamad\u0131. Ayarlar b\xF6l\xFCm\xFCnden URL ve Token girin." });
       return;
     }
-    const result = await fetchCoreEndpoint(
-      targets,
-      "api/services/update/install",
-      { method: "POST", body: JSON.stringify({ entity_id: entityId }) },
-      25e3
-    );
-    if (!result.ok) {
-      res.status(502).json({
-        ok: false,
-        error: `Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131 (${result.error || "ba\u011Flant\u0131 hatas\u0131"}).`
-      });
-      return;
+    const targetErrors = [];
+    for (const target of targets) {
+      try {
+        validateSafeHaUrl(target.url);
+        const url = buildHaEndpoint(target.url, "api/services/update/install");
+        const updateRes = await fetch(url, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${target.token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ entity_id: entityId }),
+          redirect: "error",
+          signal: AbortSignal.timeout(15e3)
+        });
+        if (updateRes.ok) {
+          res.json({
+            ok: true,
+            accepted: true,
+            entityId,
+            message: "G\xFCncelleme iste\u011Fi Home Assistant taraf\u0131ndan kabul edildi."
+          });
+          return;
+        }
+        targetErrors.push(`${target.label}: HTTP ${updateRes.status}`);
+      } catch (err) {
+        if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+          try {
+            const probeUrl = buildHaEndpoint(target.url, `api/states/${encodeURIComponent(entityId)}`);
+            const probeRes = await fetch(probeUrl, {
+              headers: {
+                Authorization: `Bearer ${target.token}`,
+                "Content-Type": "application/json"
+              },
+              redirect: "error",
+              signal: AbortSignal.timeout(4e3)
+            });
+            if (probeRes.ok) {
+              const stateObj = await probeRes.json().catch(() => null);
+              res.json({
+                ok: true,
+                accepted: true,
+                inProgress: Boolean(stateObj?.attributes?.in_progress) || stateObj?.state === "off",
+                entityId,
+                message: "G\xFCncelleme komutu Home Assistant'a iletildi; kurulum arka planda devam ediyor."
+              });
+              return;
+            }
+          } catch {
+          }
+        }
+        targetErrors.push(`${target.label}: ${formatFetchError(err, target.url)}`);
+      }
     }
-    res.json({ ok: true, accepted: true, entityId, message: "G\xFCncelleme iste\u011Fi Home Assistant taraf\u0131ndan kabul edildi." });
+    res.status(502).json({
+      ok: false,
+      error: `Home Assistant g\xFCncelleme servisi \xE7a\u011Fr\u0131lamad\u0131 (${targetErrors.join(" | ") || "ba\u011Flant\u0131 hatas\u0131"}).`
+    });
   } catch (err) {
     res.status(500).json({ ok: false, error: formatFetchError(err) });
   }
@@ -755,7 +885,7 @@ app.get("/api/runtime-info", (req, res) => {
     defaultLanguage: process.env.HUB_LANGUAGE === "en" ? "en" : "tr",
     defaultAutoDiagnose: process.env.HUB_AUTO_DIAGNOSE !== "false",
     defaultNotifyService: process.env.HA_NOTIFY_SERVICE?.trim() || "notify.mobile_app",
-    version: "1.0.9"
+    version: "1.0.10"
   });
 });
 app.post("/api/git/token", (req, res) => {

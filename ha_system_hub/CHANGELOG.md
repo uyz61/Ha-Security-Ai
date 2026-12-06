@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+- Added automatic exponential-backoff retry and `gemini-3.1-flash-lite` fallback on `/api/ai/diagnose` when `gemini-4-hydrogen` returns transient `503 UNAVAILABLE` or `429` overload responses, plus clean localized error messages and UI Retry button.
+- Fixed false timeout failures on long-running Home Assistant `update.install` calls by verifying reachability via `/api/states/{entity_id}` when the blocking service POST waits past 15s.
+- Added explicit `ERR_SSL_PACKET_LENGTH_TOO_LONG` / plain-HTTP-on-HTTPS diagnostic messages and inline port `:8123` URL guidance in Settings.
+
 ## 1.0.9
 - Added `hassio_role: manager` to `config.yaml` so Home Assistant Supervisor grants access to `/core/stats`, `/supervisor/stats`, `/addons/{slug}/stats`, `/core/logs`, and `/backups`.
 - Improved Home Assistant `fetch` error reporting to expose exact underlying causes (DNS `.local`, TLS/SSL, timeout, or HTTP status) and increased `update.install` service timeout to 25s.
