@@ -812,6 +812,8 @@ export default function App() {
             dark={darkMode}
             activeGroup={activeNav as GroupId}
             snapshot={snapshot}
+            haUrl={settings.haUrl}
+            haToken={settings.haToken}
             onUpdateSnapshot={setSnapshot}
             onRefreshTelemetry={fetchLiveHaTelemetry}
             onDiagnoseTelemetry={(payload) => {
