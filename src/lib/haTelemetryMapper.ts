@@ -524,7 +524,6 @@ export function mapHaTelemetryToSnapshot(
         entryId: domain,
         kind: gaveUp ? 'gave_up' as const : 'reload_failed' as const,
         attempts: entries.length,
-        maxAttempts: 3,
         timestamp,
         details: scrubAddress(raw),
       };
